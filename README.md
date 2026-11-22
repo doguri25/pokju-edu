@@ -2,7 +2,7 @@
 
 달리는 차로 정답이 적힌 깃발 문을 지나가며 푸는 초등 학습 게임입니다. 첫 과목은 구구단, 다음은 맞춤법입니다. 3D 주행 게임 [폭주전설](https://github.com/doguri25/pokju) 정식 버전 1.6(커밋 `f287e5a`)을 바탕으로 만듭니다.
 
-현재 버전: **정식 버전 1.5** (바뀐 내용은 [`CHANGELOG.md`](CHANGELOG.md))
+현재 버전: **정식 버전 1.6** (바뀐 내용은 [`CHANGELOG.md`](CHANGELOG.md))
 
 기획은 [`docs/PRD.md`](docs/PRD.md)에 있습니다.
 
