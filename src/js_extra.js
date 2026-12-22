@@ -1,5 +1,5 @@
   /* ---------- extras: shell casings, speed lines, burnt-out hulks, air-strike patterns ---------- */
-  M.brass = std(0xd8b04a, 0.3, 0.8); M.hulk = std(0x1d1c1b, 0.95, 0.1);
+  M.brass = std(0xd8b04a, 0.3, 0.8);
   var tunDark = C(0x1a1612), tunLight = C(0xffe6c4), tunRoad = C(0x6f727a), tunHaze = C(0), tunIn = C(0), tunWhite = C(0xffffff);
   function spawnCasing(x, y, z, side, big) {
     spawnDebris(x, y, z, M.brass, 0);
@@ -29,10 +29,20 @@
     }
   }
   /* a destroyed car leaves a burning hulk that slides to a stop and falls behind */
-  var hulks = [], hulkPool = [], hulkGeo = new T.BoxGeometry(1, 1, 1);
+  var hulks = [], hulkPool = [];
+  /* a burnt-out car in a unit box (stretched to the size of the car it was): sagging sills, open wheel arches, an empty cabin with bent pillars,
+     charcoal below and rust and ash on what faces up */
+  var hulkGeo = part(function (k) {
+    var D = 0x2b2d31, A = 0x5c5d60, RU = 0x74503f, o = { soft: true };
+    k.prism([[0.5, -0.42], [0.5, 0.12], [0.42, 0.34], [0.1, 0.42], [-0.34, 0.42], [-0.5, 0.3], [-0.5, -0.4], [-0.36, -0.42], [-0.32, -0.12], [-0.22, -0.12], [-0.18, -0.42], [0.2, -0.42], [0.24, -0.12], [0.34, -0.12], [0.38, -0.42]], 0.94, 0, 0, 0, [D, 0x4a4746], { ry: Math.PI / 2 });
+    k.box(0.9, 0.05, 0.26, 0, 0.37, -0.28, RU, { rx: -0.12 }); k.box(0.84, 0.05, 0.16, 0, 0.36, 0.42, A, { rx: 0.4 }); k.box(0.7, 0.03, 0.4, 0, 0.4, 0.08, 0x1f1d1c);
+    k.cbox(0.72, 0.1, 0.32, 0.03, 0, 0.98, 0.1, A, { rz: 0.03 });
+    [-1, 1].forEach(function (e) { k.rod(e * 0.42, 0.4, -0.2, e * 0.32, 1.0, -0.05, 0.022, D, 5); k.rod(e * 0.42, 0.4, 0.34, e * 0.32, 1.0, 0.25, 0.026, D, 5); k.rod(e * 0.43, 0.4, 0.06, e * 0.33, 1.0, 0.1, 0.02, D, 5);
+      [-0.29, 0.27].forEach(function (z) { k.lathe([[0, -0.05], [0.09, -0.05], [0.09, 0.05], [0, 0.05]], 10, e * 0.42, -0.5, z, 0x232528, { rz: Math.PI / 2, sy: 1, sx: 3.2 }); }); });
+  });
   function spawnHulk(e, rel) {
     var h = hulkPool.pop(), tall = e.type === 'dump';
-    if (!h) { h = { m: shadowed(new T.Mesh(hulkGeo, M.hulk)) }; scene.add(h.m); }
+    if (!h) { h = { m: shadowed(new T.Mesh(hulkGeo, kitMat)) }; scene.add(h.m); }
     h.m.visible = true; h.m.scale.set(e.cfg.hw * 1.9, tall ? 1.5 : 0.6, e.cfg.hl * 1.8);
     h.m.position.set(e.g.position.x, tall ? 1.1 : 0.55, e.g.position.z); h.m.rotation.set(0, e.g.rotation.y + rnd(-0.3, 0.3), 0);
     h.vz = rel; h.vx = rnd(-1.5, 1.5); h.spin = rnd(-1.6, 1.6); h.t = 0; h.hit = false;
@@ -310,3 +320,17 @@
     ITEMS.forEach(function (it) { THUMB['i:' + it.key] = itemIcon(it); });
     TIRE_ORDER.forEach(function (k) { THUMB['t:' + k] = tireIcon(TIRES[k]); });
   }
+  /* ---------- the supply crate (graphics upgrade 6): the same friendly box with a star as the one on the road, in the colour of what is inside.
+     The body takes the item's colour; lid, corners and stars stay white. The spinning disc and the two loose bands are gone ---------- */
+  var crateGeo = part(function (k) { k.cbox(1.16, 1.0, 1.16, 0.12, 0, -0.56, 0, [1, 1, 1]); }), crateTrim = part(function (k) {
+    var W = 0xf7f5ee, i, a;
+    k.cbox(1.28, 0.2, 1.28, 0.07, 0, 0.4, 0, W); k.cbox(1.24, 0.13, 1.24, 0.05, 0, -0.62, 0, 0xd9d8d2);
+    for (i = 0; i < 4; i++) { a = i * Math.PI / 2; star(k, 0.33, 0, W, { x: Math.sin(a) * 0.59, z: Math.cos(a) * 0.59, y: -0.08, ry: a }); k.box(0.12, 0.92, 0.12, Math.sin(a + Math.PI / 4) * 0.76, -0.52, Math.cos(a + Math.PI / 4) * 0.76, W, { ry: a }); }
+  }), buildCratePlain = buildCrate;
+  buildCrate = function () {
+    buildCratePlain();
+    var g = crate.g, old = g.children.filter(function (o) { return o.isMesh && o !== crate.box; }); old.forEach(function (o) { g.remove(o); });
+    crate.box.geometry.dispose(); crate.box.geometry = crateGeo; crate.box.material.dispose(); crate.box.material = new T.MeshStandardMaterial({ roughness: 0.55 });
+    var t = new T.Mesh(crateTrim, kitMat); t.castShadow = t.receiveShadow = true; g.add(t);
+    crate.glow.scale.setScalar(3.4); crate.glow.material.opacity = 0.3;
+  };

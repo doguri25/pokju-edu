@@ -49,50 +49,50 @@
     x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0;
     x.globalAlpha = 1;
   }
-  /* light-painted chevrons on the lane in front of a gate, one texture for every gate; its offset makes them flow forward */
+  /* painted chevrons on the lane in front of a gate, one texture for every gate; its offset makes them flow forward */
   var chevTex = (function () {
     var c = document.createElement('canvas'); c.width = 128; c.height = 128;
     var x = c.getContext('2d');
-    x.strokeStyle = '#ffffff'; x.lineWidth = 16; x.lineCap = 'round'; x.lineJoin = 'round';
-    x.shadowColor = '#ffffff'; x.shadowBlur = 10;
-    x.beginPath(); x.moveTo(18, 92); x.lineTo(64, 44); x.lineTo(110, 92); x.stroke();
-    var t = new T.CanvasTexture(c); t.wrapS = T.ClampToEdgeWrapping; t.wrapT = T.RepeatWrapping; t.repeat.set(1, 5);
+    x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(64, 34); x.lineTo(112, 74); x.lineTo(112, 98); x.lineTo(64, 58); x.lineTo(16, 98); x.lineTo(16, 74); x.fill();
+    var t = new T.CanvasTexture(c); t.wrapS = T.ClampToEdgeWrapping; t.wrapT = T.RepeatWrapping; t.repeat.set(1, 4);
     return t;
   })();
-  /* one set of gates per option count, built the first time it is needed. Each answer has its own neon frame in its colour */
+  /* what holds the signs up: one light road-sign gantry over the whole road, a slim white post on every line between two answers, a beam
+     with a blue band and two hangers to each sign. One mesh for all of it, plain and pale, so that the answers are what stands out */
+  function gateFrame(n, W, bw) {
+    var k = new Kit(), i, x, top = 3.3 + bw / 4, WH = 0xeef1f3, GY = 0xb9c1c8, BL = 0x2f6fc4;
+    for (i = 0; i <= n; i++) {
+      x = -QG_EDGE + W * i;
+      k.lathe([[0.3, 0], [0.3, 0.1], [0.18, 0.22], [0.145, 0.5]], 10, x, 0, 0, GY); k.lathe([[0.145, 0.5, 0xdde2e6], [0.1, 5.2, WH]], 10, x, 0, 0, WH); k.lathe([[0.148, 0.95], [0.142, 1.35]], 10, x, 0, 0, BL);
+      k.lathe([[0.11, 5.2], [0.13, 5.26], [0.09, 5.36], [0, 5.4]], 10, x, 0, 0, BL);
+    }
+    k.cbox(2 * QG_EDGE + 0.1, 0.2, 0.2, 0.04, 0, 4.92, 0, WH); k.box(2 * QG_EDGE + 0.12, 0.06, 0.21, 0, 4.99, 0, BL);
+    for (i = 0; i < n; i++) { x = -QG_EDGE + W * (i + 0.5); [-1, 1].forEach(function (e) { k.box(0.07, 4.95 - top + bw / 2 - 0.1, 0.07, x + e * bw * 0.32, top - bw / 2 + 0.1, -0.05, GY); }); }
+    return k.mesh();
+  }
+  /* one set of gates per option count, built the first time it is needed */
   function gateSet(n) {
     if (gateSets[n]) return gateSets[n];
-    var g = new T.Group(), W = 2 * QG_EDGE / n, s = { g: g, n: n, W: W, banners: [], neon: [], i: 0 }, i;
-    var tube = new T.BoxGeometry(1, 1, 1);
+    var g = new T.Group(), W = 2 * QG_EDGE / n, s = { g: g, n: n, W: W, banners: [] }, i, bw = Math.min(W - 0.7, 4.4), geo = new T.PlaneGeometry(bw, bw / 2), lg = new T.PlaneGeometry(Math.min(W - 1.6, 3), 22, 1, 6);
+    g.add(gateFrame(n, W, bw));
     for (i = 0; i < n; i++) {
-      var cx = -QG_EDGE + W * (i + 0.5), hw = W / 2 - 0.3, base = C(parseInt(QG_COL[i].slice(1), 16));
-      var nm = new T.MeshBasicMaterial({ color: base.clone() });
-      s.neon.push({ m: nm, base: base });
-      [cx - hw, cx + hw].forEach(function (px) { var p = new T.Mesh(tube, nm); p.scale.set(0.2, 5.0, 0.2); p.position.set(px, 2.5, 0); g.add(p); });
-      var bar = new T.Mesh(tube, nm); bar.scale.set(2 * hw + 0.2, 0.2, 0.2); bar.position.set(cx, 5.0, 0); g.add(bar);
-      var halo = glowSprite(parseInt(QG_COL[i].slice(1), 16), Math.min(W * 1.4, 10), 0.35); halo.material.fog = false; halo.position.set(cx, 3.3, -0.4); g.add(halo);
+      var cx = -QG_EDGE + W * (i + 0.5), base = C(parseInt(QG_COL[i].slice(1), 16));
       /* the answer sign (1.5: sharper, same size): twice the pixels at the high setting, and the finest filtering the chip has */
       var c = signCanvas();
       var tx = signTex(c);
-      var bw = Math.min(W - 0.7, 4.4), m = new T.Mesh(new T.PlaneGeometry(bw, bw / 2), new T.MeshBasicMaterial({ map: tx, transparent: true, fog: false, depthWrite: false }));
+      var m = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tx, transparent: true, fog: false, depthWrite: false }));
       m.position.set(cx, 3.3, 0.05); m.renderOrder = 5; g.add(m);   /* drawn after smoke and labels in front of it, so they do not veil the answer */
-      var am = new T.MeshBasicMaterial({ map: chevTex, color: base.clone().multiplyScalar(1.4), transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending });
-      var lane = new T.Mesh(new T.PlaneGeometry(Math.min(W - 1.2, 6), 24, 1, 6), am);
+      var am = new T.MeshBasicMaterial({ map: chevTex, color: base.clone().lerp(COL.white, 0.35), transparent: true, opacity: QG_ARROW, depthWrite: false });
+      var lane = new T.Mesh(lg, am);
       lane.rotation.x = -Math.PI / 2; lane.position.set(cx, 0.04, 12); g.add(lane);
       s.banners.push({ c: c, tx: tx, m: m, arrows: am });
     }
     g.visible = false; scene.add(g);
     return (gateSets[n] = s);
   }
-  /* neon brightness: brighter than white so the bloom picks it up, more so at night, and a flare when an answer is taken */
-  var gatePulse = 0;
-  function gateGlow(dt) {
-    var s = quiz.g; if (!s) return;
-    gatePulse = Math.max(0, gatePulse - dt * 2);
-    var k = 1.5 + 1.8 * cur.night + gatePulse * 2.5;
-    s.neon.forEach(function (o) { o.m.color.copy(o.base).multiplyScalar(k); });
-    chevTex.offset.y = (chevTex.offset.y - dt * 1.6) % 1;
-  }
+  var QG_ARROW = 0.6;
+  /* the arrows flow towards the signs */
+  function gateGlow(dt) { if (quiz.g) chevTex.offset.y = (chevTex.offset.y - dt * 1.2) % 1; }
   /* the web fonts come in many small parts, fetched only for text drawn on the page: letters drawn on a canvas (the gate signs, the
      balloons) used a fallback face until some page text happened to need them. Every answer and wrong option is fetched up front, and
      the signs on the road are redrawn once the letters are in (1.5) */
@@ -111,7 +111,7 @@
   spellFonts();
   function gatesShow(q) {
     var s = gateSet(q.n);
-    s.banners.forEach(function (b, i) { b.dim = false; gateTex(b.c, q.opts[i], QG_COL[i], false, qBody(q)); b.tx.needsUpdate = true; b.m.material.opacity = 1; b.arrows.opacity = 0.85; });
+    s.banners.forEach(function (b, i) { b.dim = false; gateTex(b.c, q.opts[i], QG_COL[i], false, qBody(q)); b.tx.needsUpdate = true; b.m.material.opacity = 1; b.arrows.opacity = QG_ARROW; });
     s.g.visible = true; quiz.g = s;
   }
   function gatesDim(q, picked) {
@@ -222,13 +222,26 @@
   var balloonSets = {};
   /* where the balloons wait: on a phone's small screen a little nearer, so their labels are big enough to read (1.5) */
   function qbHold() { return Math.min(window.innerWidth, window.innerHeight) <= 520 ? -21 : -27; }
+  /* a party balloon: a pear-shaped skin with a soft light on its shoulder and a darker foot, the knot, and two strings that carry the sign */
+  var balloonMat = null;
+  function balloonGeo(hex, bw) {
+    var k = new Kit(), L = [], i, y, P, N, K, q, base = lin(hex), top = 1.35 + bw / 4;
+    for (i = 0; i <= 12; i++) { y = -Math.cos(i / 12 * Math.PI); L.push([Math.sin(i / 12 * Math.PI) * 0.86 * (y < 0 ? 1 + y * 0.2 * -y : 1), y * (y < 0 ? 1.08 : 0.94)]); }
+    k.lathe(L, 20, 0, 3.36, 0, hex, { soft: true }); k.lathe([[0.02, 0.14], [0.1, 0], [0.03, 0.02]].reverse(), 8, 0, 2.18, 0, litC(hex, 0.7));
+    [-1, 1].forEach(function (e) { k.rod(0, 2.24, 0, e * bw * 0.36, top - 0.06, 0, 0.014, 0xf2f2ee, 4); });
+    P = k.p; N = k.n; K = k.c;
+    for (i = 0; i < P.length / 3; i++) if (P[i * 3 + 1] > 2.3 && K[i * 3] === base[0]) {   /* the light and shade are in the skin itself, so it looks round at night as well */
+      q = N[i * 3] * -0.45 + N[i * 3 + 1] * 0.62 + N[i * 3 + 2] * 0.64; var c = mixC(litC(base, 0.68), litC(base, 1.12), sat(0.5 + q * 0.6)); c = mixC(c, 0xffffff, 0.75 * smooth((q - 0.88) / 0.1)); K[i * 3] = c[0]; K[i * 3 + 1] = c[1]; K[i * 3 + 2] = c[2];
+    }
+    return k.geo();
+  }
   function balloonSet(n) {
     if (balloonSets[n]) return balloonSets[n];
     var g = new T.Group(), W = 2 * QG_EDGE / n, s = { g: g, n: n, W: W, items: [] }, i;
+    if (!balloonMat) balloonMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
     for (i = 0; i < n; i++) {
-      var col = parseInt(QG_COL[i].slice(1), 16), b = new T.Group(), x = -QG_EDGE + W * (i + 0.5);
-      var ball = new T.Mesh(new T.SphereGeometry(0.85, 16, 12), std(col, 0.35)); ball.scale.y = 1.15; ball.position.y = 3.3; ball.castShadow = true; b.add(ball);
-      b.add(cyl(0.02, 0.02, 1.3, 4, M.white, 0, 2.05, 0));
+      var b = new T.Group(), x = -QG_EDGE + W * (i + 0.5);
+      var ball = new T.Mesh(balloonGeo(parseInt(QG_COL[i].slice(1), 16), Math.min(W - 0.6, 3.2)), balloonMat); ball.castShadow = true; b.add(ball);
       var c = signCanvas();
       var tx = signTex(c);
       var bw = Math.min(W - 0.6, 3.2), m = new T.Mesh(new T.PlaneGeometry(bw, bw / 2), new T.MeshBasicMaterial({ map: tx, transparent: true, fog: false, depthWrite: false }));
@@ -268,7 +281,7 @@
     postFlash(ok);
     if (first && !q.again) { factRecord(save.quiz.facts, q.key, ok); factLog.push([q.key, ok]); }
     if (!first) quiz.combo = 0;
-    if (quiz.g) { gatesDim(q, picked); quiz.g.banners.forEach(function (b) { b.arrows.opacity = 0; }); gatePulse = 1; }
+    if (quiz.g) { gatesDim(q, picked); quiz.g.banners.forEach(function (b) { b.arrows.opacity = 0; }); }
     if (quiz.b) quiz.b.items.forEach(function (it, i) { if (i !== q.slot) it.m.material.opacity = 0.3; if (i === picked) { it.popped = true; it.g.visible = false; spawnRing(it.x, quiz.b.g.position.z, 5, 0.35, veff, i === q.slot ? COL.cyan : COL.orange); } });
     if (ok) {
       if (first) { quiz.ok++; quiz.combo++; quiz.best = Math.max(quiz.best, quiz.combo); score += 100 + 20 * Math.min(quiz.combo - 1, 5); scrap += 20; }
