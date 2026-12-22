@@ -73,7 +73,7 @@
   /* one set of gates per option count, built the first time it is needed */
   function gateSet(n) {
     if (gateSets[n]) return gateSets[n];
-    var g = new T.Group(), W = 2 * QG_EDGE / n, s = { g: g, n: n, W: W, banners: [] }, i, bw = Math.min(W - 0.7, 4.4), geo = new T.PlaneGeometry(bw, bw / 2), lg = new T.PlaneGeometry(Math.min(W - 1.6, 3), 22, 1, 6);
+    var g = new T.Group(), W = 2 * QG_EDGE / n, s = { g: g, n: n, W: W, banners: [] }, i, bw = Math.min(W - 0.7, 4.4), geo = new T.PlaneGeometry(bw, bw / 2), lg = new T.PlaneGeometry(Math.min(W - 1.4, 4.4), 24, 1, 6);
     g.add(gateFrame(n, W, bw));
     for (i = 0; i < n; i++) {
       var cx = -QG_EDGE + W * (i + 0.5), base = C(parseInt(QG_COL[i].slice(1), 16));
@@ -82,7 +82,7 @@
       var tx = signTex(c);
       var m = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tx, transparent: true, fog: false, depthWrite: false }));
       m.position.set(cx, 3.3, 0.05); m.renderOrder = 5; g.add(m);   /* drawn after smoke and labels in front of it, so they do not veil the answer */
-      var am = new T.MeshBasicMaterial({ map: chevTex, color: base.clone().lerp(COL.white, 0.35), transparent: true, opacity: QG_ARROW, depthWrite: false });
+      var am = new T.MeshBasicMaterial({ map: chevTex, color: base.clone().lerp(COL.white, 0.3).multiplyScalar(1.25), transparent: true, opacity: QG_ARROW, depthWrite: false });
       var lane = new T.Mesh(lg, am);
       lane.rotation.x = -Math.PI / 2; lane.position.set(cx, 0.04, 12); g.add(lane);
       s.banners.push({ c: c, tx: tx, m: m, arrows: am });
@@ -90,7 +90,7 @@
     g.visible = false; scene.add(g);
     return (gateSets[n] = s);
   }
-  var QG_ARROW = 0.6;
+  var QG_ARROW = 0.92;
   /* the arrows flow towards the signs */
   function gateGlow(dt) { if (quiz.g) chevTex.offset.y = (chevTex.offset.y - dt * 1.2) % 1; }
   /* the web fonts come in many small parts, fetched only for text drawn on the page: letters drawn on a canvas (the gate signs, the
