@@ -26,85 +26,155 @@
     g.add(m); return m;
   }
   /* a smoke puff: a cluster of soft lumps rather than a plain disc, lighter at the top where it catches the light (graphics upgrade 3) */
+  /* a puff: a few overlapping soft lobes, dense in the middle and gone well before the edge, so it never shows as a disc */
   var texSmoke = (function () {
     var c = document.createElement('canvas'); c.width = c.height = 128;
-    var g = c.getContext('2d'), i;
-    for (i = 0; i < 16; i++) {
-      var a = Math.random() * 6.283, d = Math.random() * 30, x = 64 + Math.cos(a) * d, y = 66 + Math.sin(a) * d * 0.85, r = 18 + Math.random() * 18, l = Math.round(rnd(215, 245));   /* evenly lit: the puff turns */
-      var rg = g.createRadialGradient(x, y, 0, x, y, r);
-      rg.addColorStop(0, 'rgba(' + l + ',' + l + ',' + l + ',0.5)'); rg.addColorStop(0.55, 'rgba(' + l + ',' + l + ',' + l + ',0.28)'); rg.addColorStop(1, 'rgba(' + l + ',' + l + ',' + l + ',0)');
+    var g = c.getContext('2d'), i, a, x, y, r, m;
+    for (i = 0; i < 15; i++) {
+      a = i * 2.4; m = Math.sqrt(i / 15) * 30; x = 64 + Math.cos(a) * m; y = 64 + Math.sin(a) * m; r = 34 - m * 0.42;
+      var rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(255,255,255,0.3)'); rg.addColorStop(0.5, 'rgba(255,255,255,0.13)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
     }
-    g.globalCompositeOperation = 'destination-in';   /* keep it round overall, so no square edge ever shows */
-    var m = g.createRadialGradient(64, 64, 20, 64, 64, 64); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = m; g.fillRect(0, 0, 128, 128);
     return new T.CanvasTexture(c);
   })();
-  function noiseTex(strength) {
-    var c = document.createElement('canvas'); c.width = c.height = 256;
-    var g = c.getContext('2d');
-    g.fillStyle = '#c9c9c9'; g.fillRect(0, 0, 256, 256);
-    for (var i = 0; i < 3200; i++) {
-      var v = Math.random() < 0.5 ? 255 : 60;
-      g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + rnd(0.05, 0.2) * strength + ')';
-      g.fillRect(Math.random() * 256, Math.random() * 256, rnd(1, 3), rnd(1, 5));
-    }
-    var t = new T.CanvasTexture(c);
-    t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-    return t;
-  }
-  /* fields (graphics upgrade 3): short blades in light and dark strokes, a few clover patches and bare specks; grey, so each region's ground colour tints it */
-  function grassTex() {
-    var c = document.createElement('canvas'); c.width = c.height = 256;
-    var g = c.getContext('2d'), i, v, x, y, a, l;
-    g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, 256, 256);
-    for (i = 0; i < 40; i++) { x = Math.random() * 256; y = Math.random() * 256; v = Math.random() < 0.5 ? 255 : 70; var rg = g.createRadialGradient(x, y, 0, x, y, rnd(14, 40)); rg.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.12)'); rg.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)'); g.fillStyle = rg; g.fillRect(0, 0, 256, 256); }
-    g.lineCap = 'round';
-    for (i = 0; i < 7000; i++) {
-      x = Math.random() * 256; y = Math.random() * 256; a = rnd(-0.5, 0.5) - Math.PI / 2; l = rnd(2, 6);
-      v = Math.random() < 0.6 ? Math.round(rnd(205, 255)) : Math.round(rnd(70, 125));
-      g.strokeStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + rnd(0.18, 0.42) + ')'; g.lineWidth = rnd(0.7, 1.4);
-      for (var dx = -256; dx <= 256; dx += 256) for (var dy = -256; dy <= 256; dy += 256) {
-        if (x + dx < -8 || x + dx > 264 || y + dy < -8 || y + dy > 264) continue;   /* wrap the strokes that cross an edge */
-        g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l); g.stroke();
+  /* tileable value noise in plain numbers (graphics upgrade 6): n×n heights, `per` cells across the first octave. Every ground texture below is
+     made from it, so they are soft, even and seamless, and nothing on the road looks like a drawing */
+  function tileNoise(w, h, perX, perY, oct, gain) {
+    var out = new Float32Array(w * h), amp = 1, sum = 0, o, x, y;
+    for (o = 0; o < oct; o++) {
+      var g = new Float32Array(perX * perY), i; for (i = 0; i < g.length; i++) g[i] = Math.random();
+      var ix = new Int32Array(w), jx = new Int32Array(w), fx = new Float32Array(w);
+      for (x = 0; x < w; x++) { var u = x / w * perX, k = u | 0, f = u - k; ix[x] = k % perX; jx[x] = (k + 1) % perX; fx[x] = f * f * (3 - 2 * f); }
+      for (y = 0; y < h; y++) {
+        var v = y / h * perY, r = v | 0, q = v - r, a = (r % perY) * perX, b = ((r + 1) % perY) * perX; q = q * q * (3 - 2 * q);
+        for (x = 0; x < w; x++) { var t = g[a + ix[x]] + (g[a + jx[x]] - g[a + ix[x]]) * fx[x], m = g[b + ix[x]] + (g[b + jx[x]] - g[b + ix[x]]) * fx[x]; out[y * w + x] += (t + (m - t) * q) * amp; }
       }
+      sum += amp; amp *= gain === undefined ? 0.5 : gain; perX *= 2; perY *= 2;
     }
-    for (i = 0; i < 260; i++) { v = Math.round(rnd(90, 150)); g.fillStyle = 'rgba(' + v + ',' + (v - 8) + ',' + (v - 20) + ',0.35)'; g.fillRect(Math.random() * 256, Math.random() * 256, rnd(1, 2.5), rnd(1, 2.5)); }
-    var t = new T.CanvasTexture(c);
-    t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    for (x = 0; x < out.length; x++) out[x] /= sum;
+    return out;
+  }
+  /* a texture from a function that returns brightness (0..1) for each pixel; `al`, if given, fills the alpha channel (free to the shader: these surfaces are opaque) */
+  function greyTex(w, h, fn, al) {
+    var d = new Uint8Array(w * h * 4), x, y, k = 0;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var v = clamp(fn(x, y, y * w + x), 0, 1) * 255; d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = al ? clamp(al(x, y, y * w + x), 0, 1) * 255 : 255; k += 4; }
+    var t = new T.DataTexture(d, w, h); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     return t;
   }
+  /* soft noise as data (not colour), shared by the sky, the ground, the road and the sea: r = broad, g = finer, b and a = the slope of r (waves) */
+  var softTex = (function () {
+    var N = 128, A = tileNoise(N, N, 4, 4, 4, 0.5), B = tileNoise(N, N, 9, 9, 3, 0.55), d = new Uint8Array(N * N * 4), x, y, k = 0;
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+      var i = y * N + x, dx = A[y * N + (x + 1) % N] - A[y * N + (x + N - 1) % N], dy = A[((y + 1) % N) * N + x] - A[((y + N - 1) % N) * N + x];
+      d[k++] = clamp((A[i] - 0.5) * 1.7 + 0.5, 0, 1) * 255; d[k++] = clamp((B[i] - 0.5) * 1.7 + 0.5, 0, 1) * 255; d[k++] = clamp(dx * 5 + 0.5, 0, 1) * 255; d[k++] = clamp(dy * 5 + 0.5, 0, 1) * 255;
+    }
+    var t = new T.DataTexture(d, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  })();
+  /* the clouds, painted once: heaps of soft balls on a flat base, back to front, each lighter toward the top. Half the horizon wide and 40° tall;
+     r = how much light falls there, g = cover (sky.frag colours them for the hour) */
+  function cloudTex() {
+    var W = 1024, H = 256, mk = function () { var c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); }, a = mk(), b = mk(), list = [], i, k;
+    a.fillStyle = '#000'; a.fillRect(0, 0, W, H); b.fillStyle = '#9a9a9a'; b.fillRect(0, 0, W, H);
+    for (i = 0; i < 9; i++) list.push([(i + rnd(0.1, 0.9)) * W / 9, H - rnd(14, 34), rnd(60, 130), rnd(12, 24)]);        /* far and low */
+    for (i = 0; i < 5; i++) list.push([(i + rnd(0.15, 0.85)) * W / 5, H - rnd(66, 128), rnd(110, 230), rnd(34, 58)]);   /* nearer, higher, bigger */
+    list.forEach(function (c) {
+      var n = Math.round(c[2] / c[3] * 15), balls = [], m1 = rnd(-0.22, 0.1), m2 = rnd(0.12, 0.32);
+      for (k = 0; k < n; k++) {
+        var t = (k + 0.5) / n * 2 - 1, dome = Math.max(0.16, Math.max(Math.exp(-Math.pow((t - m1) / 0.4, 2)), 0.62 * Math.exp(-Math.pow((t - m2 - 0.3) / 0.3, 2))) * (1 - Math.pow(Math.abs(t), 4)));
+        var up = Math.pow(Math.random(), 0.7) * dome, r = c[3] * (0.24 + 0.3 * dome) * rnd(0.6, 1.15) * (1 - 0.35 * up / Math.max(dome, 0.2));
+        balls.push([c[0] + t * c[2] / 2, c[1] - up * c[3] * 1.05 - r * 0.35, r, clamp(up * 1.1, 0, 1)]);
+      }
+      balls.sort(function (p, q) { return q[3] - p[3]; });
+      balls.forEach(function (q) {
+        for (var s = -W; s <= W; s += W) {
+          var x = q[0] + s, y = q[1], r = q[2]; if (x < -r * 1.2 || x > W + r * 1.2) continue;
+          var flat = clamp((c[1] + 3 - y) / r, 0.15, 1);   /* the base is cut flat */
+          var g = a.createRadialGradient(x, y, r * 0.62, x, y, r * 1.08); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+          a.save(); a.beginPath(); a.rect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 1.2 + r * flat); a.clip(); a.fillStyle = g; a.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); a.restore();
+          var top = Math.round(165 + 90 * clamp(0.2 + q[3], 0, 1)), low = Math.round(128 + 92 * q[3]);
+          g = b.createRadialGradient(x - r * 0.25, y - r * 0.5, 0, x, y, r * 1.12); g.addColorStop(0, 'rgba(' + top + ',0,0,1)'); g.addColorStop(0.55, 'rgba(' + ((top * 0.55 + low * 0.45) | 0) + ',0,0,1)'); g.addColorStop(0.86, 'rgba(' + low + ',0,0,0.85)'); g.addColorStop(1, 'rgba(' + low + ',0,0,0)');
+          b.fillStyle = g; b.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+        }
+      });
+    });
+    /* softened: the balls melt into each other */
+    for (k = 0; k < 2; k++) [[2, 0], [-2, 0], [0, 2], [0, -2]].forEach(function (o, n) { b.globalAlpha = 1 / (n + 2); b.drawImage(b.canvas, o[0], o[1]); }); b.globalAlpha = 1;
+    var da = a.getImageData(0, 0, W, H).data, db = b.getImageData(0, 0, W, H).data, d = new Uint8Array(W * H * 2);
+    for (i = 0; i < W * H; i++) { k = (H - 1 - (i / W | 0)) * W + i % W; d[i * 2] = db[k * 4]; d[i * 2 + 1] = da[k * 4]; }
+    var t = new T.DataTexture(d, W, H, T.RGFormat); t.wrapS = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t;
+  }
+  function noiseTex(strength) {
+    var n = tileNoise(256, 256, 24, 24, 3, 0.6);
+    return greyTex(256, 256, function (x, y, i) { return 0.9 + (n[i] - 0.5) * 0.22 * strength + (Math.random() - 0.5) * 0.05 * strength; });
+  }
+  /* fields: broad soft drifts, a finer mottling and short upright blades, all in low contrast; grey, so each region's ground colour tints it */
+  function grassTex() {
+    var N = 512, A = tileNoise(N, N, 5, 5, 3, 0.55), B = tileNoise(N, N, 96, 40, 2, 0.6), Cn = tileNoise(N, N, 22, 22, 2, 0.6);
+    return greyTex(N, N, function (x, y, i) { var b = B[i] - 0.5; return 0.9 + (A[i] - 0.5) * 0.17 + (Cn[i] - 0.5) * 0.1 + b * Math.abs(b) * 0.55; });
+  }
+  /* ---------- light shaders, trimmed (graphics upgrade 6): most of what the screen shows is lit by the sun and the sky alone ----------
+     - the headlamp beam and the two blast lights cost their full share of every pixel even while they were off (all day long): skipped now
+     - soft shadow edges from four fixed samples instead of five turned by a noise pattern: no grain, and no sine and cosine per sample;
+       toward the edge of the shadow map they fade out, so the map can be cut close to the road and still never shows where it ends */
+  (function () {
+    var C1 = T.ShaderChunk, lf = C1.lights_fragment_begin, re = '\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+    var ip = lf.indexOf('getPointLightInfo('), is = lf.indexOf('getSpotLightInfo('), p1 = lf.indexOf(re, ip), p2 = lf.indexOf(re, is);
+    if (ip > 0 && is > p1 && p1 > 0 && p2 > is) C1.lights_fragment_begin = lf.slice(0, p1) + '\t\tif ( directLight.visible ) ' + re.trim() + lf.slice(p1 + re.length, p2) + '\t\tif ( directLight.visible ) ' + re.trim() + lf.slice(p2 + re.length);
+    else console.warn('light loop: shader chunk not found');
+    var sp = C1.shadowmap_pars_fragment, a = sp.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'), e = sp.indexOf(') * 0.2;', a);
+    if (a > 0 && e > a) C1.shadowmap_pars_fragment = sp.slice(0, a) + ['shadow = (',
+      'texture( shadowMap, vec3( shadowCoord.xy + vec2( -0.35, -0.85 ) * radius, shadowCoord.z ) ) +', 'texture( shadowMap, vec3( shadowCoord.xy + vec2( 0.85, -0.35 ) * radius, shadowCoord.z ) ) +',
+      'texture( shadowMap, vec3( shadowCoord.xy + vec2( 0.35, 0.85 ) * radius, shadowCoord.z ) ) +', 'texture( shadowMap, vec3( shadowCoord.xy + vec2( -0.85, 0.35 ) * radius, shadowCoord.z ) )', ') * 0.25;',
+      'vec2 rim = abs( shadowCoord.xy - 0.5 );', 'shadow = mix( shadow, 1.0, smoothstep( 0.42, 0.495, max( rim.x, rim.y ) ) );'].join('\n\t\t\t\t') + sp.slice(e + ') * 0.2;'.length);
+    else console.warn('soft shadows: shader chunk not found');
+  })();
+
   /* ---------- lights and time-of-day presets ---------- */
+  /* the tone curve: colours keep their hue and only the brightest part rolls off. The film curve used before greyed every pale colour
+     and turned lit reds and oranges salmon */
+  renderer.toneMapping = T.NeutralToneMapping;
   var hemi = legacy(new T.HemisphereLight(0xffffff, 0x888888, 1));
   scene.add(hemi);
   var sun = legacy(new T.DirectionalLight(0xffffff, 1));
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
+  /* the shadow map's long side lies along the road and it is only as wide as what the eye sees near the car: the same map gives edges
+     nearly twice as sharp as when it was laid out by the compass. fitShadow() sizes it for the hour's sun */
   var sc = sun.shadow.camera;
-  sc.left = -45; sc.right = 45; sc.top = 70; sc.bottom = -45; sc.near = 1; sc.far = 260;
-  sc.updateProjectionMatrix();
-  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
-  sun.target.position.set(0, 0, -22);
+  sc.up.set(0, 0, -1); sc.near = 1; sc.far = 260;
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.035; sun.shadow.radius = 1.3;
+  sun.target.position.set(0, 0, -28);
   scene.add(sun); scene.add(sun.target);
+  var fitV = new T.Vector3(), fitR = new T.Vector3(), fitU = new T.Vector3(), fitKey = '';
+  function fitShadow(p) {
+    var k = p.x.toFixed(0) + ',' + p.y.toFixed(0) + ',' + p.z.toFixed(0), mx = 0, my = 0, i;
+    if (k === fitKey) return; fitKey = k;
+    fitV.copy(p).normalize(); fitR.crossVectors(sc.up, fitV).normalize(); fitU.crossVectors(fitV, fitR);
+    for (i = 0; i < 4; i++) { var x = i & 1 ? 23 : -23, z = i & 2 ? 42 : -42; mx = Math.max(mx, Math.abs(x * fitR.x + z * fitR.z)); my = Math.max(my, Math.abs(x * fitU.x + z * fitU.z)); }
+    sc.left = -mx; sc.right = mx; sc.top = my; sc.bottom = -my; sc.updateProjectionMatrix();
+  }
 
   function preset(o) {
     return {
-      sky: new T.Color(o.sky), hemiSky: C(o.hemiSky), hemiGround: C(o.hemiGround), hemiI: o.hemiI,
+      sky: new T.Color(o.sky), mid: new T.Color(o.mid), hemiSky: C(o.hemiSky), hemiGround: C(o.hemiGround), hemiI: o.hemiI,
       sun: C(o.sun), sunI: o.sunI, sunPos: new T.Vector3(o.sunPos[0], o.sunPos[1], o.sunPos[2]),
       ground: C(o.ground), road: C(o.road), walk: C(o.walk), exposure: o.exposure, night: o.night,
       fogNear: o.fogNear, fogFar: o.fogFar,
-      top: new T.Color(o.top), sunDir: new T.Vector3(o.sunDir[0], o.sunDir[1], o.sunDir[2]).normalize(), sunCol: new T.Color(o.sunCol)   /* what the sky dome shows: zenith colour, where the sun or moon hangs, and its colour */
+      top: new T.Color(o.top), sunDir: new T.Vector3(o.sunDir[0], o.sunDir[1], o.sunDir[2]).normalize(), sunCol: new T.Color(o.sunCol)   /* what the sky dome shows: horizon (sky), middle and zenith colours, where the sun or moon hangs, and its colour */
     };
   }
   var PRESETS = {
-    day: preset({ sky: 0x9fd3f2, hemiSky: 0xe4f3ff, hemiGround: 0x8a9a78, hemiI: 0.9, sun: 0xfff1d6, sunI: 1.45,
-      sunPos: [-45, 80, 18], ground: 0x86c07a, road: 0x6b7280, walk: 0xd8d4c8, exposure: 1.0, night: 0, fogNear: 80, fogFar: 230, top: 0x4a96e0, sunDir: [-0.35, 0.8, -0.45], sunCol: 0xfff6d8 }),
-    sunset: preset({ sky: 0xf4a878, hemiSky: 0xffc59a, hemiGround: 0x6a5a86, hemiI: 0.8, sun: 0xffa25e, sunI: 1.9,
-      sunPos: [-80, 44, -30], ground: 0x8fa862, road: 0x807c8c, walk: 0xcdb9a4, exposure: 1.05, night: 0.35, fogNear: 60, fogFar: 210, top: 0x6a5a9c, sunDir: [-0.45, 0.17, -0.87], sunCol: 0xffa052 }),
-    night: preset({ sky: 0x0d1330, hemiSky: 0x4a5fb0, hemiGround: 0x141826, hemiI: 0.5, sun: 0x9db4ff, sunI: 0.42,
-      sunPos: [40, 80, 24], ground: 0x1d3a36, road: 0x3a3e4c, walk: 0x565a6a, exposure: 1.1, night: 1, fogNear: 50, fogFar: 190, top: 0x04061a, sunDir: [0.35, 0.42, -0.84], sunCol: 0xaebcf0 })
+    /* a clear day: warm key light, soft blue fill */
+    day: preset({ sky: 0xc9e6f5, mid: 0x7fbdea, hemiSky: 0xd6e8ff, hemiGround: 0x9c987e, hemiI: 0.86, sun: 0xffefd2, sunI: 1.42,
+      sunPos: [-45, 80, 18], ground: 0x6fa552, road: 0x6b7078, walk: 0xc4c0b6, exposure: 0.95, night: 0, fogNear: 90, fogFar: 235, top: 0x3a86d6, sunDir: [-0.35, 0.8, -0.45], sunCol: 0xfff6dc }),
+    /* golden, not blown out: the light is warm, the shade cool, the road stays a road */
+    sunset: preset({ sky: 0xf7d0a6, mid: 0xe9a893, hemiSky: 0xd6cfdb, hemiGround: 0xa08c80, hemiI: 0.86, sun: 0xffcf96, sunI: 1.42,
+      sunPos: [-80, 46, -30], ground: 0x7d9c50, road: 0x72737a, walk: 0xb8aca0, exposure: 1.0, night: 0.35, fogNear: 75, fogFar: 225, top: 0x6a7dbb, sunDir: [-0.42, 0.15, -0.89], sunCol: 0xffdca4 }),
+    /* moonlit blue-grey: dark enough for the lamps to matter, light enough to read */
+    night: preset({ sky: 0x3a4a66, mid: 0x26344f, hemiSky: 0xc3cad6, hemiGround: 0x70727a, hemiI: 0.62, sun: 0xd2dcf0, sunI: 0.42,
+      sunPos: [40, 80, 24], ground: 0x4a6a4c, road: 0x595f6a, walk: 0x80868f, exposure: 1.05, night: 1, fogNear: 60, fogFar: 205, top: 0x131d33, sunDir: [0.35, 0.36, -0.86], sunCol: 0xe6edff })
   };
-  var cur = preset({ sky: 0, hemiSky: 0, hemiGround: 0, hemiI: 0, sun: 0, sunI: 0, sunPos: [0, 1, 0], ground: 0, road: 0, walk: 0, exposure: 1, night: 0, fogNear: 60, fogFar: 200, top: 0, sunDir: [0, 1, 0], sunCol: 0 });
+  var cur = preset({ sky: 0, mid: 0, hemiSky: 0, hemiGround: 0, hemiI: 0, sun: 0, sunI: 0, sunPos: [0, 1, 0], ground: 0, road: 0, walk: 0, exposure: 1, night: 0, fogNear: 60, fogFar: 200, top: 0, sunDir: [0, 1, 0], sunCol: 0 });
   var target = PRESETS.day;
   function mixEnv(a) {
     for (var k in cur) {
@@ -114,7 +184,7 @@
       else cur[k] = lerp(v, t, a);
     }
   }
-  mixEnv(1);
+  mixEnv(1); fitShadow(cur.sunPos);
 
   /* ---------- materials ---------- */
   function std(hex, rough, metal) {
@@ -256,53 +326,6 @@
     g.rotateY(Math.PI / 2);
     /* smooth-shaded materials (car paint): round the bevels but keep the hard corners of the silhouette */
     if (smooth) { var cg = toCreasedNormals(g, 0.7); g.dispose(); g = cg; }
-    return shadowed(new T.Mesh(g, mat));
-  }
-  /* a car body lofted from its side outline (learning edition 1.3): 40 stations along the car, each a rounded section, the corners of the
-     plan rounded off at nose and tail. The outline's top edge (bonnet, screen base, boot) and bottom edge (sills, bumper undercuts) come
-     from the same points the old flat extrusion used, so every lamp, grille and badge still sits where it did; only the surface between is
-     now curved like a real panel. Returns null when the outline does not run front to back in one piece (then the extrusion is used) */
-  function loftBody(pts, W, mat) {
-    var n = pts.length, iMin = 0, iMax = 0, i, k;
-    for (i = 1; i < n; i++) { if (pts[i][0] < pts[iMin][0]) iMin = i; if (pts[i][0] > pts[iMax][0]) iMax = i; }
-    function chain(a, b) { var c = [], j = a; for (;;) { c.push(pts[j]); if (j === b) break; j = (j + 1) % n; } return c; }
-    var lo = chain(iMin, iMax), up = chain(iMax, iMin).reverse();
-    function mono(c) { for (var j = 1; j < c.length; j++) if (c[j][0] < c[j - 1][0] - 1e-6) return false; return true; }
-    if (!mono(lo) || !mono(up)) return null;
-    function at(c, f) {
-      for (var j = 1; j < c.length; j++) if (f <= c[j][0] + 1e-9) { var a = c[j - 1], b = c[j], d = b[0] - a[0]; return d < 1e-6 ? Math.max(a[1], b[1]) : a[1] + (b[1] - a[1]) * (f - a[0]) / d; }
-      return c[c.length - 1][1];
-    }
-    var f0 = pts[iMin][0], f1 = pts[iMax][0], N = 40, half = W / 2, pos = [], idx = [], ring = [];
-    /* one quarter of the section as unit corner arcs: bottom (small radius) and top (large radius, the rolled shoulder) */
-    var CB = 3, CT = 5;
-    for (i = 0; i <= N; i++) {
-      var u = i / N, f = f0 + (f1 - f0) * (0.5 - 0.5 * Math.cos(Math.PI * u));   /* stations closer together at the ends */
-      var yb = at(lo, f), yt = Math.max(yb, at(up, f)), h = yt - yb;
-      var e = Math.min(f - f0, f1 - f), kk = clamp(e / 0.3, 0, 1), hw = half * (0.97 + 0.03 * (1 - (1 - kk) * (1 - kk)));   /* plan corners, slight: lamps and grilles stay on the face */
-      var rt = Math.min(0.2, h * 0.5, hw * 0.45, 0.03 + 0.5 * e), rb = Math.min(0.06, h * 0.25), sec = [];
-      sec.push([0, yb]);
-      for (k = 0; k <= CB; k++) { var a1 = -Math.PI / 2 + k / CB * Math.PI / 2; sec.push([hw - rb + Math.cos(a1) * rb, yb + rb + Math.sin(a1) * rb]); }
-      for (k = 0; k <= CT; k++) { var a2 = k / CT * Math.PI / 2; sec.push([hw - rt + Math.cos(a2) * rt - 0.025 * Math.sin(a2), yt - rt + Math.sin(a2) * rt]); }
-      sec.push([0, yt]);
-      var full = sec.slice(); for (k = sec.length - 2; k >= 1; k--) full.push([-sec[k][0], sec[k][1]]);   /* mirror to the left side */
-      ring.push(full.length);
-      for (k = 0; k < full.length; k++) pos.push(full[k][0], full[k][1], -f);
-    }
-    var M2 = ring[0];
-    for (i = 0; i < N; i++) for (k = 0; k < M2; k++) {
-      var a = i * M2 + k, b = i * M2 + (k + 1) % M2, c = (i + 1) * M2 + k, d = (i + 1) * M2 + (k + 1) % M2;
-      idx.push(a, c, b, b, c, d);
-    }
-    /* close both ends with a fan (they are usually pinched flat already) */
-    [0, N].forEach(function (s, si) {
-      var base = s * M2, cx = 0, cy = 0;
-      for (k = 0; k < M2; k++) { cx += pos[(base + k) * 3]; cy += pos[(base + k) * 3 + 1]; }
-      var ci = pos.length / 3; pos.push(cx / M2, cy / M2, pos[base * 3 + 2]);
-      for (k = 0; k < M2; k++) { var p0 = base + k, p1 = base + (k + 1) % M2; if (si) idx.push(ci, p1, p0); else idx.push(ci, p0, p1); }   /* facing outward */
-    });
-    var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-    g.computeVertexNormals();
     return shadowed(new T.Mesh(g, mat));
   }
   function cyl(r1, r2, len, seg, mat, x, y, f, axis) {

@@ -105,8 +105,8 @@
     if (st && i <= (save.story.open || 0) && i + 1 > (save.story.open || 0)) save.story.open = Math.min(CHAPTERS.length - 1, i + 1);
     if (st && ch.last) save.story.done = true;
     storeSave();
-    dispSet($('res-title'), st ? objJosa(ch.fix) + ' 고쳤다! ' + '★★★'.slice(0, st) : '조금만 더!');
-    $('res-story').textContent = st ? ch.done : !win ? '오 사장: “막내야, 차는 내가 금방 고친다. 다시 가 봐.” (' + failWhy + ')' : '새벽: “괜찮아, 틀린 건 다음에 더 자주 나와. 한 번 더 해 보자.” (문제의 70% 이상을 맞히면 다음 장이 열려요)';
+    dispSet($('res-title'), st ? objJosa(ch.fix) + ' 고쳤다!' : '조금만 더!'); resStars(st);
+    $('res-story').textContent = st ? ch.done : !win ? '오 사장: “막내야, 차는 내가 금방 고친다. 다시 가 봐.” (' + failWhy + ')' : '새벽: “괜찮아, 한 번 더 해 보자.” 열 문제 가운데 일곱 문제를 맞히면 다음 장이 열려요.';
     $('res-next').textContent = '다음 장';
     $('res-next').hidden = !(st && !ch.last);
     $('res-ending').hidden = !(st && ch.last);
@@ -123,26 +123,20 @@
     $('ending-a').textContent = '마성 타워의 불이 켜지자 도시의 신호등, 버스, 다리, 케이블카, 톨게이트, 택배 창고, 제설차, 등대가 한꺼번에 제자리로 돌아왔다. 마성이 말했다. “고마워요. 이제 7 곱하기 8은 56이라는 걸 잊지 않을게요.”';
     $('ending-b').textContent = '전설 카센터로 돌아오자 오 사장이 새 작업복을 내밀었다. 가슴에는 「막내」 대신 이름표가 달려 있었다. 새벽이 무전기로 말했다. “전설 하나, 수고했어. 다음엔 글자 칩이 말썽이래.”';
     }
-    $('ending-stats').textContent = (two ? '' : '2부 「글자 칩」이 열렸다 · ') + '모은 별 ' + stars + ' / ' + CHAPTERS.length * 3 + ' · 보유 고철 ' + save.scrap.toLocaleString('ko-KR');
+    $('ending-stats').textContent = '모은 별 ' + stars + ' / ' + CHAPTERS.length * 3 + (two ? '' : '. 2부 「글자 칩」이 열렸어요.');
   }
-  /* the last chapter also brings sets no chapter before it used (1.5: it said all its sets had been in the story) */
-  function chapterFresh(i) {
-    var seen = {}, k, fresh = [];
-    for (k = 0; k < i; k++) (CHAPTERS[k].sets || []).forEach(function (st) { seen[st] = true; });
-    CHAPTERS[i].sets.forEach(function (st) { if (!seen[st]) fresh.push(SPELL_SETS[st].name); });
-    return fresh.length ? ' · 처음 나오는 묶음 ' + fresh.join(', ') : '';
-  }
+  /* the detail of the chosen road stands right under its button. The list is rebuilt on every change, so the detail is moved out first */
   function renderChapters() {
-    var html = '', ch = CHAPTERS[selChapter];
+    var html = '', ch = CHAPTERS[selChapter], list = $('ch-list'), brief = $('ch-brief');
+    list.after(brief);
     CHAPTERS.forEach(function (c, i) {
-      var s = save.story.stars[i] || 0;
+      var s = save.story.stars[i] || 0, on = chapterOpen(i);
       if (c.part) html += '<div class="part">' + c.part + '</div>';
-      html += '<button type="button" class="mis" id="ch-' + i + '" data-chapter="' + i + '" aria-pressed="' + (i === selChapter) + '"><span class="tag">' + REGIONS[c.region].short + '</span><span class="tag">' + (c.sets ? (c.last ? '맞춤법 ' + c.sets.length + '묶음' : SPELL_SETS[c.sets[0]].name) : (c.last ? '모든 단' : c.dans[0] + '단')) + '</span><b>' + (i + 1) + '장 ' + c.name + '</b>' +
-        (chapterOpen(i) ? (s ? '<span class="sub" aria-label="별 ' + s + '개">' + '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s) + '</span>' : '') : '<span class="lock">잠김</span>') + '</button>';
+      html += '<button type="button" class="mis' + (on ? '' : ' locked') + '" id="ch-' + i + '" data-chapter="' + i + '" aria-pressed="' + (i === selChapter) + '"><span class="num">' + (i + 1) + '</span><span class="txt"><b>' + c.name + '</b><span>' +
+        (c.sets ? (c.last ? '맞춤법 섞어서' : SPELL_SETS[c.sets[0]].name) : (c.last ? '모든 단' : c.dans[0] + '단')) + '</span></span>' +
+        (on ? (s ? '<span class="stars" role="img" aria-label="별 ' + s + '개">' + starRow(s) + '</span>' : '') : '<svg class="i" role="img" aria-label="잠김"><use href="#i-lock"/></svg>') + '</button>';
     });
-    $('ch-list').innerHTML = html;
-    var cb = $('ch-' + selChapter); if (cb && cb.scrollIntoView && !$('menu').hidden && !$('pane-story').hidden) cb.scrollIntoView({ block: 'nearest' });
-    var m = storyMission(selChapter);
-    $('ch-brief').innerHTML = (chapterOpen(selChapter) ? '' : row('잠금', (selChapter) + '장 「' + CHAPTERS[selChapter - 1].name + '」' + objJosa(CHAPTERS[selChapter - 1].name).slice(CHAPTERS[selChapter - 1].name.length) + ' 깨면 열립니다')) +
-      row('고칠 것', ch.fix) + row('문제', ch.sets ? '맞춤법 ' + (ch.last ? ch.sets.length + '묶음 섞어서' + chapterFresh(selChapter) : SPELL_SETS[ch.sets[0]].name) : (ch.last ? '1단~9단과 0의 곱 섞어서' : ch.dans[0] + '단 ' + QUIZ_TYPES[m.quiz.type].name)) + row('길', m.why) + row('깨기', '10문제 가운데 7문제 이상' + (!ch.sets && !ch.last ? ' (처음 한 번의 순서대로는 9문제 가운데 7문제)' : '') + '. 별은 깨면 1개, 하나만 틀리면 2개, 모두 맞히면 3개');
+    list.innerHTML = html;
+    brief.textContent = !chapterOpen(selChapter) ? selChapter + '장을 깨면 열려요.' : ch.fix + ' 고치기. ' + storyMission(selChapter).why.replace(/ · /g, ', ') + '. 일곱 문제를 맞히면 깨고, 모두 맞히면 별이 세 개예요.';
+    var cb = $('ch-' + selChapter); if (cb) { cb.after(brief); if (cb.scrollIntoView && !$('menu').hidden && !$('pane-story').hidden) cb.scrollIntoView({ block: 'nearest' }); }
   }

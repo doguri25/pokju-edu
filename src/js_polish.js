@@ -1,6 +1,6 @@
   /* ---------- sky: a dome that travels with the camera. Horizon-to-zenith gradient, sun or moon with a halo, stars at night, drifting clouds that thicken with the weather.
      Colours are written as they should appear on screen, like the plain background colour behind it ---------- */
-  var skyU = { uTop: { value: new T.Color() }, uHor: { value: new T.Color() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uDark: { value: new T.Color() },
+  var skyU = { uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uHor: { value: new T.Color() }, tSoft: { value: softTex }, tCloud: { value: cloudTex() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uDark: { value: new T.Color() },
     uNight: { value: 0 }, uCloud: { value: 0.3 }, uTime: { value: 0 }, uDim: { value: 1 }, uLin: { value: 0 } };
   /* the dome is drawn after everything solid, on the far plane itself (z = w), so its clouds are worked out only where the sky shows
      and no camera's far plane can cut it off (the mirror's reaches 75 m) */
@@ -13,10 +13,14 @@
     skyU.uHor.value.copy(scene.background);
     skyU.uTop.value.copy(cur.top);
     if (W.cloud) { g = cur.top.r * 0.3 + cur.top.g * 0.5 + cur.top.b * 0.2; tmpC.setRGB(g * 0.8, g * 0.84, g * 0.92); skyU.uTop.value.lerp(tmpC, W.cloud * 0.9); }
-    if (boltF > 0) skyU.uTop.value.addScalar(boltF * 0.35);
+    skyU.uMid.value.copy(cur.mid);
+    if (W.cloud) { g = cur.mid.r * 0.3 + cur.mid.g * 0.5 + cur.mid.b * 0.2; tmpC.setRGB(g * 0.84, g * 0.88, g * 0.95); skyU.uMid.value.lerp(tmpC, W.cloud * 0.95); }
+    /* the thicker the air, the closer the whole sky comes to the haze things fade into */
+    g = clamp((0.62 - W.fogF) / 0.3, 0, 1); if (g > 0) { skyU.uMid.value.lerp(scene.background, g); skyU.uTop.value.lerp(scene.background, g * 0.8); }
+    if (boltF > 0) { skyU.uTop.value.addScalar(boltF * 0.35); skyU.uMid.value.addScalar(boltF * 0.4); }
     skyU.uSun.value.copy(cur.sunDir); skyU.uSunCol.value.copy(cur.sunCol).multiplyScalar(1 - 0.9 * W.cloud);
-    skyU.uNight.value = cur.night; skyU.uCloud.value = Math.max(0.28, W.cloud); skyU.uTime.value = time;
-    if (tunGlare > 0.001) { skyU.uHor.value.lerp(tunWhite, tunGlare); skyU.uTop.value.lerp(tunWhite, tunGlare * 0.8); }
+    skyU.uNight.value = cur.night; skyU.uCloud.value = W.cloud; skyU.uTime.value = time;
+    if (tunGlare > 0.001) { skyU.uHor.value.lerp(tunWhite, tunGlare); skyU.uMid.value.lerp(tunWhite, tunGlare); skyU.uTop.value.lerp(tunWhite, tunGlare * 0.8); }
     skyU.uDim.value = 1 - 0.96 * tunK * (1 - tunOut); skyU.uDark.value.copy(tunDark);
     skyDome.position.copy(camera.position);
     updFar();
@@ -24,13 +28,13 @@
 
   /* ---------- far skyline (graphics upgrade 2): a ring of silhouettes beyond the road that travels with the sky dome. Towers in
      town, hills in the country, mountains in the hills, snowy peaks in the snow; worked out in src/shaders/skyline.frag ---------- */
-  var farU = { uTop: skyU.uTop, uHor: skyU.uHor, uSun: skyU.uSun, uSunCol: skyU.uSunCol, uDark: skyU.uDark, uNight: skyU.uNight, uTime: skyU.uTime, uDim: skyU.uDim,
+  var farU = { uTop: skyU.uTop, uMid: skyU.uMid, uHor: skyU.uHor, uSun: skyU.uSun, uSunCol: skyU.uSunCol, uDark: skyU.uDark, uNight: skyU.uNight, uTime: skyU.uTime, uDim: skyU.uDim,
     uNear: { value: new T.Color() }, uVis: { value: 1 }, uKind: { value: 1 }, uSea: { value: 0 }, uScale: { value: 1 } };
   var FAR_KIND = { city: [1, 1, 0], highway: [1, 0.72, 0], country: [2, 1, 0], creek: [2, 0.9, 0], coast: [2, 0.85, 1], coastE: [2, 0.85, -1], offroad: [3, 0.75, 0], mountain: [3, 1, 0], snow: [4, 0.95, 0] };
   var farRing = new T.Mesh(new T.CylinderGeometry(430, 430, 135, 96, 1, true).translate(0, 47.5, 0), new T.ShaderMaterial({ uniforms: farU, side: T.BackSide,
     depthWrite: false, fog: false, alphaToCoverage: true, vertexShader: SKY_VS, fragmentShader: GLSL_SKYLINE_FRAG }));   /* src/shaders/skyline.frag */
   farRing.renderOrder = 1001; farRing.frustumCulled = false; skyDome.add(farRing);
-  var farGrey = new T.Color(0.36, 0.38, 0.44);
+  var farGrey = new T.Color(0.45, 0.52, 0.62);
   function updFar() {
     var k = FAR_KIND[region.key] || FAR_KIND.city;
     farU.uKind.value = k[0]; farU.uScale.value = k[1]; farU.uSea.value = k[2];
@@ -137,32 +141,36 @@
   }
 
   /* ---------- pictures for the car cards: every car model is rendered once into a small off-screen target, one per frame so start-up is not held back ---------- */
-  var carQ = [], thumbRT = null, thumbScene = null, thumbCam = null, thumbCv = null, thumbBuf = null, zeroH = new Float32Array(HILL_N), BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  var carQ = [], thumbRT = null, thumbScene = null, thumbCam = null, thumbCv = null, thumbBuf = null, thumbFloor = null, zeroH = new Float32Array(HILL_N), BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   function carThumbStep() {
     if (!carQ.length) return;
-    var key = carQ.shift(), car = CARS[key], W = 256, H = 160, g = car.g, par = g.parent, vis = g.visible, hid = [], L = car.spec.L, i, j, d;
+    var key = carQ.shift(), car = CARS[key], W = 512, H = 320, g = car.g, par = g.parent, vis = g.visible, hid = [], L = car.spec.L, i, j, d, tall;
     if (!thumbRT) {
-      thumbRT = new T.WebGLRenderTarget(W, H); thumbRT.texture.colorSpace = T.SRGBColorSpace; thumbRT.isXRRenderTarget = true;   /* tone-mapped like the game */
-      thumbScene = new T.Scene(); thumbScene.background = new T.Color(0x323957);
+      thumbRT = new T.WebGLRenderTarget(W, H, { samples: 4, internalFormat: 'RGBA8' }); thumbRT.texture.colorSpace = T.SRGBColorSpace; thumbRT.isXRRenderTarget = true;   /* tone-mapped like the game */
+      thumbScene = new T.Scene(); thumbScene.background = new T.Color(0x1d2038);
       /* studio light (1.3): a soft sky, a strong key from the front left and a cool rim from behind, so the panels read as curved */
-      thumbScene.add(legacy(new T.HemisphereLight(0xdfe8ff, 0x3a4058, 0.5)));
-      var dl = legacy(new T.DirectionalLight(0xfff4e6, 1.55)); dl.position.set(-5, 8, -6); thumbScene.add(dl);
-      var rl = legacy(new T.DirectionalLight(0x9fc4ff, 0.9)); rl.position.set(6, 4, 7); thumbScene.add(rl);
-      var fl = new T.Mesh(new T.CircleGeometry(40, 32), new T.MeshBasicMaterial({ color: C(0x4a5380) })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.02; thumbScene.add(fl);
+      thumbScene.add(legacy(new T.HemisphereLight(0xe4ecff, 0x4a5068, 0.62)));
+      var dl = legacy(new T.DirectionalLight(0xfff6ea, 1.45)); dl.position.set(-7, 8, -3); thumbScene.add(dl);
+      var rl = legacy(new T.DirectionalLight(0x9fc4ff, 0.55)); rl.position.set(9, 2.5, -1); thumbScene.add(rl);
+      /* a pool of light on the studio floor (1.7) that fades into the backdrop, so the card has no horizon line */
+      var fg = new T.RingGeometry(0.0001, 1, 48, 14), fp = fg.attributes.position, fc = new Float32Array(fp.count * 3), c0 = C(0x1d2038), c1 = C(0x465079), fq;
+      for (i = 0; i < fp.count; i++) { d = Math.sqrt(fp.getX(i) * fp.getX(i) + fp.getY(i) * fp.getY(i)); fq = c0.clone().lerp(c1, Math.pow(Math.max(0, 1 - d), 1.5)); fc[i * 3] = fq.r; fc[i * 3 + 1] = fq.g; fc[i * 3 + 2] = fq.b; }
+      fg.setAttribute('color', new T.BufferAttribute(fc, 3));
+      thumbFloor = new T.Mesh(fg, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); thumbFloor.rotation.x = -Math.PI / 2; thumbFloor.position.y = -0.02; thumbScene.add(thumbFloor);
       thumbCam = new T.PerspectiveCamera(26, W / H, 0.1, 120);
       thumbCv = document.createElement('canvas'); thumbCv.width = W; thumbCv.height = H; thumbBuf = new Uint8Array(W * H * 4);
     }
     thumbScene.add(g); g.visible = true;
     g.traverse(function (o) { if (o.isSprite && o.visible) { o.visible = false; hid.push(o); } });
-    d = L * 1.5 + 2.6;
-    thumbCam.position.set(-0.62 * d, 0.34 * d + 0.4, -0.7 * d); thumbCam.lookAt(0, car.spec.H * 0.42, 0); thumbCam.updateMatrixWorld();
+    tall = car.spec.H; d = Math.max(L * 1.24 + 1.8, tall * 3.3);   /* a low front three-quarter view, the car filling the card */
+    thumbCam.position.set(-0.7 * d, 0.2 * d + 0.5, -0.76 * d); thumbCam.lookAt(-0.04 * L, tall * 0.44, -0.03 * L); thumbFloor.scale.setScalar(L * 1.7); thumbCam.updateMatrixWorld();
     var kh = hillU.value, ks = splitU.value, kl = liftU.value, ex = renderer.toneMappingExposure;
     hillU.value = zeroH; splitU.value = zeroH; liftU.value = 0; renderer.toneMappingExposure = 1;
     try {
       renderer.setRenderTarget(thumbRT); renderer.render(thumbScene, thumbCam);
       renderer.readRenderTargetPixels(thumbRT, 0, 0, W, H, thumbBuf);
       var cx = thumbCv.getContext('2d'), img = cx.createImageData(W, H);
-      for (j = 0; j < H; j++) for (i = 0; i < W * 4; i++) img.data[j * W * 4 + i] = thumbBuf[(H - 1 - j) * W * 4 + i];
+      for (j = 0; j < H; j++) img.data.set(thumbBuf.subarray((H - 1 - j) * W * 4, (H - j) * W * 4), j * W * 4);
       cx.putImageData(img, 0, 0); THUMB['c:' + key] = thumbCv.toDataURL('image/jpeg', 0.84);
     } catch (e) { THUMB['c:' + key] = ''; }
     renderer.setRenderTarget(null); renderer.toneMappingExposure = ex; hillU.value = kh; splitU.value = ks; liftU.value = kl;

@@ -96,10 +96,10 @@
   var missiles = [], mpool = [];
   function buildMissile() {
     var g = new T.Group();
-    var body = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 1.0, 8), M.white); body.geometry.rotateX(Math.PI / 2); body.castShadow = true; g.add(body);
-    var nose = new T.Mesh(new T.ConeGeometry(0.13, 0.36, 8), M.redTip); nose.geometry.rotateX(Math.PI / 2); nose.position.z = 0.68; g.add(nose);
-    var fin = new T.Mesh(new T.BoxGeometry(0.5, 0.04, 0.26), M.dark); fin.position.z = -0.4; g.add(fin);
-    var fin2 = new T.Mesh(new T.BoxGeometry(0.04, 0.5, 0.26), M.dark); fin2.position.z = -0.4; g.add(fin2);
+    var m = gearMat(), k = new Kit(), i;   /* it flies nose first along +Z, so it is built backwards here */
+    k.lathe([[0, -0.9], [0.06, -0.86, GF.r], [0.115, -0.7, GF.r], [0.13, -0.5], [0.13, -0.1, GF.r], [0.13, 0], [0.13, 0.36], [0.1, 0.46], [0.07, 0.47], [0, 0.4, VF.under]], 14, GF.w, 0, 0, 0, 'z', { flip: true, c: [0, 0, -0.2] });
+    for (i = 0; i < 4; i++) k.box(i % 2 ? 0.04 : 0.46, i % 2 ? 0.46 : 0.04, 0.2, GF.r, 0, 0, 0.34, { b: 0.015 });
+    g.add(k.mesh(m));
     var fl = glowSprite(0xffb03d, 2.4, 1); fl.position.z = -0.75; g.add(fl);
     scene.add(g);
     return { g: g, vel: new T.Vector3(), age: 0, trail: 0, target: null, dmg: 8 };
@@ -193,8 +193,7 @@
   var mines = [], minePool = [];
   function buildMine() {
     var g = new T.Group();
-    g.add(cyl(0.42, 0.5, 0.2, 10, M.gun, 0, 0.1, 0));
-    var cap = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.08, 8), M.tail); cap.position.y = 0.24; g.add(cap);
+    var mt = gearMat(), k = new Kit(); mineShape(k, 0.46, 0, 0, 0); g.add(k.mesh(mt));
     var gl = glowSprite(0xff2a1a, 1.8, 0.8); gl.position.y = 0.4; g.add(gl);
     scene.add(g);
     return { g: g, gl: gl };
@@ -242,8 +241,7 @@
     var disc = new T.Mesh(markDiscGeo, new T.MeshBasicMaterial({ color: 0xff3a22, transparent: true, opacity: 0.55, depthWrite: false, fog: false }));
     ring.position.y = 0.07; disc.position.y = 0.06;
     var shell = new T.Group();
-    var sb = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.8, 8), M.dark); sb.castShadow = true; shell.add(sb);
-    var sn = new T.Mesh(new T.ConeGeometry(0.22, 0.4, 8), M.redTip); sn.rotation.x = Math.PI; sn.position.y = -0.6; shell.add(sn);
+    var mt = gearMat(), k = new Kit(); k.lathe([[0, -0.72, GF.r], [0.14, -0.66, GF.r], [0.24, -0.46, GF.r], [0.27, -0.2], [0.25, 0.1, GF.y], [0.21, 0.22], [0.1, 0.42], [0, 0.44]], 16, GF.g, 0, 0, 0, 'y'); both(function (s) { k.box(0.44, 0.22, 0.04, GF.y, 0, 0.42, 0, { ry: s * 0.785, b: 0.015 }); }); shell.add(k.mesh(mt));
     g.add(ring); g.add(disc); g.add(shell); scene.add(g);
     return { g: g, disc: disc, ring: ring, shell: shell };
   }
@@ -251,17 +249,18 @@
     var b = bombPool.pop() || makeBomb();
     b.t = 0; b.T = T2; b.fromY = fromY; b.dmg = dmg; b.fixed = false; b.R = 0; b.napalm = false; b.owner = null;
     b.g.position.set(x, 0, z); b.g.visible = true; b.g.scale.set(1, 1, 1); b.shell.visible = true; b.shell.position.y = fromY; b.disc.scale.set(0.01, 1, 0.01);
-    bombs.push(b); if (fromY > 8 && live()) sfx('drop');
+    bombs.push(b); if (fromY > 8 && live()) sfx('drop', 1, x - player.x, z);
     return b;
   }
   var plane = new T.Group();
   (function () {
-    plane.add(prof([[-4.5, -0.3], [4.2, -0.3], [5.4, 0.1], [4.0, 0.55], [-4.5, 0.45]], 1.3, M.plane, 0.08));
-    var ws2 = new T.Shape(); ws2.moveTo(1.6, 0); ws2.lineTo(-2.6, 6.2); ws2.lineTo(-3.8, 6.2); ws2.lineTo(-3.2, 0); ws2.lineTo(-3.8, -6.2); ws2.lineTo(-2.6, -6.2); ws2.lineTo(1.6, 0);
-    var wg = new T.ExtrudeGeometry(ws2, { depth: 0.16, bevelEnabled: false });
-    wg.rotateX(Math.PI / 2); wg.rotateY(Math.PI / 2);
-    var wing = new T.Mesh(wg, M.plane); wing.castShadow = true; wing.position.y = 0.2; plane.add(wing);
-    plane.add(bx(0.14, 1.4, 1.4, M.plane, 0, 1.0, -3.7));
+    var mt = gearMat(), k = new Kit(), BD = vfin(0x7d8b99, 0.45, 0.2, 0.6);
+    k.lathe([[0, -4.6], [0.3, -4.55, VF.under], [0.42, -4.4, GF.g], [0.62, -3.2], [0.72, -0.5], [0.7, 2.2], [0.5, 4.0, GF.r], [0.2, 5.2, GF.r], [0, 5.4, GF.r]], 18, BD, 0, 0.1, 0, 'z'); k.ball(0.42, 0.42, 1.1, VF.glass, 0, 0.62, 2.3, { nu: 14 });
+    both(function (s) {   /* swept wings and tail planes, thick at the root */
+      [[0.5, 1.6, -3.2, 6.2, -2.6, -3.8, 0.2, 0.16], [0.3, -3.1, -4.5, 2.4, -4.2, -4.9, 0.3, 0.1]].forEach(function (w) { k.grid(5, 9, function (i, j) { var t = i / 4, le = lerp(w[1], w[4], t), te = lerp(w[2], w[5], t), u = j / 8, v = u < 0.5 ? u * 2 : 2 - u * 2, th = w[7] * (1 - t * 0.6) * Math.sin(Math.min(1, v * 1.02) * 3.1416) * (u < 0.5 ? 1 : -1); return [s * lerp(w[0], w[3], t), w[6] + th, lerp(le, te, v)]; }, function (i) { return i === 3 ? GF.r : BD; }, { c: [s * 3, w[6], (w[1] + w[2]) / 2 - 1] }); });
+      k.box(0.1, 1.3, 1.1, BD, s * 0.5, 1.0, -3.8, { b: 0.04, tl: 0.55, tf: -0.3, rz: s * -0.2 }); k.lathe([[0.18, -1.1], [0.24, -0.9], [0.24, 0.9], [0.16, 1.1], [0, 1.1, VF.under]], 14, GF.g, s * 0.75, -0.2, -0.4, 'z');
+    });
+    plane.add(k.mesh(mt));
     var pg = glowSprite(0xff7a2a, 3, 0.9); pg.position.set(0, 0.1, 4.8); plane.add(pg);
     plane.visible = false; scene.add(plane);
   })();

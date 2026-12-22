@@ -8,7 +8,7 @@
   var storyI = 0, storyMode = 'intro';
   function storyShow() {
     var done = storyMode === 'done', s = done ? STORY_DONE : STORY[storyI];
-    $('story-step').textContent = done ? '전설 카센터' : '이야기 ' + (storyI + 1) + ' / ' + STORY.length;
+    $('story-step').textContent = done ? '' : (storyI + 1) + ' / ' + STORY.length;
     $('story-title').textContent = s[0]; $('story-text').textContent = s[1];
     $('story-next').textContent = done ? '1장 출발' : (storyI === STORY.length - 1 ? '운전 연습 시작' : '다음');
     $('story-skip').textContent = done ? '차량 고르기' : '건너뛰기';
@@ -54,8 +54,8 @@
   function tutHump() { tut.humpD = dist + 190; addProp('hump', tut.humpD, clamp(player.x, -6.4, 6.4), { solid: { hw: 3.4, hl: 0.2, kind: 'hump', soft: 1 } }); }
   function tutCoach() {
     var s = TUT[tut.i], car = CARS[player.car];
-    $('coach-who').textContent = s.who; $('coach-step').textContent = '운전 연습 ' + (tut.i + 1) + ' / ' + TUT.length;
-    $('coach-line').textContent = '“' + ((tutTouch() && s.lineT) || s.line) + '”'; $('coach-do').textContent = (tutTouch() ? s.touch : s.key) + ' → ' + s.goal(car);
+    $('coach-step').textContent = (tut.i + 1) + ' / ' + TUT.length;
+    $('coach-line').textContent = s.who + ': “' + ((tutTouch() && s.lineT) || s.line) + '”'; $('coach-do').textContent = (tutTouch() ? s.touch : s.key) + ': ' + s.goal(car);
     $('coach').hidden = false;
   }
   function tutGo(i) { tut.i = i; tut.t = 0; var s = TUT[i]; if (s.enter) s.enter(); tutCoach(); }

@@ -1,801 +1,666 @@
 <title>폭주 구구단</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" crossorigin>
 <style>
-/* Layout: full-bleed live 3D scene where the car always drives up the screen. A tabbed selection panel sits on the left (bottom sheet on phones) with the view shifted so the car stays visible; the chosen car's detail opens under its own card. In play (top-down, low chase or driver's-seat view, switchable) small HUD chips hug the edges (objective with a run clock, status, speed with a centred gain/loss gauge) and a throttle lever sits at the left hand; no guidance text is drawn over the road. The trailer shows large title cards between letterbox bars. */
-/* Look (graphics upgrade, after the mockup): one dark glass look over the 3D scene. Navy glass panels with a faint top sheen,
-   white type, a cyan → violet → magenta gradient for primary actions and gauges, green and red only for right and wrong */
+/* 1.7. The look is the one from the mockup: navy glass over the 3D road, white type, and the cyan → violet → magenta gradient for the one
+   main action, the choice made and the gauges. Green and red only ever mean right and wrong. What changed is the arrangement: one thing
+   leads on every screen, nothing is said twice, and detail waits until it is asked for.
+   In play the screen keeps four things: progress (top left), the car's condition and two buttons (top right), the question in the
+   middle, and the controls at the two thumbs. */
 :root {
   --page: #0b0c18;
-  --chip: rgba(14, 16, 30, 0.66);
-  --chip-fg: #ffffff;
-  --chip-sub: rgba(200, 215, 255, 0.78);
-  --accent: #7c5cff;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(124, 92, 255, 0.24);
-  --danger: #ff5468;
-  --danger-fg: #ffffff;
+  --glass: rgba(14, 16, 30, 0.66);
+  --deep: rgba(12, 14, 28, 0.86);
+  --solid: #15172b;
+  --fg: #ffffff;
+  --sub: #c3cee8;
+  --violet: #8a5cff;
+  --soft: rgba(124, 92, 255, 0.26);
+  --cyan: #22e1ff;
   --ok: #35e08a;
-  --track: rgba(255, 255, 255, 0.12);
+  --no: #ff5468;
+  --warn: #ffb52e;
+  --track: rgba(255, 255, 255, 0.14);
+  --fill: rgba(255, 255, 255, 0.07);
   --line: rgba(255, 255, 255, 0.16);
   --hit: rgba(255, 64, 90, 0.55);
-  --cine: #000000;
-  --cine-fg: #ffffff;
-  --scrim: rgba(4, 5, 14, 0.62);
-  --warn: #ffb52e;
-  --solid: #15172b;
-  --cyan: #22e1ff;
-  --magenta: #ff2d95;
   --grad: linear-gradient(90deg, #22e1ff, #8a5cff 55%, #ff2d95);
+  --press: linear-gradient(90deg, #0f8fc4, #7a45f0 50%, #d3157a);   /* the same three colours, deeper: white letters stand on it */
   --sheen: linear-gradient(to bottom, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0));
   --display: 'Black Han Sans', 'Noto Sans KR', system-ui, sans-serif;
   --body: 'Noto Sans KR', system-ui, sans-serif;
   color-scheme: dark;
 }
 html, body { height: 100%; touch-action: manipulation; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { background: var(--page); color: var(--chip-fg); font-family: var(--body); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-img { -webkit-user-drag: none; }
+body { margin: 0; background: var(--page); color: var(--fg); font-family: var(--body); font-weight: 500; overflow: hidden; word-break: keep-all; overflow-wrap: break-word; }   /* Korean breaks between words, not inside them */
 [hidden] { display: none !important; }
+img { -webkit-user-drag: none; display: block; }
 /* iOS answers a second tap on the same spot with its word-selection lens and copy bubble; nothing here is meant to be selected */
-*, *::before, *::after { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-input, textarea { -webkit-user-select: auto; user-select: auto; }
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+input[type="text"] { -webkit-user-select: auto; user-select: auto; }
 /* iOS draws native, half-transparent pill buttons unless told otherwise, and dims disabled controls on its own */
-button { font-family: var(--body); color: var(--chip-fg); cursor: pointer; -webkit-appearance: none; appearance: none; margin: 0; }
-button:disabled, select:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
-select, input { -webkit-appearance: auto; }
-button:focus-visible, .lever:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; margin: 0; padding: 0; border: 0; background: none; text-align: inherit; }
+button:disabled, select:disabled { opacity: 1; cursor: default; -webkit-text-fill-color: currentColor; }
+button, select, label, summary, [role="tab"] { touch-action: manipulation; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible, .lever:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+h2, h3, p, dl, dd { margin: 0; }
+svg.i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+svg.i.full { fill: currentColor; stroke-width: 1.4; }
+#sprite { position: absolute; width: 0; height: 0; }
 #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 56%, rgba(0, 0, 0, 0.45) 100%); opacity: 0; }
 #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 140px 30px var(--hit); }
-/* the graphics chip stopped (WebGL context lost, 1.4): the game pauses and says so, and offers a reload if the picture does not come back */
-#glnote { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; display: flex; gap: 12px; align-items: center; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; padding: 10px 12px 10px 16px; border-radius: 16px; border: 1px solid var(--line); background: rgba(14, 16, 30, 0.94); color: var(--chip-fg); font-size: 14px; line-height: 1.45; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
-#glnote.inpanel { position: static; transform: none; width: auto; max-width: none; margin: 0 0 14px; box-shadow: none; background: rgba(255, 84, 104, 0.14); border-color: rgba(255, 84, 104, 0.42); text-align: left; }
-#glnote button { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--grad); color: #fff; font-weight: 700; font-size: 14px; }
-.chip { background: var(--chip); border-radius: 16px; padding: 8px 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22); }
-.sub { font-size: 13px; color: var(--chip-sub); }
-.hud .bar, .status .bar { height: 6px; border-radius: 4px; background: var(--track); overflow: hidden; }
-.hud .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--accent); }
-.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--chip-fg); white-space: nowrap; }
-.tag.rev { background: var(--danger); color: var(--danger-fg); }
+#fade { position: fixed; inset: 0; pointer-events: none; background: #000; opacity: 0; }
+/* signs the display face does not have (□ ＿ · ★): set in the body face at its heaviest instead of a thin fallback (dispSet, js_gate.js) */
+.sym { font-family: var(--body); font-weight: 900; white-space: nowrap; }   /* 「＿＿」 stays in one piece */
 
-.hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
-.hud .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; justify-content: space-between; }
-.hud .row.bottom { align-items: flex-end; flex-wrap: nowrap; }
-.hud, .hud *, #demo, #demo *, #coach, #caption, #banner, #card { touch-action: none; }
-button, select, label, [role="tab"] { touch-action: manipulation; }
-.hud button, .lever { touch-action: none; }
-/* quiz: the question sits high in the middle, over the sky in the chase view; the options under it are in the colours of the gates, in the same order */
-.qbox { position: fixed; left: 50%; top: max(118px, 17vh); transform: translateX(-50%); z-index: 3; pointer-events: none; text-align: center; background: var(--chip); color: var(--chip-fg); border-radius: 20px; padding: 8px 22px 12px; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.25); max-width: calc(100vw - 32px); }
-.qbox #q-kick { display: block; font-size: 14px; font-weight: 700; color: var(--chip-sub); }
-.qbox b { display: block; font-family: var(--display); font-weight: 400; font-size: 48px; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.qbox.ok b, .qbox.ok #q-kick { color: var(--ok); }
-.qbox.no b, .qbox.no #q-kick { color: var(--danger); }
-.qopts { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
-.qopts span { min-width: 64px; padding: 2px 12px; border-radius: 12px; color: #ffffff; font-family: var(--display); font-size: 26px; border: 2px solid rgba(255, 255, 255, 0.85); }
-.qbox.long { width: min(640px, calc(100vw - 32px)); box-sizing: border-box; }
-.qbox.long b { font-size: 32px; white-space: normal; word-break: keep-all; }
-.qbox #q-why { margin: 4px 0 0; font-size: 16px; font-weight: 700; word-break: keep-all; }
-.stable { border-collapse: separate; border-spacing: 2px; width: 100%; max-width: 420px; margin: 6px auto; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
-.stable th { font-weight: 700; color: var(--chip-sub); text-align: left; padding: 3px 4px; white-space: nowrap; }
-.stable tr:first-child th { text-align: center; }
-.stable td { padding: 4px 0; border-radius: 6px; }
-.stable td.lv-good { background: rgba(24, 128, 56, 0.24); } .stable td.lv-learn { background: rgba(25, 103, 210, 0.16); } .stable td.lv-hard { background: rgba(197, 34, 31, 0.24); } .stable td.lv-new { box-shadow: inset 0 0 0 1px var(--line); }
-.stable tr.now th { color: var(--chip-fg); }
-@media (max-width: 720px) { .qbox.long b { font-size: 24px; } .qbox #q-why { font-size: 14px; } }
-@media (max-width: 720px) { .qbox { top: max(150px, 22vh); padding: 6px 14px 10px; } .qbox b { font-size: 36px; } .qopts span { font-size: 22px; min-width: 52px; } }
-#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0, 0, 0, 0.5) 100%); opacity: 0.45; }
-.hud .chip { pointer-events: none; }
-/* 1.5: only the controls take a touch; a drag that starts on the speedometer or a chip reaches the road and steers */
-.hud button.chip, .hud .chip button, .hud .chip.lever { pointer-events: auto; }
-.obj { display: flex; flex-direction: column; gap: 3px; min-width: 200px; max-width: 340px; }
-.obj .head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.obj .head b { font-family: var(--display); font-weight: 400; font-size: 18px; margin-left: 2px; }
-.clock { display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
-.clock b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.1; }
-.status { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-width: 230px; font-variant-numeric: tabular-nums; }
-.status > :nth-child(1) { grid-column: 1; grid-row: 1; } .status > :nth-child(2) { grid-column: 1; grid-row: 2; } .status > :nth-child(3) { grid-column: 1; grid-row: 3; }
-.status > :nth-child(4) { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; gap: 5px; } .status > :nth-child(5) { grid-column: 1 / span 2; grid-row: 4; }
-.status .line:first-child b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#hp-text { white-space: nowrap; flex: none; }
-.status .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.status .line b { font-weight: 700; }
-.status .bar.hp i { background: var(--ok); }
-.status .bar.hp i.s2 { background: var(--warn); }
-.status .bar.hp i.s3 { background: var(--danger); }
-.status button { white-space: nowrap; height: 28px; width: 78px; padding: 0 6px; border-radius: 14px; border: 1px solid var(--line); background: transparent; font-size: 12px; font-weight: 700; }
-.speed { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
-.speed b { font-family: var(--display); font-weight: 400; font-size: 28px; line-height: 1; }
-.speed span { font-size: 12px; color: var(--chip-sub); }
-.ctl { display: flex; align-items: flex-end; gap: 10px; }
-.lever { width: 68px; height: 176px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; touch-action: none; cursor: ns-resize; }
-.lever span { font-size: 12px; font-weight: 700; color: var(--chip-sub); }
-.lever .track { position: relative; flex: 1; width: 14px; border-radius: 7px; background: var(--track); }
-.lever .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; border-radius: 7px; background: var(--ok); }
-.lever .knob { position: absolute; left: 50%; bottom: 50%; width: 48px; height: 24px; margin: 0 0 -12px -24px; border-radius: 12px; background: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
-.skill { position: relative; overflow: hidden; flex: none; box-sizing: border-box; width: 176px; height: 88px; padding: 8px 12px 12px; border: 2px solid var(--accent); text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-size: 16px; font-weight: 700; line-height: 1.3; }
-.skill span { display: block; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.3; }
-.skill .kicker { font-size: 11px; font-weight: 700; color: var(--chip-sub); letter-spacing: 0.04em; }
-.skill i { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: var(--accent); transform-origin: left; }
-.skill.cool { border-color: var(--line); cursor: default; }
-.skill.cool #skill-name, .skill.cool #basic-name { color: var(--chip-sub); }
-.acts { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
-.skill.basic { height: 74px; padding: 6px 12px 10px; font-size: 14px; border-color: var(--ok); gap: 1px; }
-.skill.fire { border-color: var(--danger); }
-.skill.fire.on { background: var(--danger); }
-.skill.fire.on span { color: var(--danger-fg); }
-.skill.basic.cool { border-color: var(--line); }
-.skill.basic i { background: var(--ok); height: 4px; }
-.skill.basic .kicker { font-size: 10px; }
-.skill:active { transform: scale(0.96); }
-.buffs { min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ctl { flex: none; }
+.chip, .panel, .qbox, #coach { background-color: var(--glass); background-image: var(--sheen); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.36); }
+.chip { border-radius: 16px; }
 
-#caption { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: max-content; max-width: min(680px, calc(100% - 32px));
-  box-sizing: border-box; pointer-events: none; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.5; text-wrap: balance; }
-#demo { position: fixed; inset: 0; pointer-events: none; }
-#demo .bar { position: absolute; left: 0; right: 0; height: 9%; border-radius: 0; background: var(--cine); }
-#demo .bar.top { top: 0; } #demo .bar.bot { bottom: 0; }
-#demo .info { position: absolute; left: 16px; top: calc(9% + 12px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; max-width: calc(100% - 170px); }
-#demo .info b { font-family: var(--display); font-weight: 400; font-size: 17px; }
-#demo button { position: absolute; right: 16px; top: calc(9% + 12px); pointer-events: auto; border: 0; min-height: 44px; font-size: 14px; font-weight: 700; }
-#demo.carded .info { display: none; }
-body.cine #caption { bottom: calc(9% + 14px); font-size: 16px; }
-#banner { position: fixed; left: 50%; top: max(calc(110px + env(safe-area-inset-top, 0px)), var(--mb, 0px)); transform: translateX(-50%); pointer-events: none;
-  background: var(--danger); color: var(--danger-fg); font-family: var(--display); font-size: 22px; padding: 6px 20px; border-radius: 20px; }
+/* ---------- buttons: one main action a screen, everything else quiet ---------- */
+.go, .main { min-height: 52px; padding: 0 28px; border-radius: 26px; background: var(--press); color: #fff; font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.1; padding-top: 0.14em; text-align: center; box-shadow: 0 6px 22px rgba(138, 92, 255, 0.42); }
+.go[disabled] { background: var(--track); color: var(--sub); box-shadow: none; }
+.side { min-height: 44px; padding: 0 18px; border-radius: 22px; background: rgba(255, 255, 255, 0.09); border: 1px solid var(--line); font-size: 15px; font-weight: 700; text-align: center; }
+.side[disabled] { color: var(--sub); border-color: transparent; }
+.textlink { min-height: 44px; padding: 0 2px; color: var(--sub); font-size: 14px; font-weight: 700; text-decoration: underline; text-decoration-color: rgba(195, 206, 232, 0.45); text-underline-offset: 4px; }
+@media (hover: hover) { .go:not([disabled]):hover, .main:hover { filter: brightness(1.12); } .side:not([disabled]):hover { background: rgba(255, 255, 255, 0.16); } .textlink:hover { color: #fff; } }
 
-.panel { position: fixed; left: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  width: min(380px, calc(100% - 32px)); box-sizing: border-box; overflow-y: auto; background: var(--chip); border-radius: 20px; padding: 18px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); display: flex; flex-direction: column; gap: 10px; }
-.panel h2 { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--chip-sub); letter-spacing: 0.04em; }
-.brand { display: flex; align-items: baseline; gap: 10px; }
-.brand b { font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: 0.02em; }
-.brand span { font-size: 13px; color: var(--chip-sub); }
-.premise { margin: 0; font-size: 13.5px; line-height: 1.6; }
-.wallet { margin-left: auto; font-size: 13px; color: var(--chip-sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.wallet b { font-family: var(--body); font-weight: 700; font-size: 15px; letter-spacing: 0; color: var(--chip-fg); }
-.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--track); }
-.tabs button { flex: 1 1 auto; min-height: 40px; padding: 0 4px; border: 0; border-radius: 10px; background: transparent; font-size: 13.5px; font-weight: 700; color: var(--chip-sub); white-space: nowrap; }
-.tabs button[aria-selected="true"] { background: var(--chip); color: var(--chip-fg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
-.pane { display: flex; flex-direction: column; gap: 10px; }
-.cars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.cars h3 { grid-column: 1 / -1; margin: 2px 0 0; font-size: 12.5px; font-weight: 700; color: var(--chip-sub); letter-spacing: 0.04em; }
-.card, .mis { text-align: left; background: transparent; border: 2px solid var(--line); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.card b { font-family: var(--display); font-weight: 400; font-size: 15.5px; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
-.card img { width: calc(100% + 12px); margin: -1px -6px 3px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 9px; background: var(--track); display: block; }
-.card.locked img { filter: grayscale(0.8) brightness(0.8); }
-.mis { padding: 7px 10px; }
-.card span { font-size: 12px; line-height: 1.4; color: var(--chip-sub); white-space: nowrap; }
-.card.locked span, .mis .lock { color: var(--warn); font-weight: 700; }
-.card[aria-pressed="true"], .mis[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.inline { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; margin: 0 0 4px; padding: 10px 12px 12px; border: 2px solid var(--accent); border-radius: 14px; }
-.picked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-.arm { padding: 10px 0; border-top: 1px solid var(--line); }
-.arm-head { display: flex; align-items: center; gap: 8px; }
-.arm b { font-size: 15px; font-weight: 700; }
-.arm p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--chip-sub); }
-.arm .plain[disabled] { color: var(--chip-sub); cursor: default; opacity: 0.7; }
-.tag.off { background: var(--track); color: var(--chip-sub); }
-.foot p.what { color: var(--chip-fg); font-size: 13px; }
-.picked b { font-family: var(--display); font-weight: 400; font-size: 22px; }
-.picked span { font-size: 13px; color: var(--chip-sub); }
-.buy { min-height: 46px; border-radius: 23px; border: 2px solid var(--accent); background: transparent; font-size: 15px; font-weight: 700; }
-.buy[disabled] { border-color: var(--line); color: var(--chip-sub); cursor: default; }
-.slot, .arm { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: 10px; }
-.slot { font-size: 14px; font-weight: 700; }
-.slot label { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; }
-.slot-body, .arm-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.pic { width: 88px; height: 66px; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #323957; display: block; }
-.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pic.empty { background: var(--track); border-style: dashed; }
-.arm-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.arm .plain { min-height: 36px; padding: 0 12px; font-size: 13px; }
-.arm p.stat { color: var(--chip-fg); font-weight: 700; font-variant-numeric: tabular-nums; }
-.result.info { width: min(400px, calc(100% - 32px)); text-align: left; gap: 8px; max-height: calc(100% - 32px); overflow-y: auto; z-index: 3; }
-.result.info p { text-align: left; }
-.info img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); background: #323957; display: block; }
-.info b { font-size: 26px; }
-.info .detail dd { color: var(--chip-fg); }
-.slot select { min-height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--chip); color: var(--chip-fg); font-family: var(--body); font-size: 15px; font-weight: 700; padding: 0 10px; }
-.slot p { margin: 0; font-size: 12.5px; font-weight: 500; line-height: 1.45; color: var(--chip-sub); }
-.opt { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; font-weight: 700; }
-.opt input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
-.opt.sel select { flex: 1 1 auto; min-width: 0; min-height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--chip); color: var(--chip-fg); font-family: var(--body); font-size: 14px; font-weight: 700; padding: 0 10px; }
-.plain { align-self: flex-start; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line); background: transparent; font-size: 14px; font-weight: 700; }
-.missions { display: flex; flex-direction: column; gap: 5px; }
-.missions .part { font-size: 13px; font-weight: 700; color: var(--accent); padding: 8px 4px 1px; }
+/* ---------- title: the name, one button, four ways in ---------- */
+#title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 24px max(24px, 6vw) 56px; background: linear-gradient(90deg, rgba(4, 5, 14, 0.72), rgba(4, 5, 14, 0.42) 34%, transparent 62%); }
+#title-name { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(60px, 8.6vw, 124px); line-height: 1; padding-bottom: 0.06em; background: linear-gradient(90deg, #ffffff, #bfe9ff 40%, #ff9ad0); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 18px rgba(138, 92, 255, 0.55)); }
+#title-more { max-width: 460px; margin-top: 10px; font-size: 19px; font-weight: 700; line-height: 1.5; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+#title .btns { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 28px; }
+#title .go { min-width: 220px; min-height: 66px; border-radius: 33px; font-size: 28px; }
+#title .side { min-height: 52px; border-radius: 26px; background: var(--glass); }
+#title-kinds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: min(430px, 100%); margin-top: 28px; }
+#title-kinds button { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 12px 0 18px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); font-family: var(--display); font-size: 19px; }
+#title-kinds svg.i { width: 20px; height: 20px; color: var(--sub); }
+@media (hover: hover) { #title-kinds button:hover { background: rgba(60, 48, 120, 0.72); } #title-kinds button:hover svg.i { color: #fff; } }
+#title-credit-text { display: block; }
+#title-credit { position: absolute; left: max(24px, 6vw); right: 24px; max-width: 470px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); font-size: 13px; line-height: 1.5; color: var(--sub); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+.maker a, .keys a { color: inherit; text-decoration: underline; text-underline-offset: 2px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }   /* the address can be selected and copied */
+
+/* ---------- the menu ---------- */
+.panel { position: fixed; z-index: 2; background-color: var(--deep); border-radius: 22px; display: flex; flex-direction: column; }
+#menu { left: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(400px, calc(100% - 32px)); overflow: hidden; }
+.nav { flex: none; display: flex; align-items: stretch; gap: 2px; padding: 8px; border-bottom: 1px solid var(--line); }
+.nav button { flex: 1 1 0; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px; font-size: 12.5px; font-weight: 700; color: var(--sub); }
+.nav .tabs { flex: 5 1 0; display: flex; gap: 2px; min-width: 0; }
+.nav button[aria-selected="true"] { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.nav button[aria-selected="true"] svg.i { color: var(--cyan); }
+@media (hover: hover) { .nav button:not([aria-selected="true"]):hover { background: var(--fill); color: #fff; } }
+.scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
+.pane { display: flex; flex-direction: column; gap: 14px; }
+.panel h2 { margin-top: 10px; font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1.25; }
+.keys, .sub { font-size: 13.5px; line-height: 1.6; color: var(--sub); }
+.foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.foot > div { flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.45; }
+#go-what { font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#go-why { color: var(--warn); font-weight: 700; }
+.foot .go { flex: 0 0 136px; min-height: 56px; border-radius: 28px; font-size: 24px; }
+
+/* modes */
+#kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#kinds .kind { min-height: 60px; padding: 10px 14px; border-radius: 16px; background: var(--fill); }
+#kinds .kind b { display: block; font-family: var(--display); font-weight: 400; font-size: 18px; line-height: 1.25; }
+#kinds .kind span { display: block; margin-top: 1px; font-size: 12.5px; line-height: 1.4; color: var(--sub); }
+#kinds .kind[aria-checked="true"] { background: var(--press); }
+#kinds .kind[aria-checked="true"] span { color: #fff; }
+@media (hover: hover) { #kinds .kind:not([aria-checked="true"]):hover, .plates button:not([aria-pressed="true"]):hover, .mis:not([aria-pressed="true"]):hover { background: rgba(255, 255, 255, 0.12); } }
+
+/* a list of roads to drive; the chosen one opens its detail right under itself */
+.missions { display: flex; flex-direction: column; gap: 2px; }
+.missions .part { font-family: var(--display); font-size: 18px; padding: 16px 0 6px; }
 .missions .part:first-child { padding-top: 0; }
-.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 5px; }
-.kind { text-align: left; background: transparent; border: 2px solid var(--line); border-radius: 14px; padding: 6px 10px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.kind b { font-family: var(--display); font-weight: 400; font-size: 16px; line-height: 1.25; }
-.kind span { font-size: 11.5px; line-height: 1.35; color: var(--chip-sub); }
-.kind[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
-#menu .kinds { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--track); }
-#menu .kind { flex: 1 1 auto; align-items: center; min-height: 38px; padding: 0 2px; border: 0; border-radius: 10px; justify-content: center; }
-#menu .kind b { font-family: var(--body); font-weight: 700; font-size: 13px; color: var(--chip-sub); white-space: nowrap; }
-#menu .kind span { display: none; }
-#menu .kind[aria-checked="true"] { background: var(--accent); }
-#menu .kind[aria-checked="true"] b { color: var(--accent-fg); }
-#title .kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-#title .kind { min-height: 0; padding: 8px 16px; border-radius: 16px; border: 0; background: var(--chip); color: var(--chip-fg); font-family: var(--body); text-shadow: none; }
-#title .kind b { font-size: 17px; }
-#title .kind span { font-size: 12px; }
-.mis { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
-.mis b { font-size: 15px; font-weight: 700; }
-/* the 9×9 record: a symbol and a tint per level, so it reads without colour too */
-.fgrid { border-collapse: separate; border-spacing: 2px; width: 100%; max-width: 420px; margin: 6px auto 4px; font-variant-numeric: tabular-nums; table-layout: fixed; }
-.fgrid th { font-size: 11px; font-weight: 700; color: var(--chip-sub); padding: 0; }
-.fgrid th:first-child { width: 30px; }
-.fgrid td { position: relative; text-align: center; font-size: 12px; line-height: 1; padding: 6px 0 9px; border-radius: 6px; background: var(--track); color: var(--chip-fg); }
-.fgrid td i { position: absolute; left: 0; right: 0; bottom: 1px; font-style: normal; font-size: 8px; line-height: 1; }
-.fgrid td.lv-good { background: rgba(24, 128, 56, 0.24); }
-.fgrid td.lv-learn { background: rgba(25, 103, 210, 0.16); }
-.fgrid td.lv-hard { background: rgba(197, 34, 31, 0.24); }
-.fgrid td.lv-new { background: var(--solid); box-shadow: inset 0 0 0 1px var(--line); color: var(--chip-sub); }
-.fgrid td.now { box-shadow: inset 0 0 0 2px var(--chip-fg); }
-.flegend { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; font-size: 12px; color: var(--chip-sub); margin: 2px 0 6px; }
-/* the learning edition has no damage, so the 내구 bar is not shown */
-.edu #hp-text, .edu .status .bar.hp { display: none; }
-.linkrow { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
-#link-out { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: 12px var(--body); background: var(--solid); color: var(--chip-fg); }
-.detail { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; font-size: 13px; line-height: 1.5; }
-.detail dt { font-weight: 700; color: var(--chip-sub); white-space: nowrap; }
-.detail dd { margin: 0; }
-.panel:not(.result) { overflow: hidden; }
-.scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 2px 8px; }
-.foot { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
-.foot p { margin: 0; text-align: center; color: var(--warn); font-weight: 700; }
-.foot div { display: flex; gap: 8px; }
-.foot button { min-height: 52px; border-radius: 26px; font-family: var(--display); font-size: 20px; }
-.foot .ghost { flex: 1 1 0; border: 2px solid var(--accent); background: transparent; color: var(--chip-fg); }
-.go { flex: 1.4 1 0; border: 0; background: var(--accent); color: var(--accent-fg); }
-.go[disabled] { background: var(--track); color: var(--chip-sub); cursor: default; }
-.keys { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--chip-sub); }
-.result { top: 50%; bottom: auto; left: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100% - 32px)); text-align: center; }
-.result b { font-family: var(--display); font-weight: 400; font-size: 30px; }
-.result p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--chip-sub); }
-.result p.story { font-size: 15px; color: var(--chip-fg); }
-.result .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.result .stats { text-align: left; font-size: 14px; padding: 10px 12px; border-radius: 14px; background: var(--track); font-variant-numeric: tabular-nums; }
-.result .stats dd { color: var(--chip-fg); font-weight: 700; text-align: right; }
-/* 크게 보기: the result fills the screen, for showing it on a classroom board */
-#result.big { width: min(900px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; gap: 14px; }
-#result.big b#res-title { font-size: 56px; }
-#result.big p.story { font-size: 24px; }
-#result.big .stats { font-size: 22px; }
-#result.big .fgrid td { font-size: 18px; padding: 10px 0 14px; } #result.big .fgrid th { font-size: 15px; } #result.big .fgrid { max-width: 720px; }
-#result.big .stable { font-size: 18px; max-width: 720px; } #result.big .flegend { font-size: 16px; }
-.result p.reward { color: var(--chip-fg); font-weight: 700; }
-.result .quick { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: center; }
-.result .quick .plain { align-self: center; min-height: 36px; font-size: 13px; }
-.result.help { width: min(720px, calc(100% - 32px)); text-align: left; gap: 10px; max-height: calc(100% - 32px); overflow-y: auto; z-index: 4; }
-.result.help b { text-align: center; }
-.result.help, .result.info { background: var(--solid); }
-.result.tale { width: min(540px, calc(100% - 32px)); gap: 12px; }
-.result.tale b { font-family: var(--display); font-weight: 400; font-size: 26px; }
-.result.tale p.story { font-size: 16px; line-height: 1.75; margin: 0; }
-#coach { position: fixed; left: 50%; transform: translateX(-50%); top: max(calc(128px + env(safe-area-inset-top, 0px)), var(--mb, 0px)); width: min(560px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; pointer-events: none; z-index: 2; }
-#coach[hidden] { display: none; }
-#coach .who { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-#coach .who b { font-weight: 700; color: var(--accent); }
-#coach p { margin: 0; line-height: 1.5; }
-#coach-do { font-weight: 700; padding: 6px 10px; border-radius: 10px; background: var(--accent-soft); }
-#coach-skip { pointer-events: auto; align-self: flex-end; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line); background: transparent; font-size: 12px; font-weight: 700; }
-.helpgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.helpgrid section { padding: 10px 12px; border-radius: 14px; background: var(--track); }
-.helpgrid h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
-.helpgrid dd { color: var(--chip-fg); }
-.result .btns button { flex: 1 1 130px; min-height: 46px; border-radius: 23px; border: 1px solid var(--line); background: transparent; font-size: 15px; font-weight: 700; }
-.result .btns button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-#fade { position: fixed; inset: 0; pointer-events: none; background: var(--cine); opacity: 0; }
-body.cine #card { bottom: 9%; }
-#card { position: fixed; left: 0; right: 0; bottom: 0; padding: 90px max(24px, 7vw) 34px; box-sizing: border-box; pointer-events: none; display: flex; flex-direction: column; gap: 6px;
-  color: var(--cine-fg); background: linear-gradient(to bottom, transparent, var(--scrim) 60%); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
-#card .kick { font-size: clamp(14px, 1.7vw, 20px); font-weight: 700; letter-spacing: 0.08em; }
-#card b { font-family: var(--display); font-weight: 400; font-size: clamp(44px, 8.5vw, 112px); line-height: 1.05; text-wrap: balance; }
-#card .more { font-size: clamp(15px, 1.9vw, 22px); font-weight: 700; line-height: 1.5; max-width: 760px; text-wrap: pretty; }
-.meter { display: block; height: 6px; margin-top: 3px; border-radius: 3px; background: var(--track); overflow: hidden; }
-.meter b { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-.speed { flex: none; box-sizing: border-box; width: 190px; height: 114px; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 4px; overflow: hidden; }
-.speed .sub2 span { flex: none; }
-.speed .sub2.info { flex-wrap: wrap; row-gap: 3px; }
-.speed .sub2 #grade { flex: 1 1 100%; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
-.speed .top { display: flex; align-items: baseline; gap: 8px; }
-.speed .sub2 { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--chip-sub); white-space: nowrap; justify-content: space-between; }
-.acc { position: relative; flex: 1 1 60px; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
-.acc::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--chip-fg); }
-#acc-up { position: absolute; left: 50%; top: 0; bottom: 0; width: 0; background: var(--ok); }
-#acc-dn { position: absolute; right: 50%; top: 0; bottom: 0; width: 0; background: var(--danger); }
-.tag.on { background: var(--ok); color: var(--accent-fg); }
-#title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 0 max(24px, 7vw) max(40px, 9vh); box-sizing: border-box;
-  color: var(--cine-fg); background: linear-gradient(to bottom, transparent 35%, var(--scrim) 80%); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
-#title .kick { font-size: clamp(14px, 1.7vw, 20px); font-weight: 700; letter-spacing: 0.08em; }
-#title b { font-family: var(--display); font-weight: 400; font-size: clamp(56px, 11vw, 150px); line-height: 1; }
-#title .more { font-size: clamp(15px, 1.9vw, 22px); font-weight: 700; line-height: 1.5; max-width: 720px; text-wrap: pretty; }
-#title .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-/* 1.5: the spelling sentences made with Upstage Solar say so */
-#title .credit { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; margin-top: 2px; padding: 5px 14px 5px 5px; border-radius: 999px; background: var(--chip); font-family: var(--body); font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--chip-sub); text-shadow: none; }
-#title .maker { font-family: var(--body); font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--chip-sub); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55); overflow-wrap: anywhere; }
-/* the address can be selected and copied (everything else on the page cannot) */
-#title .maker a, .keys a { color: inherit; text-decoration: underline; text-underline-offset: 2px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-/* 1.5: on a portrait phone the title had grown past the top of the screen: the modes go two by two, and anything left over scrolls */
-@media (max-width: 720px) and (orientation: portrait) {
-  #title { justify-content: safe flex-end; overflow-y: auto; padding-top: max(12px, env(safe-area-inset-top, 0px)); gap: 8px; }
-  #title .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  #title .kind { padding: 7px 12px; text-align: left; min-width: 0; }
-  #title .credit, #title .maker { font-size: 12px; }
-}
-@media (max-width: 720px) and (orientation: portrait) and (max-height: 600px) { #title .kind span { display: none; } #title b { font-size: 48px; } }
-/* a long objective (a spelling set's name) no longer widens its chip on a short landscape screen: the mirror stays at the top */
-@media (max-height: 500px) and (orientation: landscape) { .hud .chip.obj { max-width: 31vw; } }
-#title .credit i { flex: none; font-style: normal; font-weight: 700; font-size: 11px; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 999px; background: var(--grad); color: #fff; }
-#title button { min-height: 54px; padding: 0 30px; border-radius: 27px; border: 0; font-family: var(--display); font-size: 21px; text-shadow: none; }
-#title .go { flex: 0 1 auto; background: var(--accent); color: var(--accent-fg); }
-#title .ghost { background: var(--chip); color: var(--chip-fg); }
-#card.long b { font-size: clamp(32px, 5.6vw, 76px); }
-.ending { width: min(560px, calc(100% - 32px)); text-align: left; gap: 12px; }
-.ending b { text-align: center; }
-.ending p.story { font-size: 15px; line-height: 1.7; }
-#err { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; }
-@media (max-width: 720px) {
-  .panel:not(.result) { top: auto; left: 16px; right: 16px; width: auto; max-height: 56%; }
-  .obj, .status { min-width: 0; flex: 1 1 150px; }
-  .clock b { font-size: 19px; }
-  .clock { gap: 6px; }
-  .status { gap: 3px 6px; }
-  .status .line { gap: 4px 5px; }
-  .status > :nth-child(3) { font-size: 12px; }
-  .status > :nth-child(4) { gap: 4px; }
-  #banner { top: max(calc(104px + env(safe-area-inset-top, 0px)), var(--mb, 0px)); }
-  #coach { top: calc(100px + env(safe-area-inset-top, 0px)); font-size: 13px; }
-  .hud { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
-  .lever { height: 150px; width: 60px; }
-  .hud { padding-left: 10px; padding-right: 10px; }
-  .hud .row { gap: 8px; }
-  .hud .row:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .hud .chip { padding: 8px 10px; }
-  .hud .chip.obj, .hud .chip.status { padding: 6px 9px; box-sizing: border-box; height: 84px; overflow: hidden; }
-  .obj .head { flex-wrap: nowrap; gap: 4px; }
-  .obj .head .tag { font-size: 11px; padding: 0 6px; }
-  .hud .bar, .status .bar { height: 5px; }
-  .buffs { min-height: 15px; font-size: 11px; }
-  .obj { max-width: none; }
-  .obj .head b { font-size: 14px; margin-left: 0; flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #clock-best { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .status button { height: 24px; width: 54px; padding: 0 2px; font-size: 11px; }
-  #hp-text { font-size: 11px; }
-  .speed { width: 150px; height: 96px; gap: 3px; }
-  .speed b { font-size: 24px; }
-  .speed .sub2 { font-size: 11px; gap: 4px; }
-  #obj-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.3; }
-  .skill { width: 96px; height: 96px; border-radius: 48px; align-items: center; text-align: center; padding: 6px; }
-  .skill #skill-name, .skill #basic-name { font-size: 14px; white-space: normal; line-height: 1.15; max-height: 2.3em; word-break: keep-all; }
-  .skill .kicker { display: none; }
-  .skill.basic { width: 68px; height: 68px; border-radius: 34px; padding: 4px; }
-  .skill span { line-height: 1.2; }
-  .skill.basic #basic-name { font-size: 12px; }
-  .skill.basic .sub { font-size: 10px; }
-  .acts { gap: 6px; }
-  .skill .sub { font-size: 11px; }
-  .skill i { height: 6px; }
-  #caption { bottom: calc(262px + env(safe-area-inset-bottom, 0px)); }
-  #spd-target { display: none; }
-  .speed { min-width: 0; }
-  .panel:not(.result) { padding: 14px; gap: 8px; }
-  .card { padding: 6px 8px; }
-}
-/* ---------- mockup look: glass panels, gradient actions, the HUD pieces from the mockup ---------- */
-.chip, .panel, .qbox, #coach { background-color: var(--chip); background-image: var(--sheen); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38); }
-.panel { background-color: rgba(12, 14, 28, 0.84); border-radius: 22px; }
-.result.help, .result.info { background-color: var(--solid); }
-.tag { background: rgba(255, 255, 255, 0.12); color: var(--chip-sub); border-radius: 8px; }
-.tag.rev { background: var(--danger); color: #fff; }
-.go, #title .go, .result .btns button.primary { background: var(--grad); color: #fff; border: 0; box-shadow: 0 6px 22px rgba(138, 92, 255, 0.45); }
-.go[disabled] { background: var(--track); box-shadow: none; }
-.foot .ghost, #title .ghost { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); color: #fff; }
-.tabs button[aria-selected="true"] { background: rgba(255, 255, 255, 0.16); color: #fff; box-shadow: none; }
-#menu .kind[aria-checked="true"] { background: var(--grad); }
-.card[aria-pressed="true"], .mis[aria-pressed="true"], .kind[aria-checked="true"] { border-color: #8a5cff; background: var(--accent-soft); }
-.inline { border-color: #8a5cff; background: rgba(124, 92, 255, 0.08); }
-.missions .part { color: var(--cyan); }
-.opt.sel select, .slot select { background: rgba(255, 255, 255, 0.06); color: #fff; border-color: var(--line); }
-/* 1.4: the open list of a drop-down. On Windows (Chrome, Edge) and in Firefox it takes the box's white text but paints its own white
-   background, so the choices could not be read: the list gets a solid dark background of its own */
+.mis { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 12px 6px 8px; border-radius: 14px; }
+.mis .num { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--track); font-family: var(--display); font-size: 18px; line-height: 1; }
+.mis.locked { color: var(--sub); }
+.mis .txt { flex: 1 1 auto; min-width: 0; }
+.mis b { display: block; font-size: 15px; font-weight: 700; line-height: 1.35; }
+.mis .txt span { display: block; font-size: 13px; line-height: 1.4; color: var(--sub); }
+.mis .tag { font-size: 12.5px; color: var(--sub); }
+.mis[aria-pressed="true"] { background: var(--soft); }
+.mis[aria-pressed="true"] .num { background: var(--press); color: #fff; }
+.mis > svg.i { width: 20px; height: 20px; color: var(--sub); }
+.stars { flex: none; display: flex; gap: 1px; color: rgba(255, 255, 255, 0.22); }
+.stars svg.i { width: 18px; height: 18px; }
+.stars .on { color: var(--warn); }
+.brief { margin: 0 0 6px; padding: 2px 14px 13px 58px; font-size: 13.5px; line-height: 1.6; }
+.mis[aria-pressed="true"]:has(+ .brief) { border-radius: 14px 14px 0 0; }
+.mis + .brief { background: var(--soft); border-radius: 0 0 14px 14px; margin-top: -2px; }
+
+/* choices */
+.plates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.plates button { min-height: 46px; padding: 4px 6px; border-radius: 13px; background: var(--fill); font-family: var(--display); font-size: 18px; line-height: 1.15; text-align: center; }
+.plates button[aria-pressed="true"] { background: var(--press); color: #fff; }
+.opts { display: flex; flex-direction: column; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; font-size: 15px; font-weight: 700; border-bottom: 1px solid var(--line); }
+.opts > .opt:last-child, .opt.bare { border-bottom: 0; }
+.opt select { -webkit-appearance: none; appearance: none; flex: 0 1 auto; min-width: 0; max-width: 66%; min-height: 44px; padding: 0 26px 0 8px; border: 0; border-radius: 10px; font: 500 15px var(--body); color: #fff; text-align: right; text-align-last: right; text-overflow: ellipsis;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3cee8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") right 2px center / 20px 20px no-repeat; }
+/* the open list of a drop-down: on Windows and in Firefox it takes the box's white text but paints its own white background, so it gets a solid dark one (1.4) */
 select { color-scheme: dark; }
 select option, select optgroup { background-color: var(--solid); color: #fff; }
 select option:checked { background-color: #2c2f55; }
-.pic, .info img { background: #1d2038; }
-.card img { background: #1d2038; }
-.meter b, .hud .bar i { background: var(--grad); }
-.brand b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#title b { background: linear-gradient(90deg, #ffffff, #bfe9ff 40%, #ff9ad0); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 18px rgba(138, 92, 255, 0.55)); text-shadow: none; }
-#title .kind { background: rgba(14, 16, 30, 0.66); border: 1px solid var(--line); color: #fff; }
+.opt input[type="checkbox"] { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 50px; height: 30px; margin: 0; border-radius: 15px; background: rgba(255, 255, 255, 0.24); cursor: pointer; transition: background-color 0.15s; }
+.opt input[type="checkbox"]::before { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.opt input[type="checkbox"]:checked { background: var(--violet); }
+.opt input[type="checkbox"]:checked::before { transform: translateX(20px); }
+button.opt { width: 100%; }
+button.opt svg.i { width: 20px; height: 20px; color: var(--sub); }
+button.opt.risk { color: #ff8b98; }
+summary { display: flex; align-items: center; gap: 8px; min-height: 48px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 700; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: -4px 5px 0 auto; border: solid var(--sub); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
+details[open] > summary::after { transform: rotate(225deg); margin-top: 5px; }
+summary .sub { flex: 1 1 auto; min-width: 0; font-weight: 500; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+summary:has(.sub)::after { margin-left: 5px; }
+details[open] > summary .sub { visibility: hidden; }
+#quiz-more { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#quiz-more .opt { padding-left: 12px; }
+#link-out { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; font: 500 14px var(--body); background: var(--solid); color: #fff; }
+#link-box { display: flex; flex-direction: column; gap: 6px; }
 
-/* question card */
-.qbox { top: max(calc(var(--mb, 0px) + 4px), 118px); border-radius: 20px; padding: 6px 24px 10px; min-width: 300px; box-sizing: border-box; background-color: rgba(10, 12, 26, 0.72); }
-.qbox #q-kick { font-size: 13px; color: var(--chip-sub); }
-.qbox b { font-size: 44px; color: #fff; }
-.qbox.ok b, .qbox.ok #q-kick { color: #5dffaa; }
-.qbox.no b, .qbox.no #q-kick { color: #ff7a8a; }
-/* the answers are on the gates (or balloons) themselves, so the card shows only the question: more of the road stays in view */
-.qbox .qopts { display: none !important; }
-/* 1.5: on a portrait phone the card hung over the place where the gate signs come into view, hiding them for most of the time to think.
-   With a smaller mirror there (js_polish.js) the card starts higher, and a question on two lines (set smaller, above) drops the
-   「문제 n / 10」 line while it is asked (the HUD chip shows it too), so the card ends above the signs */
-@media (max-width: 720px) and (orientation: portrait) { .qbox.long:not(.ok):not(.no) #q-kick { display: none; } }
-/* a phone: the answers are also on the card, in the colours of their signs, while it is asked (1.5). Far down the road a sign's letters
-   are only 5~7 px high on a small screen */
-@media (max-width: 720px), (max-height: 520px) { .qbox .qopts:not([hidden]) { display: flex !important; flex-wrap: wrap; } .qbox .qopts span { font-size: 18px; min-width: 40px; padding: 1px 10px; } }
-.qbox.ok .qopts span, .qbox.no .qopts span { opacity: 0.3; }
+/* cars */
+.cars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cars h3 { grid-column: 1 / -1; margin-top: 10px; font-family: var(--display); font-weight: 400; font-size: 18px; }
+.cars h3:first-child { margin-top: 0; }
+.card { min-width: 0; padding: 0 0 7px; border-radius: 14px; overflow: hidden; background: var(--fill); text-align: center; }
+.card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #1d2038; }
+.card b { display: block; padding: 5px 5px 0; font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+.card span { display: block; font-size: 12.5px; color: var(--warn); }
+.card.locked img { filter: grayscale(0.8) brightness(0.8); }
+.card[aria-pressed="true"] { background: var(--soft); box-shadow: 0 0 0 2.5px var(--violet); }
+.inline { grid-column: 1 / -1; padding: 8px 4px 10px; display: flex; flex-direction: column; gap: 12px; }
+.picked b { display: block; font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.2; }
+.gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.gauges div { font-size: 13.5px; }
+.gauges span { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gauges em { font-style: normal; font-weight: 500; color: var(--sub); }
+.meter { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.meter b { display: block; height: 100%; border-radius: 3px; background: var(--grad); }
+.detail { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 13.5px; line-height: 1.55; }
+.detail dt { font-weight: 700; white-space: nowrap; }
+.detail dd { color: var(--sub); }
+.inline details { border-top: 1px solid var(--line); }
 
-/* top left: the run and its ten questions */
-.obj .head b { font-size: 20px; }
-#obj-dots { display: flex; gap: 5px; margin-top: 4px; }
-#obj-dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); flex: none; }
-#obj-dots i.ok { background: var(--ok); } #obj-dots i.no { background: var(--danger); }
-#obj-dots i.cur { background: #fff; animation: dotpulse 1s ease-in-out infinite; }
-@keyframes dotpulse { 50% { opacity: 0.45; } }
-.obj.dots #obj-bar { display: none; } .obj.dots .bar { display: none; }
+/* items: a picture, what it is, and one action */
+.purse { display: flex; align-items: baseline; justify-content: space-between; font-size: 15px; font-weight: 700; }
+.purse b { font-family: var(--display); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums; }
+.slot, .arm { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.slot:last-child, .arm:last-child { border-bottom: 0; }
+.pic { flex: none; width: 76px; height: 58px; border-radius: 12px; overflow: hidden; background: #1d2038; }
+.pic img { width: 100%; height: 100%; object-fit: cover; }
+.slot label { flex: 1 1 auto; min-width: 0; font-size: 13.5px; color: var(--sub); }
+.slot select { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-height: 42px; margin-top: 3px; padding: 0 30px 0 12px; border: 1px solid var(--line); border-radius: 12px; font: 700 15px var(--body); color: #fff;
+  background: rgba(255, 255, 255, 0.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3cee8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") right 8px center / 20px 20px no-repeat; }
+.arm-body { flex: 1 1 auto; min-width: 0; text-align: left; }
+.arm-body b { display: block; font-size: 15px; font-weight: 700; line-height: 1.35; }
+.arm-body span { display: block; font-size: 13px; line-height: 1.45; color: var(--sub); }
+.arm .side { flex: none; min-width: 92px; padding: 5px 10px; border-radius: 14px; font-size: 14px; line-height: 1.3; }
+.arm .side small { display: block; font-size: 12.5px; font-weight: 500; color: var(--sub); }
+.arm .done { flex: none; min-width: 92px; text-align: center; font-size: 13.5px; font-weight: 700; color: var(--sub); }
+.crates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.crates button { border-radius: 14px; overflow: hidden; background: var(--fill); padding-bottom: 7px; font-size: 13.5px; font-weight: 700; text-align: center; }
+.crates img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 5px; background: #1d2038; }
 
-/* top right: durability in segments, score, combo */
-.status .bar.hp { position: relative; height: 10px; border-radius: 3px; }
-.status .bar.hp i { background: linear-gradient(90deg, #35e08a, #22e1ff); border-radius: 3px; }
-.status .bar.hp i.s2 { background: var(--warn); } .status .bar.hp i.s3 { background: var(--danger); }
-.status .bar.hp::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 12 - 3px), rgba(14, 16, 30, 0.95) calc(100% / 12 - 3px) calc(100% / 12)); }
-#score { font-family: var(--display); font-weight: 400; font-size: 20px; }
-#combo { display: inline-block; padding: 2px 12px; border-radius: 13px; background: linear-gradient(90deg, #ffb52e, #ff2d95); font-family: var(--display); font-size: 14px; color: #fff; animation: combopulse 0.5s ease-in-out infinite alternate; }
-@keyframes combopulse { to { transform: scale(1.06); } }
-.status button { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: var(--line); }
+/* the 9×9 record: a mark and a tint per level, so it reads without colour too */
+.fgrid { border-collapse: separate; border-spacing: 2px; width: 100%; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.fgrid th { font-size: 12px; font-weight: 700; color: var(--sub); padding: 0; }
+.fgrid th:first-child { width: 32px; }
+.fgrid td { position: relative; text-align: center; font-size: 13px; font-weight: 700; line-height: 1; padding: 7px 0 11px; border-radius: 6px; }
+.fgrid td i { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal; font-size: 8px; line-height: 1; }
+.lv-good { background: rgba(38, 160, 92, 0.5); } .lv-learn { background: rgba(58, 118, 225, 0.42); } .lv-hard { background: rgba(214, 52, 72, 0.5); } .lv-new { box-shadow: inset 0 0 0 1px var(--line); color: var(--sub); }
+.fgrid td.now { box-shadow: inset 0 0 0 2px #fff; }
+.flegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--sub); margin: 8px 0 0; }
+.stable { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.stable th { font-weight: 700; text-align: left; padding: 4px; }
+.stable tr:first-child th { text-align: center; font-size: 12px; color: var(--sub); }
+.stable tr:first-child th:first-child { text-align: left; }
+.stable td { padding: 6px 0; border-radius: 6px; font-weight: 700; }
+.stable tr.now th { color: var(--cyan); }
 
-/* bottom left: lever and a round speed gauge */
-.lever { border-radius: 34px; }
-.lever .fill { background: linear-gradient(to top, #22e1ff, #8a5cff); }
-.lever .knob { background: #fff; box-shadow: 0 0 14px rgba(138, 92, 255, 0.8); }
-.speed { position: relative; width: 150px; height: 150px; border-radius: 50%; padding: 0; align-items: center; justify-content: center; }
+/* ---------- dialogs ---------- */
+.result { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 24px; gap: 14px; z-index: 5; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
+.result.help, .result.info { background-color: var(--solid); z-index: 6; }
+.result > b { font-family: var(--display); font-weight: 400; font-size: 32px; line-height: 1.2; padding-right: 44px; }
+.result p { font-size: 15.5px; line-height: 1.65; }
+.result p.sub { font-size: 14px; }
+.result p:empty { display: none; }
+.result .btns { display: flex; flex-wrap: wrap; gap: 12px 8px; margin-top: 4px; }
+.result .btns button { flex: 1 1 96px; min-height: 48px; padding: 0 8px; border-radius: 24px; background: rgba(255, 255, 255, 0.09); border: 1px solid var(--line); font-size: 15px; font-weight: 700; text-align: center; }
+.result .btns button.main, #res-next[hidden] + #res-ending[hidden] + #res-retry { padding-top: 0.14em; flex: 1 1 100%; min-height: 56px; border: 0; border-radius: 28px; background: var(--press); color: #fff; font-family: var(--display); font-weight: 400; font-size: 22px; box-shadow: 0 6px 22px rgba(138, 92, 255, 0.42); }
+.result .detail { font-size: 15px; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.result .detail dt { font-weight: 500; color: var(--sub); }
+.result .detail dd { color: #fff; font-weight: 700; text-align: right; }
+.stats dd .lines { display: block; text-align: left; font-weight: 500; line-height: 1.6; }
+.stats dd:has(> .lines) { grid-column: 1 / -1; margin-top: -4px; }   /* the questions to look at again: under their label, one sentence a line */
+.corner { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; color: var(--sub); }
+@media (hover: hover) { .corner:hover { background: var(--fill); color: #fff; } }
+#pause .btns button { flex-basis: 40%; }
+#res-stars { display: flex; gap: 4px; color: rgba(255, 255, 255, 0.2); }
+#res-stars svg.i { width: 42px; height: 42px; }
+#res-stars .on { color: var(--warn); }
+#res-more { border-bottom: 1px solid var(--line); margin-top: -14px; }
+#res-grid { padding-bottom: 12px; }
+#res-reward { color: var(--sub); font-size: 14px; }
+/* the buttons stay at the bottom of a long result and the table scrolls under them */
+#result > .btns { position: sticky; bottom: -24px; z-index: 1; margin: 0 -24px -24px; padding: 14px 24px 24px; background: linear-gradient(rgba(12, 14, 28, 0), rgba(12, 14, 28, 0.985) 14px); border-radius: 0 0 22px 22px; }
+/* 크게 보기: the result fills the screen, for a classroom board */
+#result.big { width: min(940px, calc(100% - 32px)); gap: 18px; }
+#result.big > b { font-size: 62px; }
+#result.big p { font-size: 25px; } #result.big .detail { font-size: 24px; } #result.big #res-stars svg.i { width: 64px; height: 64px; }
+#result.big .fgrid td { font-size: 20px; padding: 11px 0 17px; } #result.big .fgrid td i { font-size: 11px; } #result.big .fgrid th { font-size: 16px; }
+#result.big .stable { font-size: 20px; } #result.big .flegend { font-size: 17px; }
+.info { width: min(400px, calc(100% - 32px)); }
+.info > b { padding-right: 0; }
+.info img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; background: #1d2038; }
+.info .detail dd { font-weight: 500; text-align: left; }
+.tale { width: min(560px, calc(100% - 32px)); }
+.tale > b { padding-right: 0; }
+.tale p { font-size: 17px; line-height: 1.8; }
+.tale .btns { align-items: center; }
+.tale .btns .sub { flex: 1 1 auto; font-variant-numeric: tabular-nums; }
+.tale .btns button { flex: 0 1 auto; padding: 0 20px; }
+.tale .btns button.main { flex: 0 1 200px; }
+.help { width: min(560px, calc(100% - 32px)); gap: 6px; }
+.help details { border-bottom: 1px solid var(--line); }
+.help details .detail { border: 0; padding: 0 0 14px; }
+.help .detail dt { font-weight: 700; color: #fff; } .help .detail dd { font-weight: 500; text-align: left; color: var(--sub); }
+.help .btns { margin-top: 14px; }
+.ending { width: min(580px, calc(100% - 32px)); }
+.ending > b { padding-right: 0; }
+#glnote { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; display: flex; gap: 12px; align-items: center; width: max-content; max-width: calc(100% - 32px); padding: 10px 12px 10px 18px; border-radius: 16px; border: 1px solid var(--line); background: rgba(14, 16, 30, 0.95); font-size: 14.5px; line-height: 1.5; }
+#glnote.inpanel { position: static; transform: none; width: auto; max-width: none; background: rgba(255, 84, 104, 0.16); }
+#glnote button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--press); color: #fff; font-weight: 700; }
+#err { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; }
+#err p { max-width: 420px; padding: 20px 24px; border-radius: 16px; border: 1px solid var(--line); background: var(--solid); font-size: 16px; line-height: 1.6; }
+
+/* ---------- in play ---------- */
+.hud, .hud *, #demo, #demo *, #coach, #caption, #banner, #card { touch-action: none; }
+.hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px)); }
+.hud .row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.hud .row.bottom { align-items: flex-end; }
+/* only the controls take a touch; a drag that starts on the speed or a chip reaches the road and steers */
+.hud button, .hud .lever { pointer-events: auto; }
+.obj { min-height: 46px; min-width: 0; padding: 0 16px; display: flex; align-items: center; gap: 12px; }
+#obj-text { font-family: var(--display); font-size: 19px; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#clock { font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#obj-dots { display: flex; gap: 5px; }
+#obj-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--track); flex: none; }
+#obj-dots i.ok { background: var(--ok); } #obj-dots i.no { background: var(--no); }
+#obj-dots i.cur { background: #fff; }
+#obj-dots .pbar { display: flex; width: 130px; height: 9px; border-radius: 5px; overflow: hidden; background: var(--track); }
+#obj-dots .pbar i { width: 0; height: 100%; border-radius: 0; transition: width 0.3s; }
+.obj .bar { width: 90px; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+#obj-bar { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--grad); }
+.obj.dots .bar { display: none; }
+.status { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.status .line { display: flex; align-items: center; gap: 8px; }
+.status .hp { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px 0 12px; }
+.status .hp svg.i { width: 20px; height: 20px; }
+.status .hp > span { display: block; width: 124px; height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; }
+#hp-bar { display: block; height: 100%; width: 100%; border-radius: 5px; background: linear-gradient(90deg, #35e08a, #22e1ff); transition: width 0.25s; }
+#hp-bar.s2 { background: var(--warn); } #hp-bar.s3 { background: var(--no); }
+.edu .status .hp { display: none; }   /* without weapons nothing can be damaged */
+.status button { width: 46px; height: 46px; display: grid; place-items: center; }
+.status button svg.i { width: 22px; height: 22px; }
+.status button:active { background-color: rgba(60, 48, 120, 0.8); }
+.tally, #buffs { padding: 4px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ctl { display: flex; align-items: flex-end; gap: 12px; }
+.lever { width: 62px; height: 176px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; border-radius: 31px; touch-action: none; cursor: ns-resize; }
+.lever svg.i { width: 18px; height: 18px; color: var(--sub); stroke-width: 3; }
+.lever .track { position: relative; flex: 1; width: 14px; border-radius: 7px; background: var(--track); }
+.lever .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; border-radius: 7px; background: linear-gradient(to top, #22e1ff, #8a5cff); }
+.lever .knob { position: absolute; left: 50%; bottom: 50%; width: 48px; height: 24px; margin: 0 0 -12px -24px; border-radius: 12px; background: #fff; box-shadow: 0 0 14px rgba(138, 92, 255, 0.8); }
+.speed { position: relative; width: 138px; height: 138px; border-radius: 50%; display: grid; place-items: center; align-content: center; }
 #spd-gauge { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.speed .top { position: relative; flex-direction: column; align-items: center; gap: 0; margin-top: 4px; }
-.speed .top b { font-size: 36px; }
-.speed .top span { font-size: 11px; }
-#spd-target { display: none; }
-.speed .sub2 { display: none; }
-.speed .sub2.info { display: flex; position: relative; justify-content: center; margin-top: 2px; }
-.speed .sub2.info #fire-state { display: none; }
-.speed .sub2 #grade { flex: none; text-align: center; font-size: 10px; }
-
-/* bottom right: round attack and skill buttons; the ring fills as the cooldown runs out (--p from 0 to 1) */
+#spd { font-family: var(--display); font-weight: 400; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.speed span { font-size: 12.5px; color: var(--sub); }
+#grade { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; color: #fff; }
 .acts { display: grid; grid-template-columns: auto auto; grid-template-areas: '. basic' 'fire skill'; align-items: end; justify-items: center; gap: 8px 10px; }
 #btn-basic { grid-area: basic; } #btn-fire { grid-area: fire; } #btn-skill { grid-area: skill; }
-.skill { --p: 1; --ring: #8a5cff; width: 104px; height: 104px; border-radius: 50%; border: 0; padding: 8px; align-items: center; justify-content: center; text-align: center; gap: 0; }
-.skill::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: conic-gradient(var(--ring) calc(var(--p) * 1turn), rgba(255, 255, 255, 0.12) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); filter: drop-shadow(0 0 6px var(--ring)); }
-.skill .kicker { display: none; }
-.skill i { display: none; }
-.skill #skill-name, .skill #basic-name, .skill #fire-name { font-family: var(--display); font-weight: 400; font-size: 16px; white-space: normal; word-break: keep-all; line-height: 1.15; }
-.skill .sub { font-size: 11px; }
-.skill.basic { --ring: #35e08a; width: 80px; height: 80px; padding: 6px; }
-.skill.basic #basic-name { font-size: 13px; }
-.skill.fire { --ring: #ff5468; width: 76px; height: 76px; }
-.skill.fire.on { background-color: rgba(255, 84, 104, 0.35); }
-.skill.cool, .skill.basic.cool { border: 0; }
+/* a round button; its ring fills as the wait runs out (--p from 0 to 1) */
+.skill { --p: 1; --ring: #8a5cff; position: relative; width: 104px; height: 104px; padding: 13px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.skill::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: conic-gradient(var(--ring) calc(var(--p) * 1turn), var(--track) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
+.skill b { font-family: var(--display); font-weight: 400; font-size: 17px; line-height: 1.12; }
+.skill span { font-size: 12.5px; font-weight: 700; line-height: 1; color: var(--sub); font-variant-numeric: tabular-nums; }
+.skill span:empty { display: none; }
+.skill.basic { --ring: #35e08a; width: 80px; height: 80px; padding: 9px; }
+.skill.basic b { font-size: 14px; }
+.skill.fire { --ring: #ff5468; }
+.skill.fire.on { background-color: rgba(255, 84, 104, 0.4); }
+.skill.cool b { color: var(--sub); }
+.skill.cool span { color: #fff; font-size: 15px; }
+.skill:active { transform: scale(0.96); }
 
-/* the right/wrong toast in the middle of the road */
-#qtoast { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; z-index: 3; opacity: 0; }
-#qtoast b { display: block; font-family: var(--display); font-weight: 400; font-size: 72px; line-height: 1; color: #fff; text-shadow: 0 0 30px var(--tc, #35e08a), 0 4px 14px rgba(0, 0, 0, 0.5); }
-#qtoast span { display: block; margin-top: 10px; font-family: var(--display); font-size: 20px; color: var(--tc, #35e08a); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
-#qtoast.show { animation: toast 1.5s cubic-bezier(.2, .9, .3, 1.2) forwards; }
-@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 22% { transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% - 26px)) scale(1); } }
+/* the question: high in the middle, just under the mirror, and only the question */
+.qbox { position: fixed; left: 50%; top: max(calc(var(--mb, 0px) + 2px), 72px); transform: translateX(-50%); z-index: 3; pointer-events: none; width: max-content; min-width: 270px; max-width: calc(100vw - 28px); padding: 9px 32px 11px; border-radius: 20px; text-align: center; background-color: rgba(10, 12, 26, 0.74); }
+.qbox b { display: block; font-family: var(--display); font-weight: 400; font-size: 48px; line-height: 1.12; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#q-kick { display: block; font-size: 14.5px; font-weight: 700; color: var(--sub); }
+#q-kick:empty { display: none; }
+.qbox.ok { border-color: #35e08a; } .qbox.ok b, .qbox.ok #q-kick { color: #5dffaa; }
+.qbox.no { border-color: #ff7a8a; } .qbox.no b, .qbox.no #q-kick { color: #ff8b98; }
+.qbox.long { width: min(660px, calc(100vw - 28px)); }
+.qbox.long b { font-size: 32px; line-height: 1.28; white-space: normal; text-wrap: balance; }
+#q-why { margin-top: 4px; font-size: 16.5px; font-weight: 700; line-height: 1.45; }
+/* the answers stand on the road, on the gates themselves. A phone also shows them on the card, in the colours of their signs: far down
+   the road a sign's letters are only 5~7 px high on a small screen */
+.qopts { display: none; }
+@media (max-width: 720px), (max-height: 520px) {
+  .qopts:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 5px; }
+  .qopts span { min-width: 44px; padding: 1px 10px; border-radius: 10px; font-family: var(--display); font-size: 18px; border: 1.5px solid rgba(255, 255, 255, 0.85); }
+}
+#qtoast { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; text-align: center; opacity: 0; width: max-content; max-width: calc(100vw - 32px); }
+#qtoast b { display: block; font-family: var(--display); font-weight: 400; font-size: 72px; line-height: 1; color: #fff; text-shadow: 0 0 30px #35e08a, 0 4px 14px rgba(0, 0, 0, 0.55); }
+#qtoast.show { animation: toast 1.4s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); } 22% { transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% - 26px)) scale(1); } }
 @keyframes toaststill { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #qtoast.show { animation-name: toaststill; } #combo, #obj-dots i.cur { animation: none; } }
 
-@media (max-width: 720px) {
-  .qbox { top: max(calc(var(--mb, 0px) + 4px), 150px); min-width: 0; width: auto; max-width: calc(100vw - 32px); padding: 5px 18px 9px; }
-  .qbox b { font-size: 34px; }
-  .qbox.long { width: calc(100vw - 32px); }
-  .speed { width: 118px; height: 118px; }
-  .speed .top b { font-size: 28px; }
-  .skill { width: 88px; height: 88px; }
-  .skill.basic { width: 66px; height: 66px; }
-  .skill.fire { width: 62px; height: 62px; }
-  .skill #skill-name { font-size: 14px; } .skill.basic #basic-name { font-size: 11px; }
-  #qtoast b { font-size: 54px; } #qtoast span { font-size: 16px; }
-  #obj-dots { gap: 3px; } #obj-dots i { width: 9px; height: 9px; }
-  .hud .chip.obj, .hud .chip.status { height: auto; min-height: 84px; }
-}
-
-/* 1.1 layering and fitting fixes (found by the UI review): a pause or a dialog sits over the question card, the toast and the coach;
-   the strike warning shows over the card; cards and the toast use the whole width they are allowed */
-#pause { z-index: 5; }
-.result.help, .result.info { z-index: 6; }
+/* talk: the radio, the driving lesson, a warning, the card before a run */
+#caption { position: fixed; left: 50%; bottom: calc(196px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(640px, calc(100% - 32px)); padding: 10px 18px; pointer-events: none; text-align: center; font-size: 16px; font-weight: 700; line-height: 1.55; text-wrap: balance; }
+#coach { position: fixed; left: 50%; top: calc(72px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 3; width: min(540px, calc(100% - 24px)); padding: 16px 20px 8px; border-radius: 20px; background-color: var(--deep); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+#coach-line { font-size: 15px; line-height: 1.6; color: var(--sub); }
+#coach-do { font-size: 18px; font-weight: 700; line-height: 1.5; }
+#coach .row { display: flex; align-items: center; justify-content: space-between; }
+#coach-skip { pointer-events: auto; }
+#banner { position: fixed; left: 50%; top: max(calc(8px + env(safe-area-inset-top, 0px)), calc(var(--mb, 84px) - 14px)); transform: translateX(-50%); z-index: 4; pointer-events: none; padding: 5px 20px; border-radius: 20px; background: #d8283f; color: #fff; font-family: var(--display); font-size: 21px; }
+#card { position: fixed; left: 0; right: 0; bottom: 0; padding: 110px max(24px, 6vw) 46px; pointer-events: none; background: linear-gradient(to bottom, transparent, rgba(4, 5, 14, 0.7) 60%); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+#card-title { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(44px, 8vw, 104px); line-height: 1.08; text-wrap: balance; }
+#card.long #card-title { font-size: clamp(34px, 5.4vw, 72px); }
+#card-sub { max-width: 720px; margin-top: 10px; font-size: clamp(16px, 1.7vw, 21px); font-weight: 700; line-height: 1.6; text-wrap: pretty; }
+#card-kick { margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--sub); }
+#demo { position: fixed; inset: 0; pointer-events: none; }
+#demo .bar { position: absolute; left: 0; right: 0; height: 9%; background: #000; }
+#demo .bar.top { top: 0; } #demo .bar.bot { bottom: 0; }
+#demo .info { position: absolute; left: 16px; top: calc(9% + 12px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: auto; max-width: calc(100% - 170px); padding: 8px 14px; font-size: 14px; }
+#demo button { position: absolute; right: 16px; top: calc(9% + 12px); pointer-events: auto; min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; }
+#demo.carded .info { display: none; }
+body.cine #caption { bottom: calc(9% + 14px); }
+body.cine #card { bottom: 9%; }
 body.paused #qtoast, body.paused #coach, body.paused #qbox, body.paused #caption { visibility: hidden; }
-/* a tablet or a computer: the lever, the speed gauge and the skill buttons stand about 180 px high at the bottom, and 새벽's hint (a
-   spelling rule) was drawn behind them (1.5). It goes above them */
-@media (min-width: 721px) and (min-height: 521px) { #caption { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); z-index: 2; } }
-#banner { z-index: 4; }
-.qbox:not(.long) { width: max-content; max-width: calc(100vw - 32px); }
-#qtoast { width: max-content; max-width: calc(100vw - 32px); }
-#qtoast span { display: inline-block; margin-top: 10px; padding: 2px 12px; border-radius: 12px; background: rgba(10, 12, 26, 0.72); }
-.status .line.sub span { white-space: nowrap; }
+
+/* ---------- a phone upright ---------- */
 @media (max-width: 720px) {
-  #combo { display: none !important; }   /* the card and the toast already say 「3개 연속」; in the narrow chip it broke the row */
-  #qtoast { top: 64%; }                   /* below the question card and its explanation */
-  #coach { top: calc(128px + env(safe-area-inset-top, 0px)); }   /* below the two chips, now the same height */
+  #menu { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 58%; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .scroll { padding: 14px 16px; }
+  .foot { padding: 10px 16px; }
+  .hud { padding: calc(8px + env(safe-area-inset-top, 0px)) 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .hud .row { gap: 8px; }
+  .obj { flex-wrap: wrap; align-content: center; gap: 3px 10px; padding: 5px 12px; }
+  #obj-text, #clock { font-size: 16px; }
+  #obj-dots { gap: 3.5px; } #obj-dots i { width: 8px; height: 8px; }
+  .status .hp { padding: 0 11px 0 9px; gap: 6px; } .status .hp > span { width: 50px; height: 8px; }
+  .status .line { gap: 6px; }
+  .lever { width: 60px; height: 152px; }
+  .speed { width: 108px; height: 108px; } #spd { font-size: 31px; } #grade { bottom: 6px; font-size: 11px; }
+  .ctl { gap: 8px; }
+  .acts { gap: 6px 8px; }
+  .skill { width: 88px; height: 88px; } .skill b { font-size: 15px; }
+  .skill.basic { width: 68px; height: 68px; } .skill.basic b { font-size: 12.5px; }
+  .qbox { top: max(calc(var(--mb, 0px) + 2px), 64px); min-width: 0; padding: 6px 20px 9px; }
+  .qbox b { font-size: 36px; }
+  .qbox.long b { font-size: 23px; }
+  #q-why { font-size: 14.5px; }
+  #qtoast { top: 62%; } #qtoast b { font-size: 54px; }
+  #caption { bottom: calc(250px + env(safe-area-inset-bottom, 0px)); font-size: 15px; }
+  #coach { padding: 14px 16px 6px; } #coach-do { font-size: 16.5px; }
+  .result { padding: 20px; } #result > .btns { bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px 20px; }
+  .result > b { font-size: 28px; }
 }
-/* short screens (a phone on its side): the card goes right under the mirror and gets small, so the gates below it stay in sight */
+@media (max-width: 720px) and (orientation: portrait) {
+  #title { justify-content: safe flex-end; align-items: stretch; overflow-y: auto; padding: max(12px, env(safe-area-inset-top, 0px)) 20px max(16px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, transparent 34%, rgba(4, 5, 14, 0.7) 62%); }
+  #title-name { font-size: min(18.5vw, 84px); }
+  #title-more { font-size: 16px; margin-top: 6px; }
+  #title .btns { margin-top: 18px; gap: 10px; }
+  #title .go { flex: 1 1 100%; min-height: 62px; font-size: 25px; } #title .side { flex: 1 1 0; min-height: 48px; font-size: 14.5px; padding: 0 10px; }
+  #title-kinds { width: 100%; margin-top: 12px; } #title-kinds button { min-height: 50px; font-size: 17px; }
+  #title-credit { position: static; max-width: none; margin-top: 14px; font-size: 12.5px; }
+}
+@media (max-width: 360px) { .qbox b { white-space: normal; } .qbox:not(.long) b { font-size: 30px; } #kinds .kind { padding: 9px 11px; } }
+
+/* ---------- a phone on its side: no height to spare ---------- */
 @media (max-height: 520px) {
-  .qbox, .qbox:not(.long) { top: calc(var(--mb, 14px) + 2px); padding: 2px 14px 5px; min-width: 0; }
-  .qbox #q-kick { font-size: 11px; }
-  .qbox b { font-size: 26px; }
-  .qbox.long b { font-size: 19px; }
-  .qbox #q-why { font-size: 13px; }
-  #qtoast { top: 58%; }
-  #qtoast b { font-size: 40px; } #qtoast span { font-size: 14px; margin-top: 6px; }
-  #caption { max-width: calc(100% - 500px); min-width: 220px; z-index: 2; }
-  #title { justify-content: safe flex-end; overflow-y: auto; padding-top: 12px; padding-bottom: 16px; gap: 6px; }
-  #title b { font-size: clamp(40px, 9vw, 64px); }
-  #title .more { font-size: 14px; }
-  #title .kind span { display: none; }
-  #title button { min-height: 44px; font-size: 18px; }
-  .panel:not(.result) .brand { padding-top: 2px; padding-bottom: 2px; }
+  #title { justify-content: safe center; overflow-y: auto; padding: 12px 24px 36px; }
+  #title-name { font-size: clamp(44px, 9vw, 68px); } #title-more { font-size: 14.5px; margin-top: 2px; }
+  #title .btns { margin-top: 14px; } #title .go { min-height: 50px; min-width: 170px; font-size: 22px; } #title .side { min-height: 44px; }
+  #title-kinds { margin-top: 14px; width: min(400px, 60vw); } #title-kinds button { min-height: 44px; font-size: 17px; }
+  #title-credit { left: 24px; bottom: 8px; font-size: 12px; }
+  #menu { top: calc(8px + env(safe-area-inset-top, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); right: auto; width: min(400px, 60vw); height: auto; border-radius: 18px; }
+  .nav { padding: 4px 6px; } .nav button { min-height: 46px; font-size: 12px; gap: 0; } .nav svg.i { width: 20px; height: 20px; }
+  .scroll { padding: 12px 14px; }
+  .foot { padding: 7px 14px; } .foot .go { min-height: 44px; font-size: 20px; flex-basis: 108px; padding: 0.14em 14px 0; }
+  .hud { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .lever { height: 142px; }
+  .speed { width: 102px; height: 102px; } #spd { font-size: 30px; } #grade { bottom: 5px; font-size: 11px; }
+  .skill { width: 86px; height: 86px; } .skill b { font-size: 15px; } .skill.basic { width: 66px; height: 66px; } .skill.basic b { font-size: 12.5px; }
+  .qbox { top: calc(var(--mb, 58px) + 1px); min-width: 0; padding: 3px 18px 6px; border-radius: 16px; }
+  .qbox b { font-size: 28px; } .qbox.long b { font-size: 19px; } #q-kick { font-size: 12.5px; } #q-why { font-size: 13.5px; margin-top: 1px; }
+  .qopts:not([hidden]) { margin-top: 2px; } .qopts span { font-size: 16px; min-width: 38px; }
+  #qtoast { top: 60%; } #qtoast b { font-size: 44px; }
+  #caption { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 480px); min-width: 220px; font-size: 14px; }
+  #coach { width: min(480px, calc(100% - 300px)); top: calc(8px + env(safe-area-inset-top, 0px)); padding: 10px 16px 4px; gap: 2px; } #coach-line { font-size: 13.5px; } #coach-do { font-size: 15.5px; }
+  .result { padding: 16px 20px; gap: 8px; } .result > b { font-size: 24px; }
+  #result:not(.big), #pause { width: min(600px, calc(100% - 32px)); }
+  #result > .btns { bottom: -16px; margin: 0 -20px -16px; padding: 10px 20px 14px; }
+  .result .btns button { min-height: 44px; } .result .btns button.main, #res-next[hidden] + #res-ending[hidden] + #res-retry { flex: 1 1 150px; min-height: 44px; font-size: 19px; }
+  #pause .btns button:not(.main) { flex: 1 1 84px; } #pause .btns button.main { flex: 1 1 140px; }
+  #kinds { grid-template-columns: repeat(4, 1fr); gap: 6px; } #kinds .kind { min-height: 44px; padding: 4px; text-align: center; border-radius: 13px; } #kinds .kind b { font-size: 15.5px; } #kinds .kind span { display: none; }
+  #pause .opts { flex-direction: row; gap: 24px; } #pause .opt { flex: 1 1 0; border: 0; min-height: 44px; }
 }
-#obj-dots .pbar { display: flex; flex: 1 1 auto; min-width: 120px; height: 8px; margin: 2px 0; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.16); }
-#obj-dots .pbar i { width: 0; height: 100%; border-radius: 0; animation: none; transition: width 0.3s; }
-/* a long result (18장 with misses, every 단 mixed) or a short landscape screen: the panel scrolls instead of pushing its buttons off screen */
-.result { max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
-@media (max-height: 520px) { .result { gap: 8px; padding-top: 14px; padding-bottom: 14px; } .result b { font-size: 24px; } }
-/* 1.5: a long result (the 맞춤법 table of every set, the questions to look at again) put its buttons a screen or three below on a phone,
-   with nothing to say there was more. The buttons now stay at the bottom of the panel and the table scrolls under them */
-#result > .btns { position: sticky; bottom: -18px; z-index: 1; margin: 0 -18px -18px; padding: 14px 18px 18px; border-radius: 0 0 22px 22px;
-  background: linear-gradient(rgba(12, 14, 28, 0), rgba(12, 14, 28, 0.985) 14px); }   /* bottom: the panel's padding (sticky keeps out of it) */
-@media (max-height: 520px) { #result > .btns { bottom: -14px; margin-bottom: -14px; padding-bottom: 14px; } }
-/* a phone held sideways: a wider panel puts the four buttons on one row, so more of the result shows above them */
-@media (max-height: 520px) and (orientation: landscape) { #result:not(.big) { width: min(620px, calc(100% - 32px)); } #result > .btns button { flex-basis: 110px; min-height: 40px; } }
-/* 1.2 UI review fixes */
-#banner { top: max(calc(8px + env(safe-area-inset-top, 0px)), calc(var(--mb, 124px) - 14px)); }   /* the strike warning sits above the question, not on it */
-.info img { box-sizing: border-box; }
-.stable th { white-space: normal; word-break: keep-all; }
-.speed .sub2.info { max-width: 62%; margin-left: auto; margin-right: auto; }
-.speed .sub2 #grade { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.status button, #coach-skip { position: relative; }
-.status button::after, #coach-skip::after { content: ''; position: absolute; inset: -8px -4px; }   /* a bigger hit area, same look */
-@media (pointer: coarse) { .kind, .mis, .arm .plain, .quick .plain, .result .btns button, .tabs button { min-height: 42px; } }
-@media (max-width: 720px) {
-  .status > :nth-child(4) { grid-row: 1 / span 2; }
-  .status > :nth-child(3) { grid-column: 1 / -1; }
-  #banner { font-size: 18px; padding: 3px 16px; }
-}
-@media (max-height: 520px) {
-  .panel:not(.result) { top: calc(8px + env(safe-area-inset-top, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px; right: auto; width: min(380px, 62vw); max-height: none; }
-  #qtoast { top: calc(var(--mb, 60px) + 130px); }
-  #combo { display: none !important; }
-  #caption { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-  #coach { width: min(520px, calc(100% - 290px)); }
-  #banner { font-size: 18px; padding: 3px 16px; }
-}
-@media (max-height: 520px) and (min-width: 721px) { .hud .chip.status { width: 256px; box-sizing: border-box; } }   /* a growing chip moved the mirror and the card mid-question */
-/* 1.3: the two top HUD chips always the same height (the taller one sets it), at every screen size */
-.hud .row:first-child { align-items: stretch; }
-.hud .row:first-child > .chip.obj, .hud .row:first-child > .chip.status { box-sizing: border-box; align-content: center; }
-@media (max-width: 720px) { .hud .row:first-child { align-items: stretch; } .hud .row:first-child > .chip.obj, .hud .row:first-child > .chip.status { height: auto; min-height: 84px; } }
-.brand .home { pointer-events: auto; flex: none; align-self: center; width: 34px; height: 34px; border-radius: 17px; border: 1px solid var(--line); background: var(--chip); color: var(--chip-fg); font-size: 18px; line-height: 1; padding: 0; cursor: pointer; }
-.brand .home:hover { background: var(--accent-soft); }
-/* 1.5 text review: Korean breaks between words, not inside them (「시곗|바늘이」, 「지|나가기」 at the end of a line) */
-body { word-break: keep-all; overflow-wrap: break-word; }
-/* signs the display face does not have (□ ＿ · ★): set in the body face at its heaviest instead of a thin fallback (dispSet, js_gate.js) */
-.sym { font-family: 'Noto Sans KR', system-ui, sans-serif; font-weight: 900; white-space: nowrap; }   /* 「＿＿」 stays in one piece */
-/* the questions to look at again, one sentence a line from the left */
-.stats dd .lines { display: block; text-align: left; font-weight: 500; line-height: 1.5; }
-.stats dd:has(> .lines) { grid-column: 1 / -1; margin-top: -2px; }   /* under its label, across the whole box */
-/* a narrow phone (320 px): a short spelling question in the big size ran past the card and the screen; it wraps by word now */
-@media (max-width: 360px) { .qbox b { white-space: normal; } .qbox:not(.long) b { font-size: 30px; } }
+@media (prefers-reduced-motion: reduce) { #qtoast.show { animation-name: toaststill; } .opt input[type="checkbox"], .opt input[type="checkbox"]::before, #hp-bar { transition: none; } }
 </style>
 
-<canvas id="c" aria-label="무장 차량이 도로를 위쪽으로 달리며 적 차량과 드론을 상대하는 3D 전투 장면"></canvas>
+<svg id="sprite" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4.2l8.5 7.3M6 9.8V20h4.6v-5.6h2.8V20H18V9.8"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11.5l-2.6 4 2.6 4H6"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M3.5 16.5v-3.7l2-1 2-4.6h9l2 4.6 2 1v3.7h-2.3M9 16.5h6M5.6 11.8h12.8"/><circle cx="7.2" cy="16.8" r="1.8"/><circle cx="16.8" cy="16.8" r="1.8"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.2 12 4l8 4.2v7.6L12 20l-8-4.2zM4 8.2l8 4.2 8-4.2M12 12.4V20"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16.5v-5M12 16.5V5M17 16.5V9"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17.5 7H20M4 12h2.5M11 12h9M4 17h9M17.5 17H20"/><circle cx="15.2" cy="7" r="2.2"/><circle cx="8.8" cy="12" r="2.2"/><circle cx="15.2" cy="17" r="2.2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/></symbol>
+  <symbol id="i-view" viewBox="0 0 24 24"><path d="M3.5 8.5h3.6l1.7-2.8h6.4l1.7 2.8h3.6V19h-17z"/><circle cx="12" cy="13.4" r="3.3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5.5 11h13v8.5h-13zM8.2 11V8a3.8 3.8 0 0 1 7.6 0v3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+  <symbol id="i-big" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5 13.5 10.5M4.5 19.5l6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-hp" viewBox="0 0 24 24"><path d="M12 3.8 19 6.4v5.2c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6.4z"/></symbol>
+</defs></svg>
+
+<canvas id="c" aria-label="정답이 적힌 문을 향해 자동차가 도로를 달리는 3D 장면"></canvas>
 <div id="vignette"></div>
 <div id="flash"></div>
 <div id="glnote" role="status" aria-live="polite" hidden><span id="glnote-text"></span><button type="button" id="glnote-reload" hidden>다시 불러오기</button></div>
 <div id="banner" hidden>공중폭격</div>
 <div id="demo" hidden>
   <div class="bar top"></div><div class="bar bot"></div>
-  <div class="chip info"><span class="tag">예고편</span><b id="demo-title"></b><span class="sub" id="demo-obj"></span></div>
+  <div class="chip info"><b id="demo-title"></b><span id="demo-obj"></span></div>
   <button type="button" class="chip" id="demo-exit">예고편 끝내기</button>
 </div>
-<div id="card" hidden><span class="kick" id="card-kick"></span><b id="card-title"></b><span class="more" id="card-sub"></span></div>
 <div id="fade"></div>
+<div id="card" hidden><b id="card-title"></b><p id="card-sub"></p><p id="card-kick"></p></div>
 <div id="caption" class="chip" hidden aria-live="polite"></div>
 
 <div class="qbox" id="qbox" hidden aria-live="polite"><span id="q-kick"></span><b id="q-text"></b><p id="q-why" hidden></p><div class="qopts" id="q-opts"></div></div>
-<div id="qtoast" aria-live="polite"><b id="qtoast-t"></b><span id="qtoast-s"></span></div>
+<div id="qtoast" aria-live="polite"><b id="qtoast-t"></b></div>
 <div class="hud" id="hud" hidden>
   <div class="row">
     <div class="chip obj">
-      <div class="head"><span class="tag" id="tag-time">낮</span><span class="tag" id="tag-dir">정주행</span><b id="obj-title">외곽 소탕</b></div>
-      <div class="clock"><b id="clock">0:00.0</b><span class="sub" id="clock-best"></span></div>
-      <div class="sub" id="obj-text">폭주 차량 격파 0 / 20</div>
+      <span id="obj-text">1 / 10</span>
       <div id="obj-dots" hidden></div>
+      <b id="clock">0:00.0</b>
       <div class="bar"><i id="obj-bar"></i></div>
     </div>
-    <div class="chip status">
-      <div class="line"><b id="car-name">레이저</b><span class="sub" id="hp-text">100 / 100</span></div>
-      <div class="bar hp"><i id="hp-bar"></i></div>
-      <div class="line sub"><span>점수 <b id="score">0</b></span><span id="combo" hidden></span><span>고철 <b id="scrap">0</b></span></div>
-      <div class="line"><button type="button" id="btn-cam" aria-label="시점 바꾸기">추격 뷰</button><button type="button" id="btn-exit">일시정지</button></div>
-      <div class="sub buffs" id="buffs"></div>
+    <div class="status">
+      <div class="line">
+        <div class="chip hp" role="img" aria-label="차의 내구"><svg class="i"><use href="#i-hp"/></svg><span><i id="hp-bar"></i></span></div>
+        <button type="button" class="chip" id="btn-cam" aria-label="시점 바꾸기"><svg class="i"><use href="#i-view"/></svg></button>
+        <button type="button" class="chip" id="btn-exit" aria-label="일시정지"><svg class="i"><use href="#i-pause"/></svg></button>
+      </div>
+      <div class="chip tally" id="tally" hidden>점수 <b id="score">0</b>, 고철 <b id="scrap">0</b></div>
+      <div class="chip" id="buffs" hidden></div>
     </div>
   </div>
   <div class="row bottom">
     <div class="ctl">
-    <div class="chip lever" id="lever" role="slider" tabindex="0" aria-label="목표 속도" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-      <span>가속</span>
-      <div class="track" id="lever-track"><i class="fill" id="lever-fill"></i><i class="knob" id="lever-knob"></i></div>
-      <span>감속</span>
-    </div>
-      <div class="chip speed"><canvas id="spd-gauge" width="300" height="300" aria-hidden="true"></canvas><div class="top"><b id="spd">100</b><span>km/h</span><span id="spd-target">목표 100</span></div><div class="sub2"><span>감속</span><i class="acc" role="img" aria-label="가감속 게이지"><i id="acc-dn"></i><i id="acc-up"></i></i><span>가속</span></div><div class="sub2 info"><span class="tag" id="fire-state">발사 대기</span><span id="grade">평지</span></div></div>
+      <div class="chip lever" id="lever" role="slider" tabindex="0" aria-label="목표 속도" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+        <svg class="i"><use href="#i-up"/></svg>
+        <div class="track" id="lever-track"><i class="fill" id="lever-fill"></i><i class="knob" id="lever-knob"></i></div>
+        <svg class="i"><use href="#i-down"/></svg>
+      </div>
+      <div class="chip speed"><canvas id="spd-gauge" width="264" height="264" aria-hidden="true"></canvas><b id="spd">100</b><span>km/h</span><span id="grade"></span></div>
     </div>
     <div class="acts">
-      <button type="button" class="chip skill basic fire" id="btn-fire" aria-label="공격: 누르고 있는 동안 발사" hidden><span class="kicker">공격</span><span id="fire-name">사격</span><span class="sub" id="fire-cd">누르는 동안 · Z</span></button>
-      <button type="button" class="chip skill basic" id="btn-basic" aria-label="기본 기술 쓰기"><span class="kicker">기본 기술</span><span id="basic-name">퀵 스텝</span><span class="sub" id="basic-cd">준비됨</span><i id="basic-bar"></i></button>
-      <button type="button" class="chip skill" id="btn-skill" aria-label="고유 기술 쓰기"><span class="kicker">고유 기술</span><span id="skill-name">틈새 대시</span><span class="sub" id="skill-cd">준비됨</span><i id="skill-bar"></i></button>
+      <button type="button" class="chip skill basic fire" id="btn-fire" aria-label="공격: 누르고 있는 동안 발사" hidden><b>공격</b><span id="fire-cd">Z</span></button>
+      <button type="button" class="chip skill basic" id="btn-basic" aria-label="기본 기술 쓰기"><b id="basic-name">퀵 스텝</b><span id="basic-cd"></span></button>
+      <button type="button" class="chip skill" id="btn-skill" aria-label="고유 기술 쓰기"><b id="skill-name">틈새 대시</b><span id="skill-cd"></span></button>
     </div>
   </div>
 </div>
 
-<aside class="panel" id="menu" aria-label="차량, 아이템, 모드 선택" hidden>
-  <div class="brand"><button type="button" class="home" id="brand-title" title="타이틀 화면으로" aria-label="타이틀 화면으로">⌂</button><b>폭주 구구단</b><span>정식 버전 1.6</span><span class="wallet">고철 <b id="wallet">500</b></span></div>
-  <div class="tabs" role="tablist" aria-label="선택 항목">
-    <button type="button" role="tab" id="tab-car" data-tab="car" aria-selected="true">차량</button>
-    <button type="button" role="tab" id="tab-gear" data-tab="gear" aria-selected="false">아이템</button>
-    <button type="button" role="tab" id="tab-mode" data-tab="mode" aria-selected="false">모드</button>
-    <button type="button" role="tab" id="tab-rec" data-tab="rec" aria-selected="false">기록</button>
-    <button type="button" role="tab" id="tab-set" data-tab="set" aria-selected="false">설정</button>
+<aside class="panel" id="menu" aria-label="모드와 차량 고르기" hidden>
+  <div class="nav">
+    <button type="button" id="btn-home"><svg class="i"><use href="#i-home"/></svg>처음</button>
+    <div class="tabs" role="tablist" aria-label="메뉴">
+      <button type="button" role="tab" id="tab-mode" data-tab="mode" aria-selected="true"><svg class="i"><use href="#i-flag"/></svg>모드</button>
+      <button type="button" role="tab" id="tab-car" data-tab="car" aria-selected="false"><svg class="i"><use href="#i-car"/></svg>차량</button>
+      <button type="button" role="tab" id="tab-gear" data-tab="gear" aria-selected="false"><svg class="i"><use href="#i-box"/></svg>아이템</button>
+      <button type="button" role="tab" id="tab-rec" data-tab="rec" aria-selected="false"><svg class="i"><use href="#i-chart"/></svg>기록</button>
+      <button type="button" role="tab" id="tab-set" data-tab="set" aria-selected="false"><svg class="i"><use href="#i-gear"/></svg>설정</button>
+    </div>
   </div>
   <div class="scroll">
-  <div class="pane" id="pane-car" role="tabpanel" aria-labelledby="tab-car">
-    <p class="premise">오 사장: “막내야, 마음에 드는 걸로 골라. 제원은 실차 그대로야.”</p>
-    <div class="cars" id="car-grid"></div>
+  <div class="pane" id="pane-mode" role="tabpanel" aria-labelledby="tab-mode">
+    <div id="kinds" role="radiogroup" aria-label="모드"></div>
+    <div class="pane" id="pane-story"><div class="missions" id="ch-list"></div><dl class="detail brief" id="ch-brief"></dl></div>
+    <div class="pane" id="pane-quiz" hidden>
+      <div class="plates" id="dan-grid" role="group" aria-label="몇 단"></div>
+      <select id="opt-dan" hidden></select>
+      <div>
+        <label class="opt bare" id="lb-qtype">문제 내는 방법<select id="opt-qtype"></select></label>
+        <label class="opt bare" id="lb-spell" hidden>무엇을 익힐까요<select id="opt-spell"></select></label>
+        <p class="keys" id="quiz-tip"></p>
+      </div>
+      <details id="quiz-more">
+        <summary>길과 난이도<span class="sub" id="quiz-now"></span></summary>
+        <div class="opts">
+          <label class="opt">생각할 시간<select id="opt-pace"></select></label>
+          <label class="opt">답하는 방법<select id="opt-style"><option value="gate">문 지나가기</option><option value="shoot">풍선 맞히기</option></select></label>
+          <label class="opt">방해하는 차<select id="opt-foe"><option value="on">나옴</option><option value="off">안 나옴</option></select></label>
+        </div>
+        <div id="cond-in"></div>
+      </details>
+    </div>
+    <div id="cond-out"><div class="pane" id="pane-cond" hidden>
+      <div class="opts">
+        <label class="opt">달릴 곳<select id="opt-region"></select></label>
+        <label class="opt">시간<select id="opt-time"><option value="day">낮</option><option value="sunset">노을</option><option value="night">밤</option></select></label>
+        <label class="opt">날씨<select id="opt-weather"></select></label>
+      </div>
+      <p class="keys" id="cond-tip"></p>
+      <dl class="detail" id="cond-brief"></dl>
+    </div></div>
+    <div class="pane" id="pane-mis" hidden><div class="missions" id="mis-list"></div><dl class="detail brief" id="brief"></dl></div>
+    <div class="pane" id="pane-ta" hidden><div class="missions" id="ta-list"></div><dl class="detail brief" id="ta-brief"></dl></div>
+    <div class="pane" id="pane-race" hidden><div class="missions" id="race-list"></div><dl class="detail brief" id="race-brief"></dl></div>
+    <div>
+      <button type="button" class="textlink" id="link-make">수업 링크 만들기</button>
+      <div id="link-box" hidden><input type="text" id="link-out" readonly aria-label="수업 링크 주소"><p class="keys" id="link-note"></p></div>
+    </div>
   </div>
+  <div class="pane" id="pane-car" role="tabpanel" aria-labelledby="tab-car" hidden><div class="cars" id="car-grid"></div></div>
   <div class="pane" id="pane-gear" role="tabpanel" aria-labelledby="tab-gear" hidden>
-    <p class="premise" id="gear-head"></p>
-    <div class="pane" id="slots"></div>
-    <p class="keys">이 탭에서는 달린 무기가 시험 사격을 합니다. 미사일과 지뢰는 적이 있을 때만 나갑니다.</p>
-    <h2>무기고</h2>
-    <p class="keys">한 번 산 무기는 어느 차에나 답니다. 모든 차량의 기본 무기는 처음부터 들어 있습니다. 강화는 세 단계까지입니다.</p>
-    <div class="armory" id="armory"></div>
-    <h2>타이어</h2>
-    <p class="keys">한 번 산 타이어는 어느 차에나 달고, 차마다 다른 타이어를 달아 둘 수 있습니다. 길과 날씨에 맞는 타이어가 접지력과 속도를 지켜 줍니다.</p>
-    <div class="armory" id="tires"></div>
-    <h2>보급 상자 아이템</h2>
-    <p class="keys">도로에 떠서 다가오는 보급 상자에서 나옵니다. 상자를 쏘면 내용물이 바뀌고, 지나가며 먹으면 효과가 납니다.</p>
-    <div class="armory" id="supply"></div>
-  </div>
-  <div class="pane" id="pane-mode" role="tabpanel" aria-labelledby="tab-mode" hidden>
-  <div class="kinds" id="kinds" role="radiogroup" aria-label="게임 모드"></div>
-  <div class="pane" id="pane-mis">
-    <p class="premise">당신은 전설 카센터의 막내 정비사, 한울시에 몇 안 남은 운전할 줄 아는 사람이다. 관제 AI 「마성」이 빼앗은 도로를 통신 모듈을 뗀 차로 달려, 마성 타워의 전원을 내려라. 새벽이 무전으로 길을 읽어 준다.</p>
-    <div class="missions" id="mis-list"></div>
-    <dl class="detail" id="brief"></dl>
-  </div>
-  <div class="pane" id="pane-ta" hidden>
-    <p class="premise">같은 길을 달려 기록을 겨룹니다. 트랙의 도로는 달릴 때마다 같고, 기록은 차량마다 따로 남습니다.</p>
-    <div class="missions" id="ta-list"></div>
-    <dl class="detail" id="ta-brief"></dl>
-  </div>
-  <div class="pane" id="pane-race" hidden>
-    <p class="premise">타임어택 트랙에서 경쟁 차량 5대와 순위를 겨룹니다. 상대는 고른 차와 최고속도가 비슷한 차량들이고, 무기와 몸싸움이 모두 허용됩니다.</p>
-    <div class="missions" id="race-list"></div>
-    <dl class="detail" id="race-brief"></dl>
-  </div>
-  <div class="pane" id="pane-story" hidden>
-    <p class="premise">한울시의 관제 AI 「마성」이 계산을 까먹었다. 길마다 숫자 갈림길이 생겼고, 맞는 답이 적힌 문으로 지나가면 마성이 다시 기억한다. 2부에서는 글자 칩이 고장 나 맞춤법이 엉망이 된다. 마성에 묶인 폭주 차량과 드론이 길을 막으니, 쏴서 막으며 달린다.</p>
-    <div class="missions" id="ch-list"></div>
-    <dl class="detail" id="ch-brief"></dl>
-  </div>
-  <div class="pane" id="pane-quiz" hidden>
-    <p class="premise" id="quiz-premise"></p>
-    <label class="opt sel" id="lb-dan">단<select id="opt-dan"></select></label>
-    <label class="opt sel" id="lb-qtype">문제<select id="opt-qtype"></select></label>
-    <label class="opt sel" id="lb-spell" hidden>묶음<select id="opt-spell"></select></label>
-    <label class="opt sel">생각할 시간<select id="opt-pace"></select></label>
-    <label class="opt sel">푸는 법<select id="opt-style"><option value="gate">깃발 문 지나가기</option><option value="shoot">정답 풍선 맞히기</option></select></label>
-    <label class="opt sel">적<select id="opt-foe"><option value="on">폭주 차량과 드론이 나온다</option><option value="off">깃발 문이나 풍선만 나온다</option></select></label>
-    <dl class="detail" id="quiz-brief"></dl>
-  </div>
-  <div class="pane" id="pane-cond" hidden>
-    <p class="premise" id="cond-premise"></p>
-    <label class="opt sel">배경<select id="opt-region"></select></label>
-    <label class="opt sel">시간<select id="opt-time"><option value="day">낮</option><option value="sunset">노을</option><option value="night">밤</option></select></label>
-    <label class="opt sel">날씨<select id="opt-weather"></select></label>
-    <dl class="detail" id="cond-brief"></dl>
-  </div>
-  <div class="linkrow">
-    <button type="button" class="plain" id="link-make">수업 링크 만들기</button>
-    <div id="link-box" hidden><input type="text" id="link-out" readonly aria-label="수업 링크 주소"><p class="keys" id="link-note"></p></div>
-    <p class="keys">지금 고른 모드와 설정이 담긴 주소를 만듭니다. 학생이 이 주소로 열면 이야기를 건너뛰고 이 설정이 골라진 채로 열립니다. 학생은 「게임 시작」과 「출발」만 누르면 됩니다. 기록은 학생 기기에만 남습니다.</p>
-  </div>
+    <p class="purse">모은 고철 <b id="wallet">500</b></p>
+    <div><h2 id="gear-head"></h2><div id="slots"></div></div>
+    <div><h2>무기</h2><div id="armory"></div></div>
+    <div><h2>타이어</h2><div id="tires"></div></div>
+    <div><h2>길에서 줍는 상자</h2><p class="keys">쏘면 내용물이 바뀌고, 지나가면 먹어요.</p><div class="crates" id="supply"></div></div>
   </div>
   <div class="pane" id="pane-rec" role="tabpanel" aria-labelledby="tab-rec" hidden>
-    <p class="premise">구구단 문제마다 처음 답한 결과로 얼마나 익혔는지 보여 줍니다. 틀렸거나 아직 덜 익힌 문제는 「순서대로」가 아닌 판에 더 자주 나옵니다.</p>
-    <p class="sub" id="rec-sum"></p>
+    <div><h2 style="margin-top: 0">구구단</h2><p class="sub" id="rec-sum"></p></div>
     <div id="rec-grid"></div>
     <h2>맞춤법</h2>
     <div id="rec-spell"></div>
-    <h2>최근 기록</h2>
+    <h2>최근에 달린 판</h2>
     <dl class="detail" id="rec-runs"></dl>
   </div>
   <div class="pane" id="pane-set" role="tabpanel" aria-labelledby="tab-set" hidden>
-    <label class="opt"><input type="checkbox" id="opt-sound" checked>효과음</label>
-    <label class="opt"><input type="checkbox" id="opt-music">배경음악</label>
-    <label class="opt"><input type="checkbox" id="opt-mirror" checked>룸미러 (화면 위쪽에 뒤쪽 모습 표시)</label>
-    <label class="opt"><input type="checkbox" id="opt-calm">화면 흔들림과 번쩍임 줄이기</label>
-    <label class="opt sel">그래픽 품질<select id="opt-gfx"><option value="auto">자동 (기기에 맞춰 조절)</option><option value="high">높음</option><option value="mid">보통</option><option value="low">낮음 (그림자 끔)</option></select></label>
-    <label class="opt"><input type="checkbox" id="opt-unlock">잠금 모두 해제 (무기, 타이어, 이야기 장 전부 열기. 차량은 처음부터 모두 열려 있음)</label>
-    <label class="opt sel">시점<select id="opt-cam"><option value="low">낮은 추격 뷰 (기본, 차량 뒤 낮은 시점)</option><option value="top">톱뷰 (위에서 내려다봄)</option><option value="cockpit">운전석 뷰 (1인칭)</option></select></label>
-    <button type="button" class="plain" id="opt-reset">진행 초기화 (이야기·학습 기록, 고철, 산 무기·타이어 지우기)</button>
-    <button type="button" class="plain" id="opt-title">타이틀 화면으로</button>
-    <button type="button" class="plain" id="opt-help">조작 방법 보기</button>
-    <button type="button" class="plain" id="opt-story">이야기와 운전 연습 다시 보기</button>
-    <p class="keys">키보드는 방향키로 움직입니다. ↑ ↓는 가속과 감속, ← →는 좌우 이동입니다. 공격은 Z(누르는 동안 발사), 기본 기술은 X, 고유 기술은 Space, 시점 바꾸기는 C, 일시정지는 Esc, 소리 끄기는 M입니다. 터치는 왼쪽 아래 레버로 속도를 정하고 화면 오른쪽을 좌우로 끌어 이동하며, 레버를 잡고 있는 동안 무기가 나갑니다. 게임패드는 왼쪽 스틱으로 움직이고 RT로 쏩니다.</p>
-    <p class="keys">모은 고철, 이야기 진행, 구구단·맞춤법 기록은 이 브라우저에만 저장됩니다. 이름 같은 개인정보는 저장하지 않습니다.</p>
-    <p class="keys">만든 사람 도구리 · 연락처 <a href="mailto:raccoon@ai.cne.go.kr">raccoon@ai.cne.go.kr</a>. 맞춤법 문장 가운데 상당수는 업스테이지(Upstage) Solar AI로 만들고 검증했습니다.</p>
+    <div class="opts">
+      <label class="opt">효과음<input type="checkbox" id="opt-sound" checked></label>
+      <label class="opt">배경음악<input type="checkbox" id="opt-music"></label>
+      <label class="opt">시점<select id="opt-cam"><option value="low">차 뒤에서</option><option value="top">위에서</option><option value="cockpit">운전석에서</option></select></label>
+      <label class="opt">룸미러<input type="checkbox" id="opt-mirror" checked></label>
+      <label class="opt">흔들림과 번쩍임 줄이기<input type="checkbox" id="opt-calm"></label>
+      <label class="opt">그래픽<select id="opt-gfx"><option value="auto">자동</option><option value="high">높음</option><option value="mid">보통</option><option value="low">낮음</option></select></label>
+      <button type="button" class="opt" id="opt-help">조작 방법<svg class="i"><use href="#i-next"/></svg></button>
+      <button type="button" class="opt" id="opt-story">이야기와 운전 연습 다시 보기<svg class="i"><use href="#i-next"/></svg></button>
+    </div>
+    <div><h2>선생님께</h2>
+      <div class="opts">
+        <label class="opt">이야기와 아이템 모두 열기<input type="checkbox" id="opt-unlock"></label>
+        <button type="button" class="opt risk" id="opt-reset">이 기기의 기록 모두 지우기</button>
+      </div>
+      <p class="keys">기록은 이 브라우저에만 남고, 이름 같은 개인정보는 저장하지 않습니다.</p>
+    </div>
+    <p class="keys maker">폭주 구구단 정식 버전 1.7. 만든 사람 도구리, <a href="mailto:raccoon@ai.cne.go.kr">raccoon@ai.cne.go.kr</a>. 맞춤법 문장 가운데 상당수는 업스테이지(Upstage) Solar AI로 만들고 검증했습니다.</p>
   </div>
   </div>
-  <div class="foot"><p class="what" id="go-what"></p><p class="sub" id="go-why" hidden></p><div><button type="button" id="demo-go" class="ghost" hidden>예고편 보기</button><button type="button" id="go" class="go">출발</button></div></div>
+  <div class="foot"><div><p id="go-what"></p><p id="go-why" hidden></p></div><button type="button" id="demo-go" class="side" hidden>예고편</button><button type="button" id="go" class="go">출발</button></div>
 </aside>
 
 <div class="panel result info" id="info" role="dialog" aria-labelledby="info-title" hidden>
   <img id="info-img" alt="">
   <b id="info-title"></b>
-  <p id="info-tag"></p>
+  <p id="info-tag" class="sub"></p>
   <dl class="detail" id="info-body"></dl>
-  <div class="btns"><button type="button" class="primary" id="info-act" hidden></button><button type="button" id="info-close">닫기</button></div>
+  <div class="btns"><button type="button" class="main" id="info-act" hidden></button><button type="button" id="info-close">닫기</button></div>
 </div>
 <div class="panel result" id="result" role="dialog" aria-modal="true" aria-labelledby="res-title" hidden>
+  <button type="button" class="corner" id="res-big" aria-pressed="false" aria-label="크게 보기" title="크게 보기"><svg class="i"><use href="#i-big"/></svg></button>
+  <div id="res-stars" hidden></div>
   <b id="res-title">미션 완료</b>
-  <p class="story" id="res-story"></p>
+  <p id="res-story"></p>
   <dl class="detail stats" id="res-text"></dl>
-  <div id="res-grid"></div>
-  <p class="reward" id="res-reward"></p>
-  <div class="btns"><button type="button" id="res-menu">선택 화면으로</button><button type="button" id="res-home">타이틀 화면</button><button type="button" id="res-retry">다시 하기</button><button type="button" id="res-big" aria-pressed="false">크게 보기</button><button type="button" class="primary" id="res-next" hidden>다음 미션</button><button type="button" class="primary" id="res-ending" hidden>엔딩 보기</button></div>
+  <details id="res-more"><summary>기록표 보기</summary><div id="res-grid"></div></details>
+  <p id="res-reward"></p>
+  <div class="btns"><button type="button" class="main" id="res-next" hidden>다음 미션</button><button type="button" class="main" id="res-ending" hidden>엔딩 보기</button><button type="button" id="res-retry">다시 하기</button><button type="button" id="res-menu">메뉴로</button><button type="button" id="res-home">처음 화면</button></div>
 </div>
 <div class="panel result" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
   <b id="pause-title">일시정지</b>
-  <p id="pause-text"></p>
-  <div class="quick"><label class="opt"><input type="checkbox" id="pz-sound" checked>효과음</label><label class="opt"><input type="checkbox" id="pz-music" checked>배경음악</label><button type="button" class="plain" id="pz-cam">시점 바꾸기</button><button type="button" class="plain" id="pz-help">조작 방법</button></div>
-  <div class="btns"><button type="button" class="primary" id="pause-resume">계속하기</button><button type="button" id="pause-retry">다시 시작</button><button type="button" id="pause-menu">선택 화면으로</button><button type="button" id="pause-home">타이틀 화면</button></div>
+  <p id="pause-text" class="sub"></p>
+  <div class="opts"><label class="opt">효과음<input type="checkbox" id="pz-sound" checked></label><label class="opt">배경음악<input type="checkbox" id="pz-music" checked></label></div>
+  <div class="btns"><button type="button" class="main" id="pause-resume">계속하기</button><button type="button" id="pause-retry">다시 시작</button><button type="button" id="pz-help">조작 방법</button><button type="button" id="pause-menu">메뉴로</button><button type="button" id="pause-home">처음 화면</button></div>
 </div>
-<div class="panel result help tale" id="story" role="dialog" aria-labelledby="story-title" hidden>
-  <span class="sub" id="story-step"></span>
+<div class="panel result tale" id="story" role="dialog" aria-labelledby="story-title" hidden>
   <b id="story-title"></b>
-  <p class="story" id="story-text"></p>
-  <div class="btns"><button type="button" id="story-skip">건너뛰기</button><button type="button" class="primary" id="story-next">다음</button></div>
+  <p id="story-text"></p>
+  <div class="btns"><span class="sub" id="story-step"></span><button type="button" id="story-skip">건너뛰기</button><button type="button" class="main" id="story-next">다음</button></div>
 </div>
-<div class="chip" id="coach" hidden aria-live="polite">
-  <div class="who"><b id="coach-who"></b><span class="sub" id="coach-step"></span></div>
-  <p id="coach-line"></p>
+<div id="coach" hidden aria-live="polite">
   <p id="coach-do"></p>
-  <button type="button" id="coach-skip">연습 건너뛰기</button>
+  <p id="coach-line"></p>
+  <div class="row"><span class="sub" id="coach-step"></span><button type="button" class="textlink" id="coach-skip">연습 건너뛰기</button></div>
 </div>
 <div class="panel result help" id="help" aria-modal="true" role="dialog" aria-labelledby="help-title" hidden>
   <b id="help-title">조작 방법</b>
-  <p class="story">키보드와 게임패드는 이동과 공격이 따로입니다. 터치 화면에서는 왼손 레버를 잡고 있는 동안 무기가 나갑니다.</p>
-  <div class="helpgrid">
-    <section><h3>키보드</h3><dl class="detail"><dt>↑ ↓</dt><dd>가속·감속 (W S도 됩니다)</dd><dt>← →</dt><dd>좌우 이동 (A D도 됩니다)</dd><dt>Z, J</dt><dd>공격 (누르는 동안 발사). 화면 오른쪽 아래 공격 버튼을 마우스로 누르고 있어도 됩니다</dd><dt>X, E, F</dt><dd>기본 기술</dd><dt>Space, Shift</dt><dd>고유 기술</dd><dt>C</dt><dd>시점 바꾸기</dd><dt>Esc, P</dt><dd>일시정지</dd><dt>M</dt><dd>소리 전체 끄기</dd></dl></section>
-    <section><h3>터치</h3><dl class="detail"><dt>왼쪽 레버</dt><dd>위아래로 끌어 목표 속도 (누르는 동안 발사)</dd><dt>화면 오른쪽</dt><dd>좌우로 끌어 이동</dd><dt>오른쪽 아래 버튼</dt><dd>큰 버튼은 고유 기술, 그 위 작은 버튼은 기본 기술. 다른 손가락을 떼지 않고 눌러도 됩니다</dd></dl></section>
-    <section><h3>게임패드</h3><dl class="detail"><dt>왼쪽 스틱</dt><dd>위아래 속도, 좌우 이동</dd><dt>RT, RB</dt><dd>공격 (누르는 동안 발사)</dd><dt>A, B</dt><dd>고유 기술</dd><dt>X</dt><dd>기본 기술</dd><dt>Y</dt><dd>시점 바꾸기</dd><dt>Start</dt><dd>일시정지</dd></dl></section>
-  </div>
-  <p>보급 상자는 쏘면 내용물이 바뀌고 지나가며 먹습니다. 갓길은 폭격과 공사 구간을 피하는 비상 차선입니다. 흙길·눈길·빗길에서는 속도와 접지력이 떨어집니다. 방지턱과 포트홀은 속도를 줄여 넘고, 화면 위 룸미러로 뒤에서 따라붙는 추격차를 확인합니다.</p>
-  <div class="btns"><button type="button" class="primary" id="help-close">확인</button></div>
+  <details id="help-key"><summary>키보드</summary><dl class="detail"><dt>방향키</dt><dd>↑ ↓ 속도, ← → 이동 (W A S D도 돼요)</dd><dt>Z</dt><dd>공격. 누르고 있는 동안 나가요</dd><dt>X</dt><dd>기본 기술</dd><dt>Space</dt><dd>고유 기술</dd><dt>C</dt><dd>시점 바꾸기</dd><dt>Esc</dt><dd>일시정지</dd><dt>M</dt><dd>소리 끄기</dd></dl></details>
+  <details id="help-touch"><summary>터치</summary><dl class="detail"><dt>왼쪽 레버</dt><dd>위아래로 끌면 속도가 바뀌어요. 잡고 있는 동안 공격도 나가요</dd><dt>화면 오른쪽</dt><dd>좌우로 끌면 차가 움직여요</dd><dt>둥근 버튼</dt><dd>큰 것은 고유 기술, 작은 것은 기본 기술</dd></dl></details>
+  <details id="help-pad"><summary>게임패드</summary><dl class="detail"><dt>왼쪽 스틱</dt><dd>속도와 이동</dd><dt>RT, RB</dt><dd>공격</dd><dt>X</dt><dd>기본 기술</dd><dt>A, B</dt><dd>고유 기술</dd><dt>Y</dt><dd>시점 바꾸기</dd><dt>Start</dt><dd>일시정지</dd></dl></details>
+  <div class="btns"><button type="button" class="main" id="help-close">확인</button></div>
 </div>
 <div class="panel result ending" id="ending" hidden>
-  <b id="ending-head">마지막 서버, 전원 차단</b>
-  <p class="story" id="ending-a">폭풍이 지나간 새벽, 해안도로 끝에서 서버 트럭이 멈췄다. 타워에서 들녘의 변전소로, 산속 중계소로, 바다로 달아나던 마성의 마지막 백업이 꺼졌다.</p>
-  <p class="story" id="ending-b">새벽이 무전으로 말했다. “방공망도, 관제망도, 백업도 전부 꺼졌어. 이제 사람들이 돌아올 수 있어.” 오 사장은 고철 더미 위에서 다음에 고칠 차를 고르고 있다.</p>
-  <p id="ending-stats"></p>
-  <div class="btns"><button type="button" class="primary" id="ending-title">타이틀로</button><button type="button" id="ending-menu">선택 화면으로</button></div>
+  <b id="ending-head"></b>
+  <p id="ending-a"></p>
+  <p id="ending-b"></p>
+  <p id="ending-stats" class="sub"></p>
+  <div class="btns"><button type="button" class="main" id="ending-title">처음 화면</button><button type="button" id="ending-menu">메뉴로</button></div>
 </div>
 <div id="title">
-  <span class="kick">한울시 · 계산을 까먹은 관제 AI 「마성」</span>
-  <b>폭주 구구단</b>
-  <span class="more" id="title-more"></span>
-  <div class="kinds" id="title-kinds" role="group" aria-label="모드 골라 시작"></div>
-  <div class="btns"><button type="button" class="go" id="title-start">게임 시작</button><button type="button" class="ghost" id="title-tut">이야기와 운전 연습</button><button type="button" class="ghost" id="title-trailer" hidden>예고편 보기</button><button type="button" class="ghost" id="title-install" hidden>앱으로 설치</button></div>
-  <span class="credit" id="title-credit"><i>AI</i><span id="title-credit-text">맞춤법 문장은 업스테이지 Solar AI로 만들고 검증했어요</span></span>
-  <span class="maker">만든 사람 도구리 · <a href="mailto:raccoon@ai.cne.go.kr">raccoon@ai.cne.go.kr</a></span>
+  <b id="title-name">폭주 구구단</b>
+  <p id="title-more">정답이 적힌 문으로 달려요</p>
+  <div class="btns"><button type="button" class="go" id="title-start">게임 시작</button><button type="button" class="side" id="title-tut">운전 연습</button><button type="button" class="side" id="title-trailer" hidden>예고편</button><button type="button" class="side" id="title-install" hidden>앱으로 설치</button></div>
+  <div id="title-kinds" role="group" aria-label="모드 골라 시작"></div>
+  <p id="title-credit" class="maker"><span id="title-credit-text">맞춤법 문장은 업스테이지 Solar AI로 만들고 검증했어요.</span> 만든 사람 도구리, <a href="mailto:raccoon@ai.cne.go.kr">raccoon@ai.cne.go.kr</a></p>
 </div>
-<div id="err" hidden><div class="chip">이 기기에서는 3D 그래픽(WebGL)을 켤 수 없어 장면을 표시하지 못했습니다.</div></div>
+<div id="err" hidden><p>이 기기에서는 3D 그래픽(WebGL)을 켤 수 없어 게임을 보여 줄 수 없습니다. 크롬이나 엣지 최신 버전에서 다시 열어 주세요.</p></div>

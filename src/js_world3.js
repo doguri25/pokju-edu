@@ -11,10 +11,10 @@
      Everything beside the road is put together from coloured pieces into ONE mesh with ONE shared material: the colours live in the
      corners of the mesh (darker near the ground and underneath, lighter on top), so a whole tree, house or row of shops is one draw
      call. Pieces keep their own normals, so round things look round and boxes keep their edges */
-  var TAU = Math.PI * 2, kM = new T.Matrix4(), kL = new T.Matrix4(), kN = new T.Matrix3(), kV = new T.Vector3(), kW = new T.Vector3(), kQ = new T.Quaternion(), kE = new T.Euler(), kP = new T.Vector3(), kS = new T.Vector3(), KO = {}, LIN = {};
-  function lin(h) { if (h.length) return h; var c = LIN[h]; if (!c) { var q = C(h); c = LIN[h] = [q.r, q.g, q.b]; } return c; }   /* a hex colour as the shader wants it; kept */
-  function mixC(a, b, t) { a = lin(a); b = lin(b); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-  function litC(a, k) { a = lin(a); return [a[0] * k, a[1] * k, a[2] * k]; }
+  var TAU = Math.PI * 2, wM = new T.Matrix4(), kL = new T.Matrix4(), kN = new T.Matrix3(), wV = new T.Vector3(), kW = new T.Vector3(), kQ = new T.Quaternion(), wE = new T.Euler(), kP = new T.Vector3(), kS = new T.Vector3(), KO = {}, LIN = {};
+  function linC(h) { if (h.length) return h; var c = LIN[h]; if (!c) { var q = C(h); c = LIN[h] = [q.r, q.g, q.b]; } return c; }   /* a hex colour as the shader wants it; kept */
+  function mixC(a, b, t) { a = linC(a); b = linC(b); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function litC(a, k) { a = linC(a); return [a[0] * k, a[1] * k, a[2] * k]; }
   function sat(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function hash3(x, y, z) { var s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); }
   function vnoise(x, y, z) {   /* smooth value noise, 0..1 */
@@ -23,19 +23,19 @@
     return lerp(lerp(e(0, 0), e(1, 0), v), lerp(e(0, 1), e(1, 1), v), w);
   }
   var kitMat = vcMat('S/0.90/0.00/0/1/-');   /* the one matte, smooth-shaded material of the kit */
-  function Kit(uv) { this.p = []; this.n = []; this.c = []; this.i = []; this.u = uv ? [] : null; this.m = new T.Matrix4(); }
+  function WKit(uv) { this.p = []; this.n = []; this.c = []; this.i = []; this.u = uv ? [] : null; this.m = new T.Matrix4(); }
   /* where the next pieces stand: the kit's own origin moved, turned and scaled */
-  Kit.prototype.at = function (x, y, z, ry, s) { if (x === undefined) this.m.identity(); else this.m.compose(kP.set(x, y, z), kQ.setFromAxisAngle(kV.set(0, 1, 0), ry || 0), kS.set(s || 1, s || 1, s || 1)); return this; };
-  Kit.prototype.v = function (x, y, z, nx, ny, nz, c, u, w) {   /* one corner, already in the kit's space */
+  WKit.prototype.at = function (x, y, z, ry, s) { if (x === undefined) this.m.identity(); else this.m.compose(kP.set(x, y, z), kQ.setFromAxisAngle(wV.set(0, 1, 0), ry || 0), kS.set(s || 1, s || 1, s || 1)); return this; };
+  WKit.prototype.v = function (x, y, z, nx, ny, nz, c, u, w) {   /* one corner, already in the kit's space */
     this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c[0], c[1], c[2]); if (this.u) { if (u === undefined) this.u.push(WHITE_UV[0], WHITE_UV[1]); else this.u.push(u, w); }
     return this.p.length / 3 - 1;
   };
   /* a ready geometry. col: one colour, [bottom, top], or null for the geometry's own colours. o: rx ry rz, s or sx sy sz, tint */
-  Kit.prototype.add = function (g, x, y, z, col, o) {
+  WKit.prototype.add = function (g, x, y, z, col, o) {
     o = o || KO; var s = o.s || 1, P = g.attributes.position, N = g.attributes.normal, G = g.attributes.color, U = g.attributes.uv, I = g.index, base = this.p.length / 3, n = P.count, i, y0 = 1e9, y1 = -1e9, a, b, t = o.tint || 1, flip, k, c;
-    kE.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); kL.compose(kP.set(x, y, z), kQ.setFromEuler(kE), kS.set(o.sx || s, o.sy || s, o.sz || s)); kM.multiplyMatrices(this.m, kL); kN.getNormalMatrix(kM); flip = kM.determinant() < 0;
-    if (col !== null) { a = lin(col.length === 2 ? col[0] : col); b = lin(col.length === 2 ? col[1] : col); }
-    for (i = 0; i < n; i++) { kV.fromBufferAttribute(P, i).applyMatrix4(kM); this.p.push(kV.x, kV.y, kV.z); if (kV.y < y0) y0 = kV.y; if (kV.y > y1) y1 = kV.y; kV.fromBufferAttribute(N, i).applyMatrix3(kN).normalize(); this.n.push(kV.x, kV.y, kV.z); }
+    wE.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); kL.compose(kP.set(x, y, z), kQ.setFromEuler(wE), kS.set(o.sx || s, o.sy || s, o.sz || s)); wM.multiplyMatrices(this.m, kL); kN.getNormalMatrix(wM); flip = wM.determinant() < 0;
+    if (col !== null) { a = linC(col.length === 2 ? col[0] : col); b = linC(col.length === 2 ? col[1] : col); }
+    for (i = 0; i < n; i++) { wV.fromBufferAttribute(P, i).applyMatrix4(wM); this.p.push(wV.x, wV.y, wV.z); if (wV.y < y0) y0 = wV.y; if (wV.y > y1) y1 = wV.y; wV.fromBufferAttribute(N, i).applyMatrix3(kN).normalize(); this.n.push(wV.x, wV.y, wV.z); }
     for (i = 0; i < n; i++) {
       if (col === null) this.c.push(G.getX(i) * t, G.getY(i) * t, G.getZ(i) * t);
       else { k = y1 > y0 ? (this.p[(base + i) * 3 + 1] - y0) / (y1 - y0) : 0; this.c.push((a[0] + (b[0] - a[0]) * k) * t, (a[1] + (b[1] - a[1]) * k) * t, (a[2] + (b[2] - a[2]) * k) * t); }
@@ -47,7 +47,7 @@
   };
   var U_BOX = new T.BoxGeometry(1, 1, 1);
   /* a box standing on y (not centred on it) */
-  Kit.prototype.box = function (w, h, d, x, y, z, col, o) { var q = o || KO; return this.add(U_BOX, x, y + h / 2, z, col, { sx: w, sy: h, sz: d, rx: q.rx, ry: q.ry, rz: q.rz, tint: q.tint }); };
+  WKit.prototype.box = function (w, h, d, x, y, z, col, o) { var q = o || KO; return this.add(U_BOX, x, y + h / 2, z, col, { sx: w, sy: h, sz: d, rx: q.rx, ry: q.ry, rz: q.rz, tint: q.tint }); };
   /* the same with softened edges: the bevels borrow the faces' normals, so they shade like a rounded edge */
   function chamfer(w, h, d, b) {
     var P = [], N = [], I = [], X = w / 2, Y = h / 2, Z = d / 2, id = {}, a, s, t, r, g;
@@ -65,11 +65,11 @@
     for (a = 0; a < 8; a++) { var qx = a & 1 ? 1 : -1, qy = a & 2 ? 1 : -1, qz = a & 4 ? 1 : -1; face([vert(0, qx, qy, qz), vert(1, qx, qy, qz), vert(2, qx, qy, qz)]); }
     g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
   }
-  Kit.prototype.cbox = function (w, h, d, b, x, y, z, col, o) { return this.add(chamfer(w, h, d, b), x, y + h / 2, z, col, o); };
+  WKit.prototype.cbox = function (w, h, d, b, x, y, z, col, o) { return this.add(chamfer(w, h, d, b), x, y + h / 2, z, col, o); };
   /* a turned shape: rings [radius, height, colour?] from the bottom up, hard edges between the rings unless soft; col may be [bottom, top]. Stands on y */
-  Kit.prototype.lathe = function (rings, seg, x, y, z, col, o) {
+  WKit.prototype.lathe = function (rings, seg, x, y, z, col, o) {
     o = o || KO; var P = [], N = [], K = [], I = [], j, k, a, r, q, b, dr, dy, l, g, two = col && col.length === 2, h0 = rings[0][1], h1 = rings[rings.length - 1][1];
-    function hue(q) { return q[2] !== undefined ? lin(q[2]) : two ? mixC(col[0], col[1], sat((q[1] - h0) / (h1 - h0))) : lin(col); }
+    function hue(q) { return q[2] !== undefined ? linC(q[2]) : two ? mixC(col[0], col[1], sat((q[1] - h0) / (h1 - h0))) : linC(col); }
     for (j = 0; j < rings.length - 1; j++) {
       r = rings[j]; q = rings[j + 1]; dr = q[0] - r[0]; dy = q[1] - r[1]; l = Math.sqrt(dr * dr + dy * dy) || 1; b = P.length / 3;
       var n0 = [dy / l, -dr / l], n1 = n0;
@@ -81,41 +81,41 @@
     g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.setIndex(I);
     return this.add(g, x, y, z, null, o);
   };
-  Kit.prototype.cyl = function (r0, r1, h, seg, x, y, z, col, o) { return this.lathe([[0, 0], [r0, 0], [r1, h], [0, h]], seg, x, y, z, col, o); };
+  WKit.prototype.cyl = function (r0, r1, h, seg, x, y, z, col, o) { return this.lathe([[0, 0], [r0, 0], [r1, h], [0, h]], seg, x, y, z, col, o); };
   /* a rod between two points */
-  Kit.prototype.rod = function (ax, ay, az, bx0, by, bz, r, col, seg) { return this.tube([[ax, ay, az, r], [bx0, by, bz, r]], seg || 5, col, col); };
+  WKit.prototype.rod = function (ax, ay, az, bx0, by, bz, r, col, seg) { return this.tube([[ax, ay, az, r], [bx0, by, bz, r]], seg || 5, col, col); };
   /* a tapering limb through points [x, y, z, radius] */
-  Kit.prototype.tube = function (pts, seg, cA, cB, snow) {
-    if (coarse) seg = Math.max(3, seg - 3); var n = pts.length, j, k, a, base = this.p.length / 3, p, q, dx, dy, dz, l, ux, uz, cs, sn, nx, ny, nz, c, A = lin(cA), B = lin(cB === undefined ? cA : cB); kN.getNormalMatrix(this.m);
+  WKit.prototype.tube = function (pts, seg, cA, cB, snow) {
+    if (coarse) seg = Math.max(3, seg - 3); var n = pts.length, j, k, a, base = this.p.length / 3, p, q, dx, dy, dz, l, ux, uz, cs, sn, nx, ny, nz, c, A = linC(cA), B = linC(cB === undefined ? cA : cB); kN.getNormalMatrix(this.m);
     for (j = 0; j < n; j++) {
       p = pts[Math.max(0, j - 1)]; q = pts[Math.min(n - 1, j + 1)]; dx = q[0] - p[0]; dy = q[1] - p[1]; dz = q[2] - p[2]; l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l;
       /* a frame across the limb: u = d × ref, w = u × d */
       if (Math.abs(dy) > 0.9) { ux = 1 - dx * dx; var uy = -dx * dy; uz = -dx * dz; } else { ux = -dz; uy = 0; uz = dx; }
       l = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1; ux /= l; uy /= l; uz /= l;
-      var wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux; p = pts[j]; c = p[4] ? lin(p[4]) : mixC(A, B, n > 1 ? j / (n - 1) : 0);
+      var wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux; p = pts[j]; c = p[4] ? linC(p[4]) : mixC(A, B, n > 1 ? j / (n - 1) : 0);
       for (k = 0; k <= seg; k++) {
         a = (k % seg) / seg * TAU; cs = Math.cos(a); sn = Math.sin(a); nx = ux * cs + wx * sn; ny = uy * cs + wy * sn; nz = uz * cs + wz * sn;
-        kV.set(p[0] + nx * p[3], p[1] + ny * p[3], p[2] + nz * p[3]).applyMatrix4(this.m); kW.set(nx, ny, nz).applyMatrix3(kN).normalize();
-        this.v(kV.x, kV.y, kV.z, kW.x, kW.y, kW.z, snow && ny > 0.55 ? SNOWC : c);
+        wV.set(p[0] + nx * p[3], p[1] + ny * p[3], p[2] + nz * p[3]).applyMatrix4(this.m); kW.set(nx, ny, nz).applyMatrix3(kN).normalize();
+        this.v(wV.x, wV.y, wV.z, kW.x, kW.y, kW.z, snow && ny > 0.55 ? SNOWC : c);
       }
     }
     for (j = 0; j < n - 1; j++) for (k = 0; k < seg; k++) { a = base + j * (seg + 1) + k; this.i.push(a, a + seg + 1, a + 1, a + 1, a + seg + 1, a + seg + 2); }
     return this;
   };
   /* a flat four-cornered piece a-b-c-d (anticlockwise seen from its front); uv: [u0, v0, u1, v1] with a at u0 v0; col one colour or [at a-b, at c-d] */
-  Kit.prototype.quad = function (a, b, c, d, col, uv) {
-    var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], q = [a, b, c, d], i, k = this.p.length / 3, two = col.length === 2, c0 = lin(two ? col[0] : col), c1 = lin(two ? col[1] : col);
+  WKit.prototype.quad = function (a, b, c, d, col, uv) {
+    var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], q = [a, b, c, d], i, k = this.p.length / 3, two = col.length === 2, c0 = linC(two ? col[0] : col), c1 = linC(two ? col[1] : col);
     kW.set(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx).normalize(); kN.getNormalMatrix(this.m); kW.applyMatrix3(kN).normalize(); var nx = kW.x, ny = kW.y, nz = kW.z;
-    for (i = 0; i < 4; i++) { kV.set(q[i][0], q[i][1], q[i][2]).applyMatrix4(this.m); this.v(kV.x, kV.y, kV.z, nx, ny, nz, i < 2 ? c0 : c1, uv ? uv[i === 0 || i === 3 ? 0 : 2] : undefined, uv ? uv[i < 2 ? 1 : 3] : undefined); }
+    for (i = 0; i < 4; i++) { wV.set(q[i][0], q[i][1], q[i][2]).applyMatrix4(this.m); this.v(wV.x, wV.y, wV.z, nx, ny, nz, i < 2 ? c0 : c1, uv ? uv[i === 0 || i === 3 ? 0 : 2] : undefined, uv ? uv[i < 2 ? 1 : 3] : undefined); }
     this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); return this;
   };
-  Kit.prototype.geo = function () {
+  WKit.prototype.geo = function () {
     var g = new T.BufferGeometry(), big = this.p.length / 3 > 65535; g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); if (this.u) g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2));
     g.setIndex(big ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); return g;
   };
-  Kit.prototype.mesh = function (mat, noShadow) { var m = new T.Mesh(this.geo(), mat || (this.u ? wallMat : kitMat)); m.castShadow = !noShadow; m.receiveShadow = true; m.userData.baseY = 0; m.userData.baked = true; return m; };
+  WKit.prototype.mesh = function (mat, noShadow) { var m = new T.Mesh(this.geo(), mat || (this.u ? wallMat : kitMat)); m.castShadow = !noShadow; m.receiveShadow = true; m.userData.baseY = 0; m.userData.baked = true; return m; };
   /* an outline [x, y] (anticlockwise) drawn out along the road by `len`, centred on z; hard edges, or soft ones where o.soft */
-  Kit.prototype.prism = function (pts, len, x, y, z, col, o) {
+  WKit.prototype.prism = function (pts, len, x, y, z, col, o) {
     o = o || KO; var P = [], N = [], I = [], n = pts.length, i, j, a, b, nx, ny, l, L = len / 2, nn = [], g, tri = T.ShapeUtils.triangulateShape(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), []);
     for (i = 0; i < n; i++) { a = pts[i]; b = pts[(i + 1) % n]; nx = b[1] - a[1]; ny = a[0] - b[0]; l = Math.sqrt(nx * nx + ny * ny) || 1; nn.push([nx / l, ny / l]); }
     for (i = 0; i < n; i++) {
@@ -131,7 +131,7 @@
      laden with snow), 버드나무 (willow), 감나무 (persimmon with its fruit) and a bare winter tree. A crown is the outer
      skin of a cluster of round puffs: no hidden faces, soft light across it, darker in the folds and underneath. A few shapes of each are
      made once and shared by every tree of that kind */
-  var SNOWC = lin(0xf3f7fb), ICO = {};
+  var SNOWC = linC(0xf3f7fb), ICO = {};
   function ico(n) {   /* a unit ball of 20 (n + 1)² faces with shared corners */
     if (ICO[n]) return ICO[n];
     var g = new T.IcosahedronGeometry(1, n), a = g.attributes.position, seen = {}, v = [], id = [], i, k;
@@ -139,8 +139,8 @@
     g.dispose(); return (ICO[n] = { v: v, i: id });
   }
   /* pf: puffs [x, y, z, r] round (0, 0, 0); s: [sx, sy, sz] stretches them; pal: [deep, mid, light, accent] */
-  Kit.prototype.crown = function (x, y, z, s, pf, n, pal, o) {
-    o = o || KO; if (coarse) n = Math.max(1, n - (n > 4 ? 3 : 2)); var S = ico(n), V = S.v, N = V.length / 3, base = this.p.length / 3, i, j, seed = o.seed || Math.random() * 99, y0 = 1e9, y1 = -1e9, self = this, D = lin(pal[0]), Mi = lin(pal[1]), L = lin(pal[2]), Ac = lin(pal[3] || pal[1]), pt = pf.map(function (q, k) { return hash3(k, seed, 1); }), out = {}, rag = o.rag === undefined ? 0.05 : o.rag;
+  WKit.prototype.crown = function (x, y, z, s, pf, n, pal, o) {
+    o = o || KO; if (coarse) n = Math.max(1, n - (n > 4 ? 3 : 2)); var S = ico(n), V = S.v, N = V.length / 3, base = this.p.length / 3, i, j, seed = o.seed || Math.random() * 99, y0 = 1e9, y1 = -1e9, self = this, D = linC(pal[0]), Mi = linC(pal[1]), L = linC(pal[2]), Ac = linC(pal[3] || pal[1]), pt = pf.map(function (q, k) { return hash3(k, seed, 1); }), out = {}, rag = o.rag === undefined ? 0.05 : o.rag;
     for (j = 0; j < pf.length; j++) { y0 = Math.min(y0, pf[j][1] - pf[j][3]); y1 = Math.max(y1, pf[j][1] + pf[j][3]); }
     function skin(dx, dy, dz) {   /* how far out the cluster reaches in this direction, and the light and colour there */
       var t = 0.12, t2 = 0, b = 0, q, dp, h, r;
@@ -154,7 +154,7 @@
       out.x = dx * t * k; out.y = dy * t * k; out.z = dz * t * k; out.nx = nx; out.ny = ny; out.nz = nz; out.c = c; return out;
     }
     kN.getNormalMatrix(this.m);
-    function put(q, px, py, pz) { kV.set(x + px * s[0], y + py * s[1], z + pz * s[2]).applyMatrix4(self.m); kW.set(q.nx / s[0], q.ny / s[1], q.nz / s[2]).applyMatrix3(kN).normalize(); return self.v(kV.x, kV.y, kV.z, kW.x, kW.y, kW.z, q.c); }
+    function put(q, px, py, pz) { wV.set(x + px * s[0], y + py * s[1], z + pz * s[2]).applyMatrix4(self.m); kW.set(q.nx / s[0], q.ny / s[1], q.nz / s[2]).applyMatrix3(kN).normalize(); return self.v(wV.x, wV.y, wV.z, kW.x, kW.y, kW.z, q.c); }
     for (i = 0; i < N; i++) { var q = skin(V[i * 3], V[i * 3 + 1], V[i * 3 + 2]); put(q, q.x, q.y, q.z); }
     for (i = 0; i < S.i.length; i++) this.i.push(base + S.i[i]);
     return this;
@@ -173,17 +173,17 @@
   function trunk(k, bark, h, r, lx, lz) { k.tube([[0, -0.15, 0, r * 1.9], [0, 0.12, 0, r * 1.35], [lx * 0.2, h * 0.3, lz * 0.2, r], [lx * 0.6, h * 0.7, lz * 0.6, r * 0.82], [lx, h, lz, r * 0.7]], 7, BARKC[bark][0], BARKC[bark][1]); }
   /* drooping tiers: each a skirt with a scalloped hem, pale (or snowy) on its shoulders and dark where the tier above shades it */
   function firTiers(k, h0, H, R, n, seg, snow) {
-    var i, j, a, base, P = LEAF.fir, D = lin(P[0]), Mi = lin(P[1]), L = lin(P[2]);
+    var i, j, a, base, P = LEAF.fir, D = linC(P[0]), Mi = linC(P[1]), L = linC(P[2]);
     for (i = 0; i < n; i++) {
       var u = i / n, top = h0 + (H - h0) * Math.min(1, (i + 1.55) / n), low = h0 + (H - h0) * u, r = R * Math.pow(1 - u, 0.85) * rnd(0.94, 1.05) + 0.12, tw = rnd(0, 6), hem = (top - low) * 0.16, white = snow * (0.75 + 0.25 * Math.random());
       base = k.p.length / 3; kN.getNormalMatrix(k.m);
       for (j = 0; j <= seg; j++) {
         a = (j % seg) / seg * TAU + tw; var tip = j % 2 ? 1 : 0.8, w = 0.9 + 0.2 * hash3((j % seg), i, H), cs = Math.cos(a), sn = Math.sin(a), rr1 = r * tip * w, sN = 0.42;
         [[0, top, 0.5, 0.9, 0], [rr1 * 0.55, lerp(top, low, 0.62), 0.7, 0.75, 1], [rr1, low - (j % 2 ? hem : -hem * 0.6), 0.95, sN, 2], [rr1 * 0.5, low + hem * 1.3, 0.3, -0.9, 3]].forEach(function (q) {
-          kV.set(cs * q[0], q[1], sn * q[0]).applyMatrix4(k.m); kW.set(cs * q[2], q[3], sn * q[2]).applyMatrix3(kN).normalize();
+          wV.set(cs * q[0], q[1], sn * q[0]).applyMatrix4(k.m); kW.set(cs * q[2], q[3], sn * q[2]).applyMatrix3(kN).normalize();
           var c = q[4] === 0 ? D : q[4] === 1 ? mixC(Mi, L, 0.25 * (j % 2)) : q[4] === 2 ? mixC(Mi, L, 0.45 + 0.55 * (j % 2)) : litC(D, 0.7);
           if (snow && q[4] < 3) c = mixC(c, SNOWC, (q[4] === 0 ? 0.55 : q[4] === 1 ? 0.95 : (j % 2 ? 0.7 : 0.3)) * white);
-          k.v(kV.x, kV.y, kV.z, kW.x, kW.y, kW.z, c);
+          k.v(wV.x, wV.y, wV.z, kW.x, kW.y, kW.z, c);
         });
       }
       for (j = 0; j < seg; j++) for (var m = 0; m < 3; m++) { a = base + j * 4 + m; if (m) k.i.push(a, a + 4, a + 1); k.i.push(a + 1, a + 4, a + 5); }
@@ -229,7 +229,7 @@
   var TREE_GEO = {}, TREE_VAR = 2, FALL = { ginkgo: 1, maple: 1, cherry: 1, zelkovaA: 1 }, coarse = false;
   function treeGeo(kind, v, far) {
     v = v === undefined ? (Math.random() * TREE_VAR) | 0 : v; var id = kind + v + (far ? 'f' : '');
-    if (!TREE_GEO[id]) TREE_GEO[id] = replay(7919 + v * 5437 + kind.length * 311, function () { var k = new Kit(); coarse = !!far; growTree(k, kind); coarse = false; if (FALL[kind] && !far) litter(k, LEAF[kind], 34, 2.6); return k.geo(); });
+    if (!TREE_GEO[id]) TREE_GEO[id] = replay(7919 + v * 5437 + kind.length * 311, function () { var k = new WKit(); coarse = !!far; growTree(k, kind); coarse = false; if (FALL[kind] && !far) litter(k, LEAF[kind], 34, 2.6); return k.geo(); });
     return TREE_GEO[id];
   }
   /* each place is one season with one or two kinds of tree and a rare accent: [kind, weight] */
@@ -246,9 +246,9 @@
 
   /* ---------- rocks (graphics upgrade 6): a ball cut by a dozen random planes, the cuts melting into each other, banded like bedded
      stone, dark where it meets the ground, with moss or snow lying on top ---------- */
-  var ROCK = { grey: [0x484a48, 0x757772, 0x9c9d94], brown: [0x4c4238, 0x786a58, 0xa09078], warm: [0x5e5040, 0x8f7b60, 0xb9a482] };
-  Kit.prototype.rock = function (x, y, z, sx, sy, sz, pal, top, n, ry) {
-    var S = ico(n || 3), V = S.v, N = V.length / 3, base = this.p.length / 3, seed = Math.random() * 99, pl = [[0, -1, 0, 0.42]], i, j, a, u, w, P = ROCK[pal] || ROCK.grey, cr = Math.cos(ry || 0), sr = Math.sin(ry || 0);
+  var ROCKC = { grey: [0x5a5c5a, 0x888a85, 0xacada5], brown: [0x5e5347, 0x8b7c69, 0xb0a18a], warm: [0x6d5e4c, 0x9d896d, 0xc4b08f] };
+  WKit.prototype.rock = function (x, y, z, sx, sy, sz, pal, top, n, ry) {
+    var S = ico(n || 3), V = S.v, N = V.length / 3, base = this.p.length / 3, seed = Math.random() * 99, pl = [[0, -1, 0, 0.42]], i, j, a, u, w, P = ROCKC[pal] || ROCKC.grey, cr = Math.cos(ry || 0), sr = Math.sin(ry || 0);
     for (i = 0; i < 11; i++) { u = 1 - (i + 0.5) / 11 * 1.7; w = Math.sqrt(Math.max(0, 1 - u * u)); a = i * 2.39996 + seed; pl.push([Math.cos(a) * w, u, Math.sin(a) * w, rnd(0.62, 1.0)]); }
     kN.getNormalMatrix(this.m);
     for (i = 0; i < N; i++) {
@@ -257,8 +257,8 @@
       var t = Math.pow(sum, -1 / 38) * (0.96 + 0.08 * vnoise(dx * 4 + seed, dy * 4, dz * 4)), px = dx * t * sx, py = dy * t * sy, pz = dz * t * sz; nx += dx * sum * 0.1; ny += dy * sum * 0.1; nz += dz * sum * 0.1;
       var qx = px * cr + pz * sr, qz = -px * sr + pz * cr, mx = nx / sx, mz = nz / sz, my = ny / sy, l = Math.sqrt(mx * mx + my * my + mz * mz) || 1; mx /= l; my /= l; mz /= l;
       var hy = sat((dy * t + 0.42) / 1.3), band = Math.sin((dy * t * sy) * 5.2 + vnoise(dx * 2 + seed, 3, dz * 2) * 5) * 0.5 + 0.5, c = mixC(P[0], P[1], sat(hy * 2.2)); c = mixC(c, P[2], sat(my * 0.6 + hy * 0.35 - 0.1)); c = litC(c, 0.8 + 0.12 * band + 0.24 * tone / sum);
-      if (top === 'moss') { k = sat((my - 0.55) * 3) * sat(vnoise(dx * 3 + seed, 9, dz * 3) * 2.2 - 0.55); c = mixC(c, 0x6f8f3e, k); } else if (top === 'snow') c = mixC(c, SNOWC, sat((my - 0.25) * 3.4));
-      kV.set(x + qx, y + py, z + qz).applyMatrix4(this.m); kW.set(mx * cr + mz * sr, my, -mx * sr + mz * cr).applyMatrix3(kN).normalize(); this.v(kV.x, kV.y, kV.z, kW.x, kW.y, kW.z, c);
+      if (top === 'moss') { k = sat((my - 0.55) * 3) * sat(vnoise(dx * 3 + seed, 9, dz * 3) * 2.2 - 0.55); c = mixC(c, 0x829a5c, k * 0.85); } else if (top === 'snow') c = mixC(c, SNOWC, sat((my - 0.25) * 3.4));
+      wV.set(x + qx, y + py, z + qz).applyMatrix4(this.m); kW.set(mx * cr + mz * sr, my, -mx * sr + mz * cr).applyMatrix3(kN).normalize(); this.v(wV.x, wV.y, wV.z, kW.x, kW.y, kW.z, c);
     }
     for (i = 0; i < S.i.length; i++) this.i.push(base + S.i[i]);
     return this;
@@ -279,7 +279,7 @@
      distance; o.drop: they stand on the ground that falls away beside an elevated deck; o.shear: they lean along with its slope */
   function flock(geo, mat, list, o) {
     o = o || KO; var n = list.length, P = o.per || 308, im = instanced(geo, mat, n, o), fr = o.lod ? instanced(o.lod, mat, n, { flat: true }) : null, a = im.instanceMatrix.array, b = fr ? fr.instanceMatrix.array : a, t = new Float32Array(n * 16), seen = -1, seenF = 0;
-    list.forEach(function (q, j) { var s = q[3] || 1; rM.compose(kP.set(q[0], q[4] || 0, q[1]), kQ.setFromAxisAngle(kV.set(0, 1, 0), q[2] || 0), kS.set(s, s, s)); rM.toArray(t, j * 16); });
+    list.forEach(function (q, j) { var s = q[3] || 1; rM.compose(kP.set(q[0], q[4] || 0, q[1]), kQ.setFromAxisAngle(wV.set(0, 1, 0), q[2] || 0), kS.set(s, s, s)); rM.toArray(t, j * 16); });
     if (fr) im.add(fr);
     im.updateMatrixWorld = function () {
       if (!im.visible || !im.parent.visible) return;
@@ -427,81 +427,59 @@
     if (drop) dropStrips.push(m);
     return m;
   }
-  /* asphalt (graphics upgrade 3): one lane wide and 16 m long per tile. Stone chips in the binder, two darker wheel paths and an oily
-     strip down the middle where cars drip, a few sealed cracks and a repair patch; the colour itself comes from the material */
+  /* asphalt: one lane wide and 16 m long per tile. The road is the calmest part of the picture, because the answers are read against it: an
+     even fine grain, a broad mottling you only sense, and the two wheel paths a shade darker. The alpha channel holds the wear of the
+     paint (js_fx3.js draws the lane lines in the road's own shader) */
   function asphaltTex() {
-    var W = 256, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d'), i, x, y, v;
-    g.fillStyle = '#c6c6c6'; g.fillRect(0, 0, W, H);
-    for (i = 0; i < 60; i++) {   /* broad mottling */
-      x = rnd(0, W); y = rnd(0, H); v = Math.random() < 0.5 ? 0 : 255;
-      var mg = g.createRadialGradient(x, y, 0, x, y, rnd(30, 90)); mg.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.05)'); mg.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
-      g.fillStyle = mg; g.fillRect(0, 0, W, H);
-    }
-    [[0.28, 0.13], [0.72, 0.13], [0.5, 0.06]].forEach(function (b) {   /* wheel paths and the oily middle */
-      var bx = b[0] * W, lg = g.createLinearGradient(bx - 26, 0, bx + 26, 0);
-      lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(0.5, 'rgba(20,20,24,' + b[1] + ')'); lg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = lg; g.fillRect(bx - 26, 0, 52, H);
-    });
-    for (i = 0; i < 26; i++) { g.fillStyle = 'rgba(10,10,12,' + rnd(0.06, 0.16) + ')'; g.beginPath(); g.ellipse(W * 0.5 + rnd(-10, 10), rnd(0, H), rnd(3, 9), rnd(5, 16), 0, 0, 6.283); g.fill(); }   /* drips */
-    for (i = 0; i < 9000; i++) {   /* the stone chips */
-      v = Math.random() < 0.55 ? Math.round(rnd(215, 255)) : Math.round(rnd(60, 110));
-      g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + rnd(0.12, 0.38) + ')';
-      g.fillRect(Math.random() * W, Math.random() * H, rnd(0.8, 2.2), rnd(0.8, 2.2));
-    }
-    x = rnd(30, W - 110); y = rnd(200, H - 360); v = rnd(120, 260);   /* a repair patch */
-    var pw = rnd(60, 100);
-    g.fillStyle = 'rgba(30,30,34,0.13)'; g.fillRect(x, y, pw, v);
-    g.strokeStyle = 'rgba(20,20,22,0.25)'; g.lineWidth = 1.5; g.strokeRect(x, y, pw, v);
-    g.lineCap = 'round';
-    for (i = 0; i < 4; i++) {   /* sealed cracks: dark wandering lines, a little wider where the sealant spread */
-      x = rnd(20, W - 20); y = rnd(60, H - 160);
-      g.strokeStyle = 'rgba(12,12,14,' + rnd(0.3, 0.5) + ')'; g.lineWidth = rnd(1.2, 2.6);
-      g.beginPath(); g.moveTo(x, y);
-      for (var s = 0, n = 6 + (Math.random() * 10 | 0); s < n; s++) { x = clamp(x + rnd(-14, 14), 4, W - 4); y += rnd(6, 16); g.lineTo(x, y); }
-      g.stroke();
-    }
-    var t = new T.CanvasTexture(c);
-    t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-    return t;
+    var W = 256, H = 1024, A = tileNoise(W, H, 3, 12, 3, 0.5), B = tileNoise(W, H, 64, 256, 2, 0.7), P = tileNoise(W, H, 40, 90, 2, 0.6), t;
+    t = greyTex(W, H, function (x, y, i) {
+      var u = x / W, w1 = (u - 0.28) / 0.085, w2 = (u - 0.72) / 0.085, tr = Math.exp(-w1 * w1) + Math.exp(-w2 * w2);
+      return 0.895 + (A[i] - 0.5) * 0.1 + (B[i] - 0.5) * 0.13 + (Math.random() - 0.5) * 0.05 - tr * 0.045;
+    }, function (x, y, i) { return 0.5 + (P[i] - 0.5) * 2.2; });
+    t.anisotropy = 8; return t;
   }
-  var groundTex = grassTex(); groundTex.repeat.set(90, 33);
+  /* unpaved roads (dirt, gravel) and packed snow: soft clods and small stones lit from one side, in low relief. 4 × 16 m like the asphalt */
+  function earthTex() {
+    var W = 256, H = 1024, A = tileNoise(W, H, 3, 12, 3, 0.5), B = tileNoise(W, H, 20, 80, 3, 0.62), t;
+    t = greyTex(W, H, function (x, y, i) {
+      var r = (x + 1) % W, d = (y + 1) % H, sl = (B[y * W + r] - B[i]) + (B[d * W + x] - B[i]);
+      return 0.9 + (A[i] - 0.5) * 0.12 + (B[i] - 0.5) * 0.07 + clamp(sl * 0.7, -0.07, 0.07) + (Math.random() - 0.5) * 0.03;
+    });
+    t.anisotropy = 8; return t;
+  }
+  var earthMap = earthTex();
+  var groundTex = grassTex(); groundTex.repeat.set(90, 33);   /* 13.3 m per tile */
   var groundMat = new T.MeshStandardMaterial({ map: groundTex, roughness: 1 });
   strip(0, 1200, -0.06, groundMat, true);
-  var roadTex = asphaltTex(); roadTex.repeat.set(1, 27.5);   /* each lane strip runs 0..1 across, so one tile is one lane; 440 m / 27.5 = 16 m per tile */
+  var roadTex = asphaltTex(); roadTex.repeat.set(1, 27.5); earthMap.repeat.set(1, 27.5);   /* each lane strip runs 0..1 across, so one tile is one lane; 440 m / 27.5 = 16 m per tile */
   var roadMat = new T.MeshStandardMaterial({ map: roadTex, roughness: 0.85, shadowSide: T.DoubleSide });
   var roadOutMat = new T.MeshStandardMaterial({ map: roadTex, roughness: 0.85, shadowSide: T.DoubleSide });
   [[-8.1148, -4.2, 1], [-4.2, -0.2052, 0], [-0.2048, 0.2048, 0], [0.2052, 4.2, 0], [4.2, 8.1148, 1]].forEach(function (r) { strip((r[0] + r[1]) / 2, r[1] - r[0], 0, r[2] ? roadOutMat : roadMat, false).castShadow = true; });
-  var shoulderTex = noiseTex(1.6); shoulderTex.repeat.set(1, 110);
+  var shoulderTex = noiseTex(0.9); shoulderTex.repeat.set(1, 110);
   var shoulderMat = new T.MeshStandardMaterial({ map: shoulderTex, roughness: 0.95 });
   var walkMat = new T.MeshStandardMaterial({ roughness: 0.95 });
   [groundMat, roadMat, roadOutMat, shoulderMat, walkMat].forEach(function (m) { NOMERGE.add(m); });   /* recoloured under snow and in tunnels */
-  var sideKerbs = [], sideRails = [], edgeLines = [];
+  var sideKerbs = [], sideRails = [];
   [-1, 1].forEach(function (s) {
     strip(s * 9.8076, 3.3848, -0.01, shoulderMat, true);
     sideKerbs.push(strip(s * 11.65, 0.3, 0.1, walkMat, true));
     strip(s * 13.5, 3.5, 0.03, walkMat, true);
     sideRails.push(strip(s * 11.6, 0.14, 0.82, M.rail, true));
-    var edge = new T.Mesh(new T.PlaneGeometry(0.22, 440, 1, STRIP_ROWS), M.white);
-    edge.rotation.x = -Math.PI / 2; edge.position.set(s * 7.95, 0.015, -170); scene.add(edge); edgeLines.push(edge);
   });
+  /* the ground beside the road sinks under a deck row by row; only strips whose rows really moved are sent to the graphics chip again */
+  var stripY = new Float32Array(STRIP_ROWS + 1);
   function updateStrips() {
-    for (var k = 0; k < dropStrips.length; k++) {
+    var k, r, y, dirty = false;
+    for (r = 0; r <= STRIP_ROWS; r++) { y = -H_DECK * elevAt(dist + 390 - r * 5); if (stripY[r] !== y) { stripY[r] = y; dirty = true; } }
+    if (!dirty) return;
+    for (k = 0; k < dropStrips.length; k++) {
       var pos = dropStrips[k].geometry.attributes.position;
-      for (var r = 0; r <= STRIP_ROWS; r++) {
-        var y = -H_DECK * elevAt(dist + 390 - r * 5);
-        pos.setY(r * 2, y); pos.setY(r * 2 + 1, y);
-      }
+      for (r = 0; r <= STRIP_ROWS; r++) { pos.setY(r * 2, stripY[r]); pos.setY(r * 2 + 1, stripY[r]); }
       pos.needsUpdate = true;
     }
   }
   var loops = [];
   function loopGroup(period, drop) { var g = new T.Group(); g.userData.period = period; g.userData.drop = !!drop; scene.add(g); loops.push(g); return g; }
-  var dashes = loopGroup(9, false);
-  var dashGeo = new T.PlaneGeometry(0.22, 3.4); dashGeo.rotateX(-Math.PI / 2);
-  for (var dz = -297; dz <= 45; dz += 9) [-4, 0, 4].forEach(function (x) {
-    var d = new T.Mesh(dashGeo, M.white); d.position.set(x, 0.012, dz); d.receiveShadow = true; dashes.add(d);
-  });
   var nightGlows = [];
   var poolMat = new T.MeshBasicMaterial({ map: texGlow, color: C(0xffd9a0), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false });
   /* a lamp's reflection on a wet or night road: a long warm streak running towards the viewer (graphics upgrade) */
@@ -510,12 +488,12 @@
   var posts = new T.Group(), lamps = new T.Group(); scene.add(posts, lamps);
   sideRails.forEach(function (m) { scene.remove(m); dropStrips.splice(dropStrips.indexOf(m), 1); }); sideRails.length = 0;   /* the plain rail strip: the new rail has its own beam */
   (function () {
-    var k = new Kit(), S = [0x8f979d, 0xd3d9dc], pf = [[-0.1, 0.46], [-0.02, 0.5], [-0.1, 0.59], [-0.1, 0.64], [-0.02, 0.73], [-0.1, 0.79]], i;
+    var k = new WKit(), S = [0x8f979d, 0xd3d9dc], pf = [[-0.1, 0.46], [-0.02, 0.5], [-0.1, 0.59], [-0.1, 0.64], [-0.02, 0.73], [-0.1, 0.79]], i;
     for (i = 0; i < 5; i++) { var a = pf[i], b = pf[i + 1]; k.quad([a[0], a[1], -3], [a[0], a[1], 3], [b[0], b[1], 3], [b[0], b[1], -3], [i % 2 ? 0xdde2e4 : 0xa7afb4, i % 2 ? 0xc3cace : 0xdfe4e6]); }
     k.quad([0.01, 0.46, 3], [0.01, 0.46, -3], [0.01, 0.79, -3], [0.01, 0.79, 3], S); k.quad([-0.1, 0.79, -3], [-0.1, 0.79, 3], [0.01, 0.79, 3], [0.01, 0.79, -3], 0xe4e8ea);
     [-1.5, 1.5].forEach(function (z) { k.box(0.12, 0.76, 0.1, 0.08, 0, z, S); }); k.quad([-0.115, 0.57, -0.09], [-0.115, 0.57, 0.09], [-0.115, 0.67, 0.09], [-0.115, 0.67, -0.09], 0xff8a2a);
     posts.add(flock(k.geo(), kitMat, along(6, 306, [[11.6, 0, 0], [-11.6, 0, Math.PI]]), { per: 306, drop: true, shear: true }));
-    k = new Kit(); var P = [0x5f6a72, 0x8d989f];
+    k = new WKit(); var P = [0x5f6a72, 0x8d989f];
     k.cyl(0.24, 0.2, 0.35, 8, 0, 0, 0, 0x8d989f); k.tube([[0, 0.3, 0, 0.13], [0, 4, 0, 0.1], [0, 6.6, 0, 0.08], [-0.18, 7.2, 0, 0.07], [-0.7, 7.5, 0, 0.06], [-1.7, 7.6, 0, 0.05]], 7, P[0], P[1]); k.cbox(1.15, 0.13, 0.4, 0.05, -2.2, 7.5, 0, [0x4c565d, 0xa3adb3]); k.box(0.3, 0.5, 0.22, 0.06, 2.4, 0, 0x7d888f);
     var hd = new T.PlaneGeometry(0.92, 0.3), pl = along(48, 336, [[-12.1, 0, Math.PI], [12.1, 24, 0]]), N = { per: 336, drop: true, flat: true, glow: true }; hd.rotateX(Math.PI / 2); hd.translate(-2.25, 7.49, 0);
     lamps.add(flock(k.geo(), kitMat, pl, { per: 336, drop: true })); lamps.add(flock(hd, M.lamp, pl, N));
@@ -651,7 +629,7 @@
   };
   /* one storeyed volume with its road face at x = x0 looking to -x. z0..z1 along the road; end walls get a window column now and then */
   function volume(k, kind, x0, w, z0, z1, y0, floors, tint, f) {
-    var S = WALLS[kind], nb = Math.max(1, Math.round((z1 - z0) / S.bw)), bw = (z1 - z0) / nb, ne = Math.max(1, Math.round(w / S.bw)), ew = w / ne, i, j, y, h = floors * S.fh, t = lin(tint), sideCol = (Math.random() * ne) | 0;
+    var S = WALLS[kind], nb = Math.max(1, Math.round((z1 - z0) / S.bw)), bw = (z1 - z0) / nb, ne = Math.max(1, Math.round(w / S.bw)), ew = w / ne, i, j, y, h = floors * S.fh, t = linC(tint), sideCol = (Math.random() * ne) | 0;
     for (j = 0; j < floors; j++) {
       y = y0 + j * S.fh; var c0 = litC(t, 0.86 + 0.14 * sat(y / 9)), c1 = litC(t, 0.86 + 0.14 * sat((y + S.fh) / 9)), q;
       for (i = 0; i < nb; i++) k.quad([x0, y, z0 + i * bw], [x0, y, z0 + (i + 1) * bw], [x0, y + S.fh, z0 + (i + 1) * bw], [x0, y + S.fh, z0 + i * bw], [c0, c1], pick(S.c));
@@ -683,7 +661,7 @@
   }
   /* the ground floor: shop fronts between piers, a sign over each, some with an awning */
   function shopRow(k, x0, w, z0, z1, tint, used) {
-    var n = Math.max(1, Math.round((z1 - z0) / 5.2)), su = (z1 - z0) / n, i, t = lin(tint), G = 4.1, u, zc, sg, cl, a, b;
+    var n = Math.max(1, Math.round((z1 - z0) / 5.2)), su = (z1 - z0) / n, i, t = linC(tint), G = 4.1, u, zc, sg, cl, a, b;
     k.quad([x0, 3.05, z0], [x0, 3.05, z1], [x0, G, z1], [x0, G, z0], litC(t, 0.8));
     [[z1, x0, x0 + w], [z0, x0 + w, x0]].forEach(function (e) { k.quad([e[1], 0, e[0]], [e[2], 0, e[0]], [e[2], G, e[0]], [e[1], G, e[0]], [litC(t, 0.66), litC(t, 0.86)]); });
     for (i = 0; i < n; i++) {
@@ -708,7 +686,7 @@
   }
   /* one 22 m stretch of buildings on one side. s = 1 right, -1 left (turned round, so `f` is the end that faces oncoming drivers) */
   function makeStreet(s, z, idx) {
-    var k = new Kit(true), f = s, X = 5.7, r = Math.random(), i, y, used = {}, kind, tint, w, d, g, dz = rnd(-0.6, 0.6), tall = s > 0 ? 1 : 0;   /* the sun stands on the left: high fronts there would lay the whole road in shadow */
+    var k = new WKit(true), f = s, X = 5.7, r = Math.random(), i, y, used = {}, kind, tint, w, d, g, dz = rnd(-0.6, 0.6), tall = s > 0 ? 1 : 0;   /* the sun stands on the left: high fronts there would lay the whole road in shadow */
     if (r < 0.62) {   /* 상가: one or two shop-houses side by side, each with its own wall and height */
       var two = Math.random() < 0.6, parts = two ? [[-10.4, -0.25], [0.25, 10.4]] : [[-9.6, 9.6]];
       parts.forEach(function (p, pi) {
@@ -740,7 +718,7 @@
   /* ---------- road props: ground-fixed objects for work zones, decks, overpasses and shoulder hazards ----------
      One colour code for the whole game: orange and white stripes mean "keep off", yellow with a white mark means "take it" */
   var OR = 0xff7418, WH = 0xf6f4ee, BUILD = {};
-  function part(fn, uv) { var k = new Kit(uv); fn(k); return k.geo(); }
+  function part(fn, uv) { var k = new WKit(uv); fn(k); return k.geo(); }
   propSet('cone', 150, 1, function () {
     return [[part(function (k) { k.cbox(0.56, 0.07, 0.56, 0.02, 0, 0, 0, [0xb8480c, 0xe0601a]); k.lathe([[0.205, 0.06, 0xe8620f], [0.165, 0.26, OR], [0.165, 0.26, WH], [0.13, 0.42, WH], [0.13, 0.42, OR], [0.1, 0.56, OR], [0.1, 0.56, WH], [0.075, 0.68, WH], [0.075, 0.68, OR], [0.05, 0.8, 0xff8a3a], [0, 0.82, 0xff8a3a]], 12, 0, 0, 0, OR); })]];
   });
@@ -780,7 +758,7 @@
   propSet('pile', 12, 2, function (v) { return [[replay(77 + v, function () { return part(function (k) { heap(k, 1.6, 1.35, [0x6a5038, 0x94744e, 0xb8966a]); for (var i = 0; i < 5; i++) { var a = i * 1.3; k.rock(Math.cos(a) * 1.35, 0.08, Math.sin(a) * 1.35, 0.17, 0.14, 0.17, 'brown', 0, 1, a); } }); })]]; }, M.dirt);
   function heap(k, r, h, P) {   /* loose earth or snow: a soft mound with an uneven foot */
     var n = 16, i, j, sd = Math.random() * 9, id = k.p.length / 3, R = [[1, 0], [0.82, 0.2], [0.58, 0.55], [0.3, 0.88], [0.001, 1]];
-    R.forEach(function (q, j) { for (i = 0; i <= n; i++) { var a = (i % n) / n * TAU, w = 0.84 + 0.32 * vnoise(Math.cos(a) * 1.6 + sd, j * 0.5, Math.sin(a) * 1.6 + sd), l = q[1]; kV.set(Math.cos(a) * r * q[0] * w, l * h * (0.9 + 0.1 * w), Math.sin(a) * r * q[0] * w).applyMatrix4(k.m); kW.set(Math.cos(a) * h, r * (0.55 + 0.6 * l), Math.sin(a) * h).normalize(); k.v(kV.x, kV.y, kV.z, kW.x, kW.y, kW.z, l < 0.4 ? mixC(P[0], P[1], l * 2.5) : mixC(P[1], P[2], (l - 0.4) / 0.6)); } });
+    R.forEach(function (q, j) { for (i = 0; i <= n; i++) { var a = (i % n) / n * TAU, w = 0.84 + 0.32 * vnoise(Math.cos(a) * 1.6 + sd, j * 0.5, Math.sin(a) * 1.6 + sd), l = q[1]; wV.set(Math.cos(a) * r * q[0] * w, l * h * (0.9 + 0.1 * w), Math.sin(a) * r * q[0] * w).applyMatrix4(k.m); kW.set(Math.cos(a) * h, r * (0.55 + 0.6 * l), Math.sin(a) * h).normalize(); k.v(wV.x, wV.y, wV.z, kW.x, kW.y, kW.z, l < 0.4 ? mixC(P[0], P[1], l * 2.5) : mixC(P[1], P[2], (l - 0.4) / 0.6)); } });
     for (j = 0; j < 4; j++) for (i = 0; i < n; i++) { var a = id + j * (n + 1) + i; k.i.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
   }
   propSet('digger', 8, 1, function () {   /* a small excavator at work */
@@ -821,30 +799,26 @@
     })]];
   }, null, { mirror: true });
   /* a wreck: a whole car of the game's own traffic melted into one shape, with a warning triangle set out behind it. All of them blink in step */
-  function carShape(e, hue, keep) {
-    var k = new Kit(), g = e.g, inv; g.updateMatrixWorld(true); inv = new T.Matrix4().copy(g.matrixWorld).invert();
-    (function walk(o) {
-      o.children.forEach(function (c) {
-        if (!c.visible) return; walk(c); var m = c.material;
-        if (!c.isMesh || Array.isArray(m) || !c.geometry.attributes.normal || (keep && keep(c)) || m.blending === T.AdditiveBlending || (m.transparent && m.opacity < 0.5)) return;
-        k.m.multiplyMatrices(inv, c.matrixWorld); k.add(c.geometry, 0, 0, 0, c.geometry.attributes.color && m.vertexColors ? null : m === e.body ? hue : [m.color.r, m.color.g, m.color.b]);
-      });
-    })(g); k.at(); return k;
+  function carShape(e) {   /* the parts of a car that carry its own finish (js_cars3.js: colour, gloss and lamp kind per corner), melted into one shape */
+    var g = e.g, L = [], n = 0, m = 0, out = new T.BufferGeometry(), inv, at = {}; g.updateMatrixWorld(true); inv = new T.Matrix4().copy(g.matrixWorld).invert();
+    g.traverse(function (c) { if (c.isMesh && c.geometry.attributes.vcol) { var q = c.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, c.matrixWorld)); L.push(q); n += q.attributes.position.count; m += q.index.count; } });
+    var idx = new Uint32Array(m), v0 = 0, i0 = 0; ['position', 'normal', 'vcol', 'surf'].forEach(function (k) { var a = L[0].attributes[k]; at[k] = new a.array.constructor(n * a.itemSize); });
+    L.forEach(function (q) { for (var k in at) at[k].set(q.attributes[k].array, v0 * q.attributes[k].itemSize); for (var i = 0; i < q.index.count; i++) idx[i0 + i] = q.index.array[i] + v0; v0 += q.attributes.position.count; i0 += q.index.count; q.dispose(); });
+    for (var k in at) out.setAttribute(k, new T.BufferAttribute(at[k], at[k].length / n, L[0].attributes[k] ? L[0].attributes[k].normalized : false)); out.setIndex(new T.BufferAttribute(idx, 1)); out.computeBoundingSphere(); return out;
   }
   var blinkMat = new T.MeshBasicMaterial({ map: texGlow, color: C(0xffa020), blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.9, side: T.DoubleSide });
   var CARC = [0x7d95ad, 0xb7a68c, 0xa9503f, 0x5f7f72, 0xd8d6cf, 0x4a5a72];
   propSet('wreck', 24, 3, function (v) {
-    var k = carShape(buildEnemy('civ'), CARC[v]), q = part(function (b) { [-0.72, 0.72].forEach(function (x) { b.quad([x - 0.7, 0.2, 2.42], [x + 0.7, 0.2, 2.42], [x + 0.7, 1.6, 2.42], [x - 0.7, 1.6, 2.42], 0xffffff, [0, 0, 1, 1]); }); }, true);
+    var k = new WKit(), q = part(function (b) { [-0.72, 0.72].forEach(function (x) { b.quad([x - 0.7, 0.2, 2.42], [x + 0.7, 0.2, 2.42], [x + 0.7, 1.6, 2.42], [x - 0.7, 1.6, 2.42], 0xffffff, [0, 0, 1, 1]); }); }, true);
     [[0.5, 0xd8321e, 0], [0.3, WH, 0.012]].forEach(function (t) { k.quad([-t[0], 0.08 + t[2] * 9, 5 + t[2]], [t[0], 0.08 + t[2] * 9, 5 + t[2]], [0.01, 0.1 + t[0] * 1.55, 5 + t[2]], [-0.01, 0.1 + t[0] * 1.55, 5 + t[2]], t[1]); }); k.box(0.7, 0.05, 0.3, 0, 0.02, 4.9, 0x3a3f44);
-    return [[k.geo(), shellInst], [q, blinkMat, { flat: true, glow: true }]];
+    return [[carShape(buildEnemy('civ')), skinMat(CARC[v])], [k.geo(), kitMat], [q, blinkMat, { flat: true, glow: true }]];
   }, M.dark, { blink: [{ material: blinkMat }, { material: blinkMat }] });
-  var shellInst = vcMat('E/0.45/0.15/0/1/0.55').clone(); ENV_MATS.push(shellInst);
   function fadeMat() { var m = kitMat.clone(); m.transparent = true; m.userData = {}; return m; }   /* turns see-through as the car passes under it: one per object */
   function single(meshes, mat) { var g = new T.Group(); meshes.forEach(function (m) { g.add(m); }); if (mat) g.userData.mat = mat; g.userData.baseY = 0; return g; }
   function signPlane(w, h, x, y, z, mat) { var m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x, y, z); return m; }
   /* an overpass: a slab with parapets on four girders tied by cross-beams, on abutments with bearing seats */
   BUILD.bridge = function () {
-    var mat = fadeMat(), k = new Kit(), a = new Kit(), i;
+    var mat = fadeMat(), k = new WKit(), a = new WKit(), i;
     k.box(35, 0.42, 9.6, 0, 7.78, 0, [0xa3a5a2, 0xc8c9c3]); [-4, -1.35, 1.35, 4].forEach(function (z) { k.box(33, 0.62, 0.36, 0, 7.18, z, [0x8d908f, 0xb0b2af]); k.box(33, 0.14, 0.7, 0, 7.04, z, [0x84878a, 0x9fa2a0]); }); for (i = -3; i < 4; i++) k.box(0.3, 0.5, 8.2, i * 4.4, 7.24, 0, 0x8c8f8e);
     [-1, 1].forEach(function (s) {
       k.box(35, 0.95, 0.3, 0, 7.72, s * 4.86, [0xb3b4ae, 0xe2e3dc]); k.box(35, 0.12, 0.44, 0, 8.66, s * 4.86, 0xecece5); k.box(35, 0.08, 0.08, 0, 9.1, s * 4.86, 0x7f98aa); for (i = -7; i < 8; i++) { k.box(0.08, 0.36, 0.08, i * 2.35, 8.76, s * 4.86, 0x7f98aa); if (i % 3 === 0) k.box(0.06, 0.9, 0.32, i * 2.35 + 1.1, 7.74, s * 4.86, 0x9a9b96); }
@@ -854,13 +828,13 @@
   };
   /* the mouth of the underground road: a frame with a cornice, a striped bar at the clearance height, and wing walls stepping down */
   BUILD.portal = function () {
-    var mat = fadeMat(), k = new Kit(), i; k.box(20, 1.75, 1.3, 0, 6.82, 0, [0xaaaba6, 0xd6d7d0]); k.box(20.6, 0.24, 1.7, 0, 8.52, 0, 0xe6e7e0); k.box(20, 0.1, 1.36, 0, 8.28, 0, 0x2f6fae);
+    var mat = fadeMat(), k = new WKit(), i; k.box(20, 1.75, 1.3, 0, 6.82, 0, [0xaaaba6, 0xd6d7d0]); k.box(20.6, 0.24, 1.7, 0, 8.52, 0, 0xe6e7e0); k.box(20, 0.1, 1.36, 0, 8.28, 0, 0x2f6fae);
     for (i = 0; i < 24; i++) k.box(0.705, 0.22, 0.06, -8.11 + i * 0.705, 6.6, 0.64, i % 2 ? WH : OR);
     [-1, 1].forEach(function (s) { k.box(1.35, 6.85, 1.3, s * 9.17, 0, 0, [0x83857f, 0xd2d3cc]); k.box(1.41, 0.9, 1.36, s * 9.17, 0, 0, [0x6f716d, 0x8b8d88]); k.prism([[0, 0], [6.5, 0], [6.5, 1.1], [0, 5.2]], 0.5, s * 9.8, 0, 0, [0x83857f, 0xc6c7c0], { ry: s > 0 ? 0 : Math.PI }); });
     return single([k.mesh(mat), signPlane(7.2, 1.2, 0, 7.6, 0.68, textMat('한울 지하차도', '#ffffff', '#1a5fb4', 512, 86))], mat);
   };
   BUILD.gate = function () {   /* start and finish: a chequered banner between two masts */
-    var ck = checkerMat(), k = new Kit(), line = new T.Mesh(new T.PlaneGeometry(16.4, 2.2), ck), ban = new T.Mesh(new T.PlaneGeometry(17.7, 1.3), ck), back = ban.clone(); line.rotation.x = -Math.PI / 2; line.position.y = 0.03; ban.position.set(0, 6.9, 0.12); back.position.set(0, 6.9, -0.12); back.rotation.y = Math.PI;
+    var ck = checkerMat(), k = new WKit(), line = new T.Mesh(new T.PlaneGeometry(16.4, 2.2), ck), ban = new T.Mesh(new T.PlaneGeometry(17.7, 1.3), ck), back = ban.clone(); line.rotation.x = -Math.PI / 2; line.position.y = 0.03; ban.position.set(0, 6.9, 0.12); back.position.set(0, 6.9, -0.12); back.rotation.y = Math.PI;
     [-1, 1].forEach(function (s) { k.cbox(0.95, 0.5, 0.95, 0.08, s * 9, 0, 0, [0x24588f, 0x3a7cc0]); k.lathe([[0.22, 0.5, 0xd8d9d4], [0.15, 7.7, 0xf6f5f0], [0.22, 7.75, 0x3a7cc0], [0.22, 7.95, 0x3a7cc0], [0, 8.1, 0x3a7cc0]], 12, s * 9, 0, 0, WH, { soft: true }); });
     k.box(17.9, 0.12, 0.16, 0, 7.56, 0, 0x3a7cc0); k.box(17.9, 0.12, 0.16, 0, 6.16, 0, 0x3a7cc0); return single([k.mesh(), line, ban, back]);
   };
@@ -874,7 +848,7 @@
     k.lathe([[0, 1.4], [0.09, 1.43], [0.135, 1.54], [0.12, 1.66], [0, 1.72]], 9, 0, 0, 0, 0xeac6a2, { soft: true }); k.lathe([[0.142, 1.56], [0.135, 1.67], [0.07, 1.745], [0, 1.755]], 9, 0, 0, -0.012, 0x3a2c24, { soft: true }); k.at();
   }
   function stopProp(kind, s) {
-    var k = new Kit(true), bus = kind === 'bus', col = bus ? 0x1a5fb4 : 0xf2b01e, bay = -s * 2.85, len = bus ? 15 : 9, deep = bus ? 4.6 : 2.6, i, e, Y = 0xffd23a, u = bus ? BOARDS[0] : BOARDS[1], q = [0xd9683a, 0x3f5f96, 0x4f9f72, 0xe2ae3c, 0xa8465a, 0xa9aeb2];
+    var k = new WKit(true), bus = kind === 'bus', col = bus ? 0x1a5fb4 : 0xf2b01e, bay = -s * 2.85, len = bus ? 15 : 9, deep = bus ? 4.6 : 2.6, i, e, Y = 0xffd23a, u = bus ? BOARDS[0] : BOARDS[1], q = [0xd9683a, 0x3f5f96, 0x4f9f72, 0xe2ae3c, 0xa8465a, 0xa9aeb2];
     function flat(w, d, x, z, c, uv) { k.quad([x - w / 2, 0.021, z + d / 2], [x + w / 2, 0.021, z + d / 2], [x + w / 2, 0.021, z - d / 2], [x - w / 2, 0.021, z - d / 2], c, uv); }
     for (e = -1; e < 2; e += 2) { flat(0.14, len, bay + e * 1.35, 0, Y); flat(2.84, 0.14, bay, e * len / 2, Y); } flat(2.2, 1.1, bay, len / 2 - 1.6, 0xffffff, bus ? BOARDS[4] : BOARDS[5]);
     k.box(2.6, 0.1, deep + 0.8, s * 0.2, 0.02, 0, 0xb9b5ad); k.cbox(2.0, 0.14, deep + 0.3, 0.05, s * 0.15, 2.5, 0, [0x4a5259, 0x7b868e]); k.box(0.2, 0.06, deep + 0.3, -s * 0.84, 2.62, 0, col);

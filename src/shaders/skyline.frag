@@ -1,8 +1,8 @@
 // Far skyline (graphics upgrade 2): a ring of silhouettes far beyond the road, drawn right after the sky dome.
 // Everything is worked out from the direction alone: city towers with lit windows and blinking roof lights at night,
-// rolling hills with a few village lights, or ridged mountains with snow caps. Farther layers fade into the sky's own colour
+// rolling hills with a few village lights, or ridged mountains (white in the snow region). Farther layers fade into the sky's own colour
 // (the same gradient and dusk band as sky.frag), so they read as distance; rain and fog hide them.
-uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uDark; uniform vec3 uNear;
+uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uDark; uniform vec3 uNear;
 uniform float uNight; uniform float uTime; uniform float uDim; uniform float uVis; uniform float uKind; uniform float uSea; uniform float uScale;
 varying vec3 vDir;
 
@@ -14,14 +14,13 @@ float wn(float x, float per) { float i = floor(x), f = fract(x); f = f * f * (3.
 float ridge(float u, float per) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * wn(u * per, per); per *= 2.0; a *= 0.5; } return v; }
 float sharp(float u, float per) { float v = 0.0, a = 0.55; for (int i = 0; i < 4; i++) { v += a * (1.0 - abs(wn(u * per, per) * 2.0 - 1.0)); per *= 2.0; a *= 0.5; } return v; }
 
-// the sky's colour at this elevation, as sky.frag paints it (gradient and the pink dusk band)
+// the open sky at this elevation, exactly as sky.frag paints it
 vec3 skyAt(vec3 d, float dusk) {
-  float h = clamp(d.y, 0.0, 1.0);
-  vec3 col = mix(uHor, uTop, pow(h, 0.5));
-  col = mix(col, mix(col, vec3(0.86, 0.42, 0.55), 0.35), dusk * smoothstep(0.02, 0.18, h) * (1.0 - smoothstep(0.18, 0.5, h)));
+  float h = max(d.y, 0.0);
+  vec3 c = mix(mix(uHor, uMid, smoothstep(0.0, 0.2, h)), uTop, smoothstep(0.1, 0.7, h));
   vec3 sunDir = normalize(uSun);
-  float az = max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)), 0.0);
-  return col + uSunCol * dusk * pow(az, 3.0) * exp(-h * 9.0) * 0.55;
+  float az = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4));
+  return mix(c, uSunCol, dusk * pow(az, 10.0) * exp(-h * 8.0) * 0.6);
 }
 
 void main() {
@@ -35,8 +34,8 @@ void main() {
 
   vec3 col = sky; float cov = 0.0; vec3 glow = vec3(0.0);
   // silhouettes: the far layer leans to the sky's colour, the near one to a darker tone (uNear: the land's shade)
-  vec3 farC = mix(sky, uTop * 0.55 + uNear * 0.25, 0.32 + 0.38 * uNight);
-  vec3 nearC = mix(sky, uNear * (1.0 - 0.55 * uNight) + uTop * 0.2, 0.58 + 0.3 * uNight);
+  vec3 farC = mix(sky, uTop * 0.6 + uNear * 0.3, 0.24 + 0.22 * uNight);
+  vec3 nearC = mix(sky, uNear * (1.0 - 0.5 * uNight) + uTop * 0.25, 0.42 + 0.26 * uNight);
 
   if (uKind < 1.5) {
     // city: two rows of towers; each cell is one building with its own height, lit windows after dark
@@ -65,7 +64,7 @@ void main() {
       }
     }
   } else {
-    // land: a far and a near ridge; mountains are taller and sharper, with snow above the tree line
+    // land: a far and a near ridge; mountains are taller and sharper
     bool peaks = uKind > 2.5;
     float hf = peaks ? (22.0 + 85.0 * sharp(u, 7.0)) : (12.0 + 46.0 * ridge(u, 6.0));
     float hn = peaks ? (12.0 + 52.0 * sharp(u + 0.37, 11.0)) : (6.0 + 26.0 * ridge(u + 0.21, 13.0));
@@ -76,8 +75,9 @@ void main() {
     float inF = smoothstep(-fw, fw, hf / 430.0 - e) * step(0.0, e + 0.05) * step(0.5, hf);
     float inN = smoothstep(-fw, fw, hn / 430.0 - e) * step(0.0, e + 0.05) * step(0.5, hn);
     vec3 cf = farC, cn = nearC;
+    if (peaks) cf = mix(cf, uTop * 0.55 + uNear * 0.4, 0.2);
     if (peaks) {
-      float snowF = smoothstep(0.62, 0.7, e * 430.0 / (22.0 + 85.0) / uScale) + (uKind > 3.5 ? 0.55 : 0.0);
+      float snowF = uKind > 3.5 ? 0.55 : 0.0;   // white ranges in the snow region only: elsewhere the ridges stay plain blue shapes
       float snowN = uKind > 3.5 ? 0.45 : 0.0;
       vec3 snow = mix(sky, vec3(0.92, 0.95, 1.0) * (1.0 - 0.7 * uNight), 0.55);
       cf = mix(cf, snow, clamp(snowF, 0.0, 1.0)); cn = mix(cn, snow, snowN);
@@ -92,7 +92,7 @@ void main() {
     cov = max(inF, inN);
   }
   // haze at the foot of the ring, then rain or fog hiding it all, then the tunnel's darkness, like the sky
-  col = mix(col, sky, (1.0 - smoothstep(-0.01, 0.045, e)) * 0.55);
+  col = mix(col, sky, (1.0 - smoothstep(-0.01, 0.07, e)) * 0.7);
   col = mix(sky, col + glow, uVis);
   if (cov < 0.004) discard;
   gl_FragColor = vec4(mix(uDark, col, uDim), cov);

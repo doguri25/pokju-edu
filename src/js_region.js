@@ -21,7 +21,7 @@
     city: { key: 'city', name: '한울 도심 고속도로', short: '도심', marks: 'city', rail: true, lamps: true, kerb: true, stops: true, wind: 0, cover: 0,
       feel: '아스팔트 4차선. 접지력이 가장 좋아 차량의 최고속도를 그대로 낸다. 고가도로, 지하차도, 복합도로, 공사 구간이 나온다.' },
     country: { key: 'country', name: '들녘 시골길', short: '시골길', marks: 'country', rail: false, lamps: false, kerb: false, stops: false, wind: 0, cover: 0,
-      ground: 0x86b85a, road: 0x70757d, roadOut: 0xa58a66, shoulder: 0x7aa552, walk: 0x7fae56, order: ['hill', 'village', 'work', 'hill', 'village'], edge: ['bale', 'junk'], civLanes: [-2, 2],
+      ground: 0x7da85a, road: 0x70757d, roadOut: 0xa58a66, shoulder: 0x7aa552, walk: 0x7fae56, order: ['hill', 'village', 'work', 'hill', 'village'], edge: ['bale', 'junk'], civLanes: [-2, 2],
       feel: '가운데 두 차로만 포장되어 있고 바깥 두 차로는 흙길, 그 밖은 풀밭이다. 흙과 풀에서는 최고속도가 떨어지고 차가 미끄러진다. 마을에는 과속방지턱이 있고 경운기가 느리게 달린다.' },
     offroad: { key: 'offroad', name: '산속 임도', short: '오프로드', marks: 'none', rail: false, lamps: false, kerb: false, stops: false, wind: 0, cover: 0, base: 'dirt', verge: 'grass',
       ground: 0x5d7d46, road: 0x9c7d58, roadOut: 0x9c7d58, shoulder: 0x6d8a4c, walk: 0x62824a, order: ['hill', 'mud', 'rocks', 'ford', 'hill', 'rocks', 'mud'], edge: ['rock', 'rock'], grade: [0.1, 0.12, 0.14], tracks: { hex: 0x6a5238, a: 0.6 },
@@ -30,11 +30,11 @@
       ground: 0xe6edf2, road: 0x666c75, roadOut: 0x666c75, shoulder: 0xcdd6dd, walk: 0xe6edf2, order: ['hill', 'ice', 'tunnel', 'hill', 'ice', 'work'], edge: ['snowpile', 'snowpile'], tracks: { hex: 0x4a5058, a: 0.55 },
       feel: '눈이 쌓인 산간도로. 조향과 제동이 둔해지고 최고속도가 떨어진다. 빙판에서는 방향이 거의 바뀌지 않는다. 터널 안은 마른 노면이다. 사륜구동이 유리하고 후륜구동이 가장 불리하다.' },
     coast: { key: 'coast', name: '해안도로', short: '해안', marks: 'city', rail: true, lamps: true, kerb: true, stops: true, wind: 1, cover: 0,
-      ground: 0x8fae6e, road: 0x6b7280, roadOut: 0x6b7280, shoulder: 0x565b66, walk: 0xd8d4c8, order: ['deck', 'work', 'under', 'deck', 'split', 'work'],
+      ground: 0x8fae6e, road: 0x6c7077, roadOut: 0x6c7077, shoulder: 0x565b66, walk: 0xd8d4c8, order: ['deck', 'work', 'under', 'deck', 'split', 'work'],
       feel: '바다를 낀 평탄한 아스팔트 도로. 빠르지만 옆바람이 차를 밀어내고, 키가 큰 차일수록 많이 밀린다. 해상교량과 복합도로가 나온다.' }
   };
   REGIONS.highway = { key: 'highway', name: '한울 고속도로', short: '고속도로', marks: 'city', rail: false, lamps: true, kerb: false, stops: false, wind: 0, cover: 0, noLeft: true, gantry: true, fast: 1.2, holes: 1,
-    ground: 0x7fae6e, road: 0x5f646e, roadOut: 0x5f646e, shoulder: 0x4d525b, walk: 0x8f949b, order: ['toll', 'tunnel', 'deck', 'work', 'hill', 'under'],
+    ground: 0x7fae6e, road: 0x64676d, roadOut: 0x64676d, shoulder: 0x4d525b, walk: 0x8f949b, order: ['toll', 'tunnel', 'deck', 'work', 'hill', 'under'],
     feel: '가장 넓고 곧은 아스팔트 길. 폭주 차량이 20% 더 빠르게 달리고, 왼쪽은 중앙분리대라 갓길이 없다. 톨게이트에서는 부스 사이 차로로 지나야 한다. 분리대 너머로 반대 차로의 차들이 지나간다.' };
   REGIONS.mountain = { key: 'mountain', name: '산악 험로', short: '산악', marks: 'none', rail: false, lamps: false, kerb: false, stops: false, wind: 0.3, cover: 0, base: 'gravel',
     ground: 0x6f7a5a, road: 0x8f8778, roadOut: 0x8f8778, shoulder: 0x7a7466, walk: 0x6f6a5c, order: ['hill', 'rocks', 'slide', 'hill', 'rocks', 'hill'], grade: [0.12, 0.15, 0.18], edge: ['rock', 'rock'], tracks: { hex: 0x6f675a, a: 0.5 },
@@ -46,7 +46,7 @@
      blows from it, so here it pushes the car to the left */
   REGIONS.coast.sea = -1;
   REGIONS.coastE = { key: 'coastE', name: '동해안 도로', short: '동해안', marks: 'city', rail: true, lamps: true, kerb: true, stops: true, wind: 1, cover: 0, sea: 1,
-    ground: 0x8fae6e, road: 0x6b7280, roadOut: 0x6b7280, shoulder: 0x565b66, walk: 0xd8d4c8, order: ['deck', 'work', 'under', 'deck', 'split', 'work'],
+    ground: 0x8fae6e, road: 0x6c7077, roadOut: 0x6c7077, shoulder: 0x565b66, walk: 0xd8d4c8, order: ['deck', 'work', 'under', 'deck', 'split', 'work'],
     feel: '바다가 오른쪽에 펼쳐진 해안도로. 평탄한 아스팔트라 빠르지만 바다 쪽에서 부는 옆바람이 차를 왼쪽으로 밀어내고, 키가 큰 차일수록 많이 밀린다. 해상교량과 복합도로가 나온다.' };
   REGIONS.city.holes = 1; REGIONS.coast.holes = 0.7; REGIONS.coastE.holes = 0.7; REGIONS.country.holes = 1.2;
   var REGION_ORDER = ['city', 'highway', 'country', 'offroad', 'mountain', 'creek', 'snow', 'coast', 'coastE'];
@@ -86,8 +86,8 @@
   function boulder(r, mat) { var m = shadowed(new T.Mesh(rockShape(mat === RM.rockB ? 'brown' : 'grey', '', 0.9, (Math.random() * 3) | 0, r < 0.6), kitMat)); m.scale.setScalar(r); m.rotation.y = rnd(0, 6.28); return m; }
   /* a country house, its front to +z: rendered walls with windows and a door, a ribbed metal or tiled roof with deep eaves, a plinth and a step.
      o: wall, roof (colours), snow (on the roof), wood (dark timber walls) */
-  Kit.prototype.house = function (w, d, h, o) {
-    var x0 = -w / 2, z1 = d / 2, n = Math.max(2, Math.round(w / 2.5)), bw = w / n, t = lin(o.wall), lo = litC(t, 0.82), rise = d * 0.3 + 0.3, ov = 0.6, i, m = 1 + ((n - 1) / 2 | 0), R = lin(o.roof), ns = Math.round((w + 1) / 0.42), sw = (w + 1) / ns, y0 = 0.28, self = this;
+  WKit.prototype.house = function (w, d, h, o) {
+    var x0 = -w / 2, z1 = d / 2, n = Math.max(2, Math.round(w / 2.5)), bw = w / n, t = linC(o.wall), lo = litC(t, 0.82), rise = d * 0.3 + 0.3, ov = 0.6, i, m = 1 + ((n - 1) / 2 | 0), R = linC(o.roof), ns = Math.round((w + 1) / 0.42), sw = (w + 1) / ns, y0 = 0.28, self = this;
     this.box(w + 0.24, y0, d + 0.24, 0, 0, 0, [0x8d8a82, 0xb9b5aa]);
     for (i = 0; i < n; i++) {
       var a = x0 + i * bw, b = a + bw, door = i === m - 1;
@@ -106,12 +106,53 @@
   };
   function jars(k, x, z, n) { for (var i = 0; i < n; i++) { var s = 0.7 + 0.5 * hash3(i, n, 2); k.lathe([[0.2 * s, 0, 0x4a2c1c], [0.34 * s, 0.3 * s, 0x7a4a2e], [0.3 * s, 0.62 * s, 0x8f5a38], [0.22 * s, 0.7 * s, 0x5a3724], [0.24 * s, 0.76 * s, 0x6b432b], [0, 0.82 * s, 0x6b432b]], 10, x + (i % 3) * 0.72, 0, z + ((i / 3) | 0) * 0.72, 0x7a4a2e, { soft: true }); } }   /* 장독: soy-sauce jars in the yard */
   var ROOFS = [0x3f73a8, 0xc8643a, 0x4a5058, 0x4f8a68, 0x9a4a3c], WALLC = [0xf6eedc, 0xe8dcc6, 0xf2f0ea, 0xe4d2bc];
-  /* far ridges are flat silhouettes that fade into the haze with distance */
+  /* mountains (graphics upgrade 6): ridged massifs with a few summits along a spine, gullies darker and crests lighter, trees giving way to
+     rock (or snow). A handful of shapes is shared by all of them and one material draws them all: lit like everything else, then faded
+     into the very sky behind them, more with distance and at the foot, so they stand in the air instead of on a line */
+  var massifs = {}, massifU = { uFar: { value: 230 } }, massifMat = new T.MeshLambertMaterial({ vertexColors: true, fog: false });
+  massifMat.onBeforeCompile = function (sh) {
+    T.Material.prototype.onBeforeCompile.call(this, sh);
+    sh.uniforms.uFar = massifU.uFar; sh.uniforms.tSoftM = { value: softTex }; ['uHor', 'uMid', 'uTop', 'uDark', 'uDim'].forEach(function (k) { sh.uniforms[k + 'M'] = skyU[k]; });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMtW, vMtO;').replace('#include <fog_vertex>', 'vMtO = position; vMtW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#include <fog_vertex>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFar;\nuniform vec3 uHorM, uMidM, uTopM, uDarkM;\nuniform float uDimM;\nuniform sampler2D tSoftM;\nvarying vec3 vMtW, vMtO;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n\t{ vec2 wn = texture2D( tSoftM, vMtO.xz * 2.6 + vMtO.y * 0.7 ).rg; diffuseColor.rgb *= 0.74 + 0.34 * wn.g + 0.2 * wn.r; }')
+      .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n\t{\n\t\tvec3 mv = vMtW - cameraPosition; float ml = length( mv ), mh = max( mv.y / ml, 0.0 );\n\t\tvec3 ms = mix( mix( uHorM, uMidM, smoothstep( 0.0, 0.2, mh ) ), uTopM, smoothstep( 0.1, 0.7, mh ) );\n\t\tfloat mk = clamp( ml / ( uFar * 4.6 ), 0.08, 1.0 ); mk = max( mk, ( 1.0 - smoothstep( -4.0, 46.0, vMtW.y ) ) * clamp( ml / uFar, 0.0, 1.0 ) * 0.5 );\n\t\tgl_FragColor.rgb = mix( uDarkM, mix( gl_FragColor.rgb, ms, mk ), uDimM );\n\t}');
+  };
+  massifMat.customProgramCacheKey = function () { return 'massif'; };
+  function massif(kind, hex, v) {
+    var key = kind + hex + v; if (massifs[key]) return massifs[key];
+    var R = 14, S = 44, N = 64, A = tileNoise(N, N, 5, 5, 1), D = tileNoise(N, N, 13, 13, 2, 0.5), th = rnd(0, 3.14), pk = [[0, 0, 1, 1]], pos = [], col = [], idx = [], H = [], i, j, top = 0;
+    for (i = 0; i < 3; i++) { var pd = rnd(0.28, 0.5) * (i % 2 ? -1 : 1) * (i > 1 ? 0.6 : 1); pk.push([Math.cos(th) * pd + rnd(-0.1, 0.1), Math.sin(th) * pd + rnd(-0.1, 0.1), rnd(0.5, 0.86), rnd(0.48, 0.66)]); }
+    function smp(F, x, z) { var u = (x * 0.5 + 0.5) * (N - 1), w = (z * 0.5 + 0.5) * (N - 1), a = clamp(u | 0, 0, N - 2), b = clamp(w | 0, 0, N - 2), p = u - a, q = w - b; return lerp(lerp(F[b * N + a], F[b * N + a + 1], p), lerp(F[b * N + N + a], F[b * N + N + a + 1], p), q); }
+    function crest(x, z) { return 1 - Math.abs(2 * smp(A, x, z) - 1) * 1.35; }
+    function ht(x, z) {
+      var h = 0, k, p, q;
+      for (k = 0; k < pk.length; k++) { p = pk[k]; q = Math.max(0, 1 - Math.sqrt(((x - p[0]) * (x - p[0]) + (z - p[1]) * (z - p[1])) / (p[3] * p[3]) + 0.018)); h = Math.max(h, p[2] * Math.pow(q, 1.2)); }
+      return h * (0.56 + 0.52 * crest(x, z)) + (1 - Math.abs(2 * smp(D, x, z) - 1) - 0.5) * 0.12 * Math.min(1, h * 3);
+    }
+    var base = C(hex), rockC = kind === 'snow' ? C(0x8496aa) : C(0x8e8a80), hiC = kind === 'snow' ? C(0xf6fafd) : (kind === 'rock' ? C(0xa8a294) : base.clone().lerp(C(0xc2c68e), 0.42)), loC = kind === 'snow' ? C(0x7f9aa0) : base.clone().multiplyScalar(0.55), c = new T.Color();
+    for (j = 0; j <= R; j++) for (i = 0; i < S; i++) {
+      var rr = j / R, an = (i + (j % 2) * 0.5) / S * 6.28318, x = Math.cos(an) * rr, z = Math.sin(an) * rr, h = ht(x, z) * (1 - Math.pow(rr, 6)), e = 0.02;
+      var sx = (ht(x + e, z) - ht(x - e, z)) / (2 * e) * 0.8, sz = (ht(x, z + e) - ht(x, z - e)) / (2 * e) * 0.8, st = 1 - 1 / Math.sqrt(1 + sx * sx + sz * sz), g = clamp(crest(x, z), 0, 1);
+      top = Math.max(top, h); pos.push(x, h, z);
+      if (kind === 'snow') { c.copy(loC).lerp(hiC, clamp(h * 4.5 - 0.35 + g * 0.3, 0, 1)).lerp(rockC, clamp((st - 0.3) * 2.6, 0, 0.75) * clamp(h * 3, 0, 1)); }
+      else { c.copy(loC).lerp(base, clamp(g * 1.3, 0, 1)).lerp(hiC, clamp((h - 0.25) * 1.1, 0, 1) * (0.35 + 0.65 * g)).lerp(rockC, clamp((st - (kind === 'rock' ? 0.2 : 0.34)) * 3, 0, kind === 'rock' ? 0.8 : 0.5) * clamp(h * 2.4 - 0.5, 0, 1)); }
+      col.push(c.r, c.g, c.b);
+    }
+    for (i = 1; i < pos.length; i += 3) pos[i] /= top;
+    for (j = 0; j < R; j++) for (i = 0; i < S; i++) {
+      var a = j * S + i, b = j * S + (i + 1) % S, d = a + S, f = b + S;
+      if (j % 2) idx.push(a, b, f, a, f, d); else idx.push(a, b, d, b, f, d);
+    }
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    geo.boundingSphere = new T.Sphere(new T.Vector3(0, 0.3, 0), 1.9);
+    return (massifs[key] = geo);
+  }
   function mount(key, x, z, r, h, hex) {
-    var m = new T.Mesh(new T.ConeGeometry(r, h, 6 + ((Math.random() * 3) | 0), 1), new T.MeshBasicMaterial({ color: C(hex), fog: false, toneMapped: false }));
-    m.rotation.y = rnd(0, 3); m.frustumCulled = false;
-    var ax = Math.max(Math.abs(x), r + 30); x = x < 0 ? -ax : ax;   /* the foot of a ridge always stays clear of the road, so the road never runs through it */
-    return scn(key, m, x, z, h / 2 - 3, { mount: true, base: C(hex), period: 900, wrapZ: 150 });
+    var m = new T.Mesh(massif(key === 'snow' ? 'snow' : key === 'mountain' ? 'rock' : 'wood', hex, (Math.random() * 3) | 0), massifMat);
+    r *= 1.35; m.scale.set(r, h * 1.15, r * rnd(0.85, 1.1)); m.rotation.y = rnd(0, 6.28);
+    var ax = Math.max(Math.abs(x), r * 1.02 + 26); x = x < 0 ? -ax : ax;   /* the foot of a ridge always stays clear of the road, so the road never runs through it */
+    return scn(key, m, x, z, -3, { period: 900, wrapZ: 150 });
   }
 
   /* --- 한울 도심: an avenue of ginkgos in gold, each in its own pit in the pavement --- */
@@ -137,7 +178,7 @@
     for (i = 0; i < 6; i++) {
       s = i % 2 ? 1 : -1; g = new T.Group();
       var yard = new T.Mesh(new T.PlaneGeometry(15, 13), RM.yard); yard.rotation.x = -Math.PI / 2; yard.position.y = 0.04; yard.receiveShadow = true; g.add(yard);
-      var hk = new Kit(true), rf = pick(ROOFS); hk.at(s * 1.5, 0, 0, -s * Math.PI / 2).house(rnd(7.5, 9), rnd(5, 6), rnd(2.8, 3.1), { wall: pick(WALLC), roof: rf }); hk.at(-s * 3.6, 0, -4.4, -s * Math.PI / 2).house(3.4, 3, 2.2, { wall: 0xd8cbb4, roof: pick(ROOFS) });
+      var hk = new WKit(true), rf = pick(ROOFS); hk.at(s * 1.5, 0, 0, -s * Math.PI / 2).house(rnd(7.5, 9), rnd(5, 6), rnd(2.8, 3.1), { wall: pick(WALLC), roof: rf }); hk.at(-s * 3.6, 0, -4.4, -s * Math.PI / 2).house(3.4, 3, 2.2, { wall: 0xd8cbb4, roof: pick(ROOFS) });
       hk.at(-s * 4.6, 0, 4.2, rnd(0, 6), 0.9).add(treeGeo('persimmon', i % 2), 0, 0, 0, null); hk.at(); jars(hk, -s * 3 - 0.7, 0.2, 5); for (j = 0; j < 7; j++) if (j !== 3) { hk.box(0.24, 0.95, 1.7, -s * 7.2, 0, -5.4 + j * 1.8, [0xa39a88, 0xd9cfba]); hk.box(0.4, 0.1, 1.8, -s * 7.2, 0.95, -5.4 + j * 1.8, 0x5c6066); }
       g.add(hk.mesh()); scn(k, g, s * rnd(24, 30), zAt(i, 6, 8), 0.02);
     }
@@ -209,7 +250,7 @@
   [['coast', -1], ['coastE', 1]].forEach(function (cs) {
     var i, g, k = cs[0], sd = cs[1], land = -sd;
     [0, 1].forEach(function (v) { stand(k, tetraShape(v), Array.from({ length: 11 }, function (q, i) { return [sd * rnd(16.6, 19.2), zAt(i, 11, 3) + v * 14, rnd(0, 6), rnd(0.9, 1.15), -0.15]; }), { drop: true }); });
-    for (i = 0; i < 5; i++) { var bk = new Kit(); boat(bk, [0x2f74b0, 0xc9402f, 0xf0eee6, 0x2f8f88, 0xe09a2e][i]); g = bk.mesh(null, true); g.rotation.y = rnd(-0.6, 0.6) + (sd > 0 ? Math.PI : 0); g.scale.setScalar(rnd(1, 1.35)); scn(k, g, sd * rnd(32, 110), zAt(i, 5, 20), -0.3, { bob: rnd(0, 6) }); }
+    for (i = 0; i < 5; i++) { var bk = new WKit(); boat(bk, [0x2f74b0, 0xc9402f, 0xf0eee6, 0x2f8f88, 0xe09a2e][i]); g = bk.mesh(null, true); g.rotation.y = rnd(-0.6, 0.6) + (sd > 0 ? Math.PI : 0); g.scale.setScalar(rnd(1, 1.35)); scn(k, g, sd * rnd(32, 110), zAt(i, 5, 20), -0.3, { bob: rnd(0, 6) }); }
     /* a breakwater with a lighthouse at its end */
     var lz2 = [0, 1].map(function (i) { return zAt(i, 2, 30); });
     stand(k, part(function (b) {
@@ -224,7 +265,7 @@
     var CV = [[], [], []]; for (i = 0; i < 5; i++) CV[i % 3].push([land * (17.6 + rnd(0, 3)), zAt(i, 5, 10), land > 0 ? 0 : Math.PI]);
     CV.forEach(function (l, v) {
       stand(k, part(function (b) {
-        var w = 8 + v, h = 3.9, d = 9, t = [0xf4ecdc, 0xdfe9ec, 0xf3dcd2][v], u = lin(t), ac = [0x2f7a5a, 0x33659c, 0xc8503c][v], n = v === 1 ? 2 : 1, y = 0;
+        var w = 8 + v, h = 3.9, d = 9, t = [0xf4ecdc, 0xdfe9ec, 0xf3dcd2][v], u = linC(t), ac = [0x2f7a5a, 0x33659c, 0xc8503c][v], n = v === 1 ? 2 : 1, y = 0;
         for (; y < n; y++) { var y0 = y * h, o = y * 1.6; if (y) for (var q = 0; q < 3; q++) b.quad([o, y0, (q - 1.5) * 3], [o, y0, (q - 0.5) * 3], [o, y0 + 3.05, (q - 0.5) * 3], [o, y0 + 3.05, (q - 1.5) * 3], 0xffffff, W1[q % 2]); else b.quad([o, y0, -d / 2], [o, y0, d / 2], [o, y0 + 3.05, d / 2], [o, y0 + 3.05, -d / 2], 0xffffff, SHOPS[1]); b.quad([o, y0 + 3.05, -d / 2], [o, y0 + 3.05, d / 2], [o, y0 + h, d / 2], [o, y0 + h, -d / 2], t); [1, -1].forEach(function (s) { var a = s > 0 ? o : w, c = s > 0 ? w : o; b.quad([a, y0, s * d / 2], [c, y0, s * d / 2], [c, y0 + h, s * d / 2], [a, y0 + h, s * d / 2], [litC(u, 0.8), u], W0[4]); }); b.box(w - o + 0.7, 0.24, d + 0.7, (w + o) / 2 - 0.1, y0 + h, 0, [0xe2ded4, 0xfbfaf4]); }
         signBox(b, FASCIA[10], 4, 0, 3.02, 0); b.box(3.4, 0.16, d + 1, -1.6, 0.02, 0, [0x8a5f3a, 0xc39a68]); for (y = -2; y < 3; y++) b.box(0.06, 0.8, 0.06, -3.2, 0.18, y * 2.3, 0xf4f2ea); b.box(0.08, 0.08, d + 0.4, -3.2, 0.98, 0, 0xf4f2ea);
         [-2.7, 2.7].forEach(function (z) { b.rod(-1.9, 0.18, z, -1.9, 2.5, z, 0.04, 0xf0eee6, 5); b.lathe([[1.25, 2.15, ac], [0.6, 2.5, litC(ac, 1.3)], [0, 2.72, 0xf6f4ee]], 8, -1.9, 0, z, ac); b.lathe([[0.42, 0.86], [0.42, 0.92], [0, 0.92]], 10, -1.9, 0, z, 0xf6f4ee); [-0.7, 0.7].forEach(function (x) { b.box(0.36, 0.42, 0.36, -1.9 + x, 0.18, z, 0xb98a5a); }); });
@@ -247,20 +288,17 @@
     hwParts.forEach(function (m) { m.visible = false; if (!m.parent) scene.add(m); });
     var opp = strip(-23.6, 16.2, -0.02, roadMat, true); opp.visible = false; hwParts.push(opp);   /* the opposite carriageway */
     (function (uv) { for (var q = 0; q < uv.count; q++) uv.setX(q, uv.getX(q) * 4); })(opp.geometry.attributes.uv);   /* four lanes: one asphalt tile each */
-    var od = loopGroup(9, false); for (var z = -297; z <= 45; z += 9) [-19.6, -23.6, -27.6].forEach(function (x) { var d = new T.Mesh(dashGeo, M.white); d.position.set(x, 0.0, z); od.add(d); }); od.visible = false; hwParts.push(od);
     woods(k, Array.from({ length: 16 }, function (q, i) { return [rnd(19, 36), zAt(i, 16, 6), rnd(0.95, 1.3)]; }).concat(Array.from({ length: 12 }, function (q, i) { return [-rnd(35, 50), zAt(i, 12, 8), rnd(1, 1.35)]; })), true);
     stand(k, part(function (b) { b.cbox(0.12, 1.0, 0.1, 0.02, 0, 0, 0, [0xcfcec8, 0xf8f7f2]); b.box(0.13, 0.14, 0.11, 0, 0.78, 0, 0xff8a2a); b.box(0.14, 0.05, 0.12, 0, 0.97, 0, 0x3a4046); }), along(22, 308, [[11.9, 0, 0]]), { drop: true });   /* marker posts with reflectors */
     for (i = 0; i < 8; i++) mount(k, (i % 2 ? 1 : -1) * rnd(140, 260), -700 + i * 112 + rnd(-30, 30), rnd(70, 115), rnd(30, 60), i % 3 ? 0x4f8a5c : 0x3f7a6c);
   })();
   /* traffic on the other side of the median; built the first time the expressway is shown, because the vehicle models are defined later in the file */
-  var hwCarsMade = false, shellMat = vcMat('E/0.45/0.15/0/1/0.55');
-  function isLamp(c) { return c.material === M.head || c.material === M.tail || c.material === M.drl; }
-  function lampsOf(g) { var l = []; g.traverse(function (c) { if (c.isSprite || (c.isMesh && isLamp(c))) l.push(c); }); return l; }
+  var hwCarsMade = false;
   function hwCars() {
     if (hwCarsMade) return; hwCarsMade = true;
     for (var i = 0; i < 7; i++) {
       /* they never turn or stop, so each is melted into one shape; only its lamps stay apart, for the night */
-      var e = buildEnemy(i % 3 === 2 ? 'cbus' : 'civ'), src = e.g, body = carShape(e, CARC[i % 6], isLamp).mesh(shellMat), oc = new T.Group(); src.updateMatrixWorld(true); oc.add(body); lampsOf(src).forEach(function (c) { oc.attach(c); }); bake(oc); oc.rotation.y = Math.PI;
+      var e = buildEnemy(i % 3 === 2 ? 'cbus' : 'civ'), src = e.g, body = shadowed(new T.Mesh(carShape(e), e.body)), oc = new T.Group(), glow = []; src.updateMatrixWorld(true); oc.add(body); src.traverse(function (c) { if (c.isSprite) glow.push(c); }); glow.forEach(function (c) { oc.attach(c); }); oc.rotation.y = Math.PI;
       scn('highway', oc, -19.6 - (i % 3) * 4, -250 + i * 44 + rnd(-10, 10), 0, { onc: 27 + (i % 3) * 3 });
     }
   }
@@ -271,17 +309,17 @@
     /* the rock wall: one 77 m length whose two ends match. Buttresses and clefts, ledge above ledge, grass on the shelves and along the top;
        each block keeps some of its own flat face, so it reads as split stone, but no edge is hard */
     stand(k, part(function (b) {
-      var N = 42, M = 13, i, j, P = [], a, w, G = ROCK.grey;
+      var N = 42, M = 13, i, j, P = [], a, w, G = ROCKC.grey;
       function at(i, j) { return P[((i % N) + N) % N][clamp(j, 0, M)]; }
       for (i = 0; i < N; i++) {
         a = i / N * TAU; var cx = Math.cos(a), cz = Math.sin(a), h = 9 + 10 * vnoise(cx * 2.2 + 4, 0, cz * 2.2 + 4), cleft = Math.abs(vnoise(cx * 4.2 + 7, 0, cz * 4.2) - 0.5) * 2; P.push([]);
         for (j = 0; j <= M; j++) { w = j / M; var l5 = w * 4.6 + 0.5 * vnoise(cx * 3, 2, cz * 3), st = Math.floor(l5) + smooth((l5 % 1) * 3.2 - 2.1); P[i].push([Math.min(-12.9, -12.6 - 1.5 * st - 3.2 * (1 - Math.min(1, cleft * 1.7)) * (0.4 + w) + 1.7 * (vnoise(cx * 7, j * 0.9, cz * 7) - 0.5) - (j > 11 ? (j - 11) * 7 : 0)), j ? Math.min(h, w * 1.12 * h) + 0.8 * (vnoise(cx * 8, j, cz * 8 + 3) - 0.5) : -0.4]); }
       }
-      function nrm(i, j) { var A = at(i + 1, j), B = at(i - 1, j), u = at(i, j + 1), d = at(i, j - 1), tx = A[0] - B[0], ty = A[1] - B[1], tz = -3.67, vx = u[0] - d[0], vy = u[1] - d[1]; kV.set(-tz * vy, tz * vx, tx * vy - ty * vx).normalize(); if (kV.x < 0) kV.negate(); return [kV.x, kV.y, kV.z]; }
+      function nrm(i, j) { var A = at(i + 1, j), B = at(i - 1, j), u = at(i, j + 1), d = at(i, j - 1), tx = A[0] - B[0], ty = A[1] - B[1], tz = -3.67, vx = u[0] - d[0], vy = u[1] - d[1]; wV.set(-tz * vy, tz * vx, tx * vy - ty * vx).normalize(); if (wV.x < 0) wV.negate(); return [wV.x, wV.y, wV.z]; }
       for (i = 0; i < N; i++) for (j = 0; j < M; j++) {
         var c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(function (q) { var p = at(q[0], q[1]); return [p[0], p[1], 38.5 - q[0] * 77 / N]; }), f, id = b.p.length / 3, bed = vnoise(i * 0.21, j * 0.8, 5); kW.set(c[1][0] - c[0][0], c[1][1] - c[0][1], c[1][2] - c[0][2]); kP.set(c[3][0] - c[0][0], c[3][1] - c[0][1], c[3][2] - c[0][2]); kW.cross(kP).normalize(); if (kW.x < 0) kW.negate(); f = [kW.x, kW.y, kW.z];
         c.forEach(function (p, q) {
-          var n = nrm(i + (q === 1 || q === 2 ? 1 : 0), j + (q > 1 ? 1 : 0)), ny = lerp(n[1], f[1], 0.22), up = (j + (q > 1 ? 1 : 0)) / M, col = mixC(G[0], G[1], sat(0.2 + up * 1.3 + 0.3 * bed)); col = mixC(col, G[2], sat(ny * 0.9 + 0.2 * Math.sin(p[1] * 2.1))); col = mixC(col, 0x94806a, 0.3 * bed); if (ny > 0.5 || j > 11) col = mixC(col, 0x6f9146, j > 11 ? 0.95 : sat((ny - 0.5) * 4)); if (j === 11) col = mixC(col, 0x6f9146, q > 1 ? 0.95 : 0.2);
+          var n = nrm(i + (q === 1 || q === 2 ? 1 : 0), j + (q > 1 ? 1 : 0)), ny = lerp(n[1], f[1], 0.22), up = (j + (q > 1 ? 1 : 0)) / M, col = mixC(G[0], G[1], sat(0.2 + up * 1.3 + 0.3 * bed)); col = mixC(col, G[2], sat(ny * 0.9 + 0.2 * Math.sin(p[1] * 2.1))); col = mixC(col, 0x94806a, 0.3 * bed); if (ny > 0.5 || j > 11) col = mixC(col, 0x809a5a, j > 11 ? 0.95 : sat((ny - 0.5) * 4)); if (j === 11) col = mixC(col, 0x809a5a, q > 1 ? 0.95 : 0.2);
           b.v(p[0], p[1], p[2], lerp(n[0], f[0], 0.22), ny, lerp(n[2], f[2], 0.22), col);
         });
         b.i.push(id, id + 1, id + 2, id, id + 2, id + 3);
@@ -309,40 +347,41 @@
     for (i = 0; i < 8; i++) mount(k, (i % 2 ? 1 : -1) * rnd(130, 240), -700 + i * 112 + rnd(-30, 30), rnd(70, 110), rnd(40, 70), i % 3 ? 0x4f8a5c : 0x5a8468);
   })();
 
-  /* --- road markings and wheel tracks that only some regions have --- */
-  var cDash = loopGroup(9, false), cEdges = [], trackStrips = [];
-  (function () {
-    for (var z = -297; z <= 45; z += 9) { var d = new T.Mesh(dashGeo, RM.line); d.position.set(0, 0.012, z); d.receiveShadow = true; cDash.add(d); }
-    cDash.visible = false;
-    [-4.08, 4.08].forEach(function (x) {
-      var e = new T.Mesh(new T.PlaneGeometry(0.18, 440, 1, STRIP_ROWS), M.white); e.rotation.x = -Math.PI / 2; e.position.set(x, 0.014, -170); e.visible = false; e.frustumCulled = false; scene.add(e); cEdges.push(e);
-    });
-  })();
-  var trackMat = new T.MeshStandardMaterial({ color: 0x555555, roughness: 1, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  [-6, -2, 2, 6].forEach(function (lx) {
-    [-0.78, 0.78].forEach(function (o) {
-      var m = new T.Mesh(new T.PlaneGeometry(0.58, 440, 1, STRIP_ROWS), trackMat); m.rotation.x = -Math.PI / 2; m.position.set(lx + o, 0.005, -170); m.visible = false; m.frustumCulled = false; scene.add(m); trackStrips.push(m);
-    });
-  });
+  /* --- lane lines and wheel tracks are drawn by the road's own shader (js_fx3.js): what this region has is set here --- */
+  var roadU = { uMark: { value: 1 }, uPaint: { value: 1 }, uRoll: { value: 0 }, uTrack: { value: 0 }, uTrackC: { value: new T.Color() } };
   var streamC = C(0x4f93b5), foamC = C(0xeef6f8);
   var skyLin = new T.Color(), ZLOSS = { mud: 0.22, water: 0.14 }, snowTrackC = C(0x3f444c), mudC = C(0x4a3a28), iceC = C(0x86bfe0);
 
   /* --- what the road itself looks like up close: cracks, patches and skid marks on asphalt; humps, loose stones and damp patches on dirt and gravel; lumps of packed snow. One merged mesh per material, looping with the road --- */
-  var detMat = {}, roadDetail = {}, DET_P = 120;
-  [['crack', 0x000000, 0.34, -2], ['patch', 0x000000, 0.14, -1], ['light', 0xffffff, 0.1, -1]].forEach(function (d) { detMat[d[0]] = new T.MeshStandardMaterial({ color: d[1], roughness: 1, transparent: true, opacity: d[2], vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: d[3], polygonOffsetUnits: d[3] }); });
-  detMat.solid = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }); detMat.solidOut = detMat.solid.clone();
+  var detMat = {
+    crack: new T.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    patch: new T.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0.14, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    light: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    solid: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }),
+    solidOut: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true })
+  }, roadDetail = {}, DET_P = 120;
   function buildDetail(key) {
-    var R = REGIONS[key], A = {}, lg = loopGroup(DET_P, false), k, copies = [-480, -360, -240, -120, 0];
-    /* a corner of a named layer: place, normal, shade, and how much of it shows (the flat layers fade out towards their edges) */
-    function vt(n, x, y, z, nx, ny, nz, sh, al) { var L = A[n] || (A[n] = { p: [], n: [], c: [], i: [], a: n !== 'solid' && n !== 'solidOut' }), l = Math.sqrt(nx * nx + ny * ny + nz * nz); L.p.push(x, y, z); L.n.push(nx / l, ny / l, nz / l); if (L.a) L.c.push(1, 1, 1, al); else L.c.push(sh, sh, sh); return L.p.length / 3 - 1; }
-    /* rings of corners round a centre: a soft stain (flat), a swell in the ground or a stone. rs: [share of the radius, height, how much shows] */
-    function round(n, cx, cz, rx, rz, ang, rs, seg, sh, bump, wob) {
-      var c = Math.cos(ang), s = Math.sin(ang), o = vt(n, cx, rs[0][1], cz, 0, 1, 0, sh, rs[0][2]), I = A[n].i, j, q, m = rs.length - 1;
-      for (q = 1; q <= m; q++) for (j = 0; j < seg; j++) { var a = j / seg * TAU, w = wob ? 1 + wob * Math.sin(a * 2 + ang * 7) + wob * 0.7 * Math.sin(a * 3 + cx) : 1, x = Math.cos(a) * rx * rs[q][0] * w, z = Math.sin(a) * rz * rs[q][0] * w, px = x * c - z * s, pz = x * s + z * c; vt(n, cx + px, rs[q][1], cz + pz, bump * px / rx, 1, bump * pz / rz, sh, rs[q][2]); }
-      for (j = 0; j < seg; j++) { var b = (j + 1) % seg; I.push(o, o + 1 + b, o + 1 + j); for (q = 0; q < m - 1; q++) { var u = o + 1 + q * seg; I.push(u + j, u + b, u + seg + j, u + b, u + seg + b, u + seg + j); } }
+    var R = REGIONS[key], A = { crack: [], patch: [], light: [], solid: [], solidOut: [] }, CL = { solid: [], solidOut: [] }, lg = loopGroup(DET_P, false), k, i, copies = [-480, -360, -240, -120, 0];
+    function flat(name, cx, cz, w, l, ang) {
+      var c = Math.cos(ang), s = Math.sin(ang), hx = w / 2, hz = l / 2, q = [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].map(function (p) { return [cx + p[0] * c - p[1] * s, cz + p[0] * s + p[1] * c]; });
+      A[name].push(q[0][0], 0.012, q[0][1], q[2][0], 0.012, q[2][1], q[1][0], 0.012, q[1][1], q[1][0], 0.012, q[1][1], q[2][0], 0.012, q[2][1], q[3][0], 0.012, q[3][1]);
     }
-    function stain(n, cx, cz, rx, rz, ang) { round(n, cx, cz, rx, rz, ang, [[0, 0.012, 1], [0.55, 0.012, 0.85], [1, 0.012, 0]], 10, 1, 0, 0.09); }
-    function line(n, cx, cz, w, l, ang) { var c = Math.cos(ang), s = Math.sin(ang), I, o = -1; [-0.5, -0.3, 0.3, 0.5].forEach(function (t, q) { [-1, 1].forEach(function (e) { var x = e * w / 2, z = t * l, v = vt(n, cx + x * c - z * s, 0.012, cz + x * s + z * c, 0, 1, 0, 1, q === 0 || q === 3 ? 0 : 1); if (o < 0) o = v; }); }); I = A[n].i; for (var q = 0; q < 3; q++) { var u = o + q * 2; I.push(u, u + 2, u + 1, u + 1, u + 2, u + 3); } }
+    function tri(name, ax, ay, az, bx0, by, bz, cx, cy, cz, sh) { A[name].push(ax, ay, az, bx0, by, bz, cx, cy, cz); for (var q = 0; q < 3; q++) CL[name].push(sh, sh, sh); }
+    function dome(name, cx, cz, rx, rz, h, sh) {
+      var n = 7, j, a0, a1, m = 0.55;
+      for (j = 0; j < n; j++) {
+        a0 = j / n * 6.283; a1 = (j + 1) / n * 6.283;
+        var x0 = Math.cos(a0), z0 = Math.sin(a0), x1 = Math.cos(a1), z1 = Math.sin(a1), lit = sh * (0.84 + 0.2 * Math.cos((a0 + a1) / 2 - 0.9));   /* one side in light, the other in shade: that is what makes it read as a hump */
+        tri(name, cx, h, cz, cx + x1 * rx * m, h * 0.72, cz + z1 * rz * m, cx + x0 * rx * m, h * 0.72, cz + z0 * rz * m, sh * 0.99);
+        tri(name, cx + x0 * rx * m, h * 0.72, cz + z0 * rz * m, cx + x1 * rx * m, h * 0.72, cz + z1 * rz * m, cx + x1 * rx, 0, cz + z1 * rz, lit);
+        tri(name, cx + x0 * rx * m, h * 0.72, cz + z0 * rz * m, cx + x1 * rx, 0, cz + z1 * rz, cx + x0 * rx, 0, cz + z0 * rz, lit);
+      }
+    }
+    function pebble(name, cx, cz, s, sh) {
+      var a = rnd(0, 6.28), j, p = [];
+      for (j = 0; j < 4; j++) p.push([cx + Math.cos(a + j * 1.571) * s * rnd(0.7, 1.2), cz + Math.sin(a + j * 1.571) * s * rnd(0.7, 1.2)]);
+      for (j = 0; j < 4; j++) tri(name, cx, s * 0.75, cz, p[(j + 1) % 4][0], 0, p[(j + 1) % 4][1], p[j][0], 0, p[j][1], sh * (0.85 + 0.1 * j));
+    }
     /* which lanes are what: [x from, x to, surface] */
     var bands = R.base ? [[-7.9, 7.9, R.base]] : (key === 'country' ? [[-3.9, 3.9, 'asphalt'], [-7.9, -4.4, 'dirt'], [4.4, 7.9, 'dirt']] : [[-7.9, 7.9, key === 'snow' ? 'snow' : 'asphalt']]);
     copies.forEach(function (z0) {
@@ -350,26 +389,24 @@
       var seed = 9173 + key.length * 131, rn = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, R2 = function (a, b) { return a + (b - a) * rn(); };
       bands.forEach(function (bd) {
         var x0 = bd[0], x1 = bd[1], wd = (x1 - x0) / 15.8, kind = bd[2], out = key === 'country' && kind === 'dirt' ? 'solidOut' : 'solid', n, j, cx, cz, a, l, s;
-        if (kind === 'asphalt') {   /* kept sparse: the answers up ahead are what the eye should rest on */
-          for (n = 0; n < Math.round(4 * wd); n++) { cx = R2(x0, x1); cz = z0 + R2(0, DET_P); a = R2(-0.3, 0.3); for (j = 0; j < 4; j++) { l = R2(0.8, 1.6); line('crack', cx, cz, 0.04, l * 1.25, a); cx += -Math.sin(a) * l * 0.95; cz += Math.cos(a) * l * 0.95; a += R2(-0.4, 0.4); } }
-          for (n = 0; n < Math.round(5 * wd); n++) stain('patch', R2(x0 + 0.9, x1 - 0.9), z0 + R2(0, DET_P), R2(0.5, 1.1), R2(1.4, 3.4), 0);
-          for (n = 0; n < Math.round(5 * wd); n++) stain('light', R2(x0 + 0.8, x1 - 0.8), z0 + R2(0, DET_P), R2(0.5, 0.9), R2(5, 10), 0);
-          for (n = 0; n < Math.round(2 * wd); n++) { cx = R2(x0 + 1.2, x1 - 1.2); cz = z0 + R2(0, DET_P); l = R2(7, 15); a = R2(-0.05, 0.05); line('patch', cx - 0.72, cz, 0.2, l, a); line('patch', cx + 0.72, cz, 0.2, l, a); }
-          if (key === 'city') for (n = 0; n < 2; n++) { cx = [-6, -2, 2, 6][(rn() * 4) | 0] + R2(-0.4, 0.4); cz = z0 + R2(0, DET_P); round('crack', cx, cz, 0.4, 0.4, 0, [[0, 0.012, 0.5], [0.82, 0.012, 0.5], [0.83, 0.012, 1], [1, 0.012, 1]], 16, 1, 0); }   /* manhole covers */
-        } else if (kind === 'snow') {
-          for (n = 0; n < Math.round(14 * wd); n++) stain('light', R2(x0, x1), z0 + R2(0, DET_P), R2(0.4, 1.0), R2(0.8, 3), R2(-0.3, 0.3));
-          for (n = 0; n < Math.round(6 * wd); n++) stain('patch', R2(x0 + 0.6, x1 - 0.6), z0 + R2(0, DET_P), R2(0.3, 0.7), R2(2, 5), 0);
-        } else {
-          var gravel = kind === 'gravel';
-          for (n = 0; n < Math.round((gravel ? 150 : 46) * wd); n++) { s = gravel ? (rn() < 0.12 ? R2(0.14, 0.22) : R2(0.05, 0.12)) : R2(0.05, 0.13); round(out, R2(x0, x1), z0 + R2(0, DET_P), s, s * R2(0.7, 1.2), R2(0, 3), [[0, s * 0.6], [0.95, -0.01]], 6, gravel ? R2(0.55, 0.95) : R2(0.5, 0.75), 1.1, 0.1); }
-          for (n = 0; n < Math.round(16 * wd); n++) stain('patch', R2(x0 + 0.8, x1 - 0.8), z0 + R2(0, DET_P), R2(0.5, 1.3), R2(1.0, 3.2), R2(-0.4, 0.4));
-          for (n = 0; n < Math.round(6 * wd); n++) stain('light', R2(x0 + 0.8, x1 - 0.8), z0 + R2(0, DET_P), R2(0.6, 1.4), R2(1.6, 4), R2(-0.3, 0.3));
-        }
+        /* asphalt is left clean: the answers are read against it. Elsewhere stones and lumps lie where no wheel runs: on the crowns between the tracks and lanes */
+        if (kind === 'asphalt') return;
+        var spot = function () { cx = [-8, -6, -4, -2, 0, 2, 4, 6, 8][(rn() * 9) | 0] + R2(-0.38, 0.38); cz = z0 + R2(0, DET_P); return cx > x0 && cx < x1; };
+        if (kind === 'snow') { for (n = 0; n < 22; n++) if (spot()) dome(out, cx, cz, R2(0.2, 0.55), R2(0.3, 0.9), R2(0.04, 0.09), R2(1.02, 1.1)); }
+        else for (n = 0; n < Math.round((kind === 'gravel' ? 130 : 60) * wd); n++) { s = rn() < 0.12 ? R2(0.12, 0.2) : R2(0.05, 0.11); if (spot()) pebble(out, cx, cz, s, kind === 'gravel' ? R2(0.85, 1.25) : R2(0.75, 1.05)); }
       });
     });
     for (k in A) {
-      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A[k].p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(A[k].n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(A[k].c, A[k].a ? 4 : 3)); g.setIndex(A[k].i);
-      var mesh = new T.Mesh(g, detMat[k]); mesh.receiveShadow = true; mesh.frustumCulled = false; lg.add(mesh);
+      if (!A[k].length) continue;
+      var g = new T.BufferGeometry(), pos = new Float32Array(A[k]), nor = new Float32Array(pos.length), v = 0, ax, ay, az, bx1, by1, bz1, nx, ny, nz, ln;
+      for (i = 0; i < pos.length; i += 9) {   /* flat-shaded normals: the facets are what make a hump read as a hump */
+        ax = pos[i + 3] - pos[i]; ay = pos[i + 4] - pos[i + 1]; az = pos[i + 5] - pos[i + 2]; bx1 = pos[i + 6] - pos[i]; by1 = pos[i + 7] - pos[i + 1]; bz1 = pos[i + 8] - pos[i + 2];
+        nx = ay * bz1 - az * by1; ny = az * bx1 - ax * bz1; nz = ax * by1 - ay * bx1; ln = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+        for (v = 0; v < 3; v++) { nor[i + v * 3] = nx / ln; nor[i + v * 3 + 1] = ny / ln; nor[i + v * 3 + 2] = nz / ln; }
+      }
+      g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+      if (CL[k]) g.setAttribute('color', new T.BufferAttribute(new Float32Array(CL[k]), 3));
+      var mesh = new T.Mesh(g, detMat[k]); mesh.receiveShadow = true; mesh.frustumCulled = false; if (CL[k]) mesh.material.side = T.DoubleSide; lg.add(mesh);
     }
     lg.visible = false; return lg;
   }
@@ -385,9 +422,8 @@
     if (region.key === 'highway') hwCars();
     for (k in regionScenery) { list = regionScenery[k]; on = k === region.key; for (i = 0; i < list.length; i++) list[i].visible = on; }
     sceneryNow = regionScenery[region.key];
-    dashes.visible = region.marks === 'city'; cDash.visible = region.marks === 'country';
-    for (i = 0; i < edgeLines.length; i++) edgeLines[i].visible = region.marks === 'city';
-    for (i = 0; i < cEdges.length; i++) cEdges[i].visible = region.marks === 'country';
+    roadU.uMark.value = region.marks === 'city' ? 1 : region.marks === 'country' ? 2 : 0;
+    roadMat.map = region.base || region.key === 'snow' ? earthMap : roadTex; roadOutMat.map = region.marks === 'country' ? earthMap : roadMat.map;
     for (i = 0; i < sideRails.length; i++) sideRails[i].visible = region.rail;
     for (i = 0; i < sideKerbs.length; i++) sideKerbs[i].visible = region.kerb;
     posts.visible = region.rail; lamps.visible = region.lamps; snowStakes.visible = region.key === 'snow';
@@ -413,7 +449,7 @@
       groundMat.color.multiplyScalar(1 - 0.14 * wetK); walkMat.color.multiplyScalar(1 - 0.2 * wetK);
     }
     /* how much the road reflects the sky (graphics upgrade): a wet road strongly, a dry one a little after dark */
-    roadRefl = clamp(wetK * 1.05 + cur.night * 0.3, 0, 1) * (1 - cover);
+    roadRefl = clamp(wetK * 1.05 + cur.night * 0.16, 0, 1) * (1 - cover);
     if (typeof roadWetU !== 'undefined') roadWetU.value = wetK * (1 - cover) * (1 - tunK);   /* puddles (js_fx3.js) */
     roadMat.roughness = roadOutMat.roughness = 0.85 - 0.6 * roadRefl;
     roadMat.envMapIntensity = roadOutMat.envMapIntensity = roadRefl * 0.85;
@@ -423,9 +459,9 @@
     }
     /* wheel tracks: ruts in a dirt road, dark lines of bare asphalt through snow */
     tk = cover > 0.3 ? 1 : (R.tracks ? 2 : 0);
-    for (i = 0; i < trackStrips.length; i++) trackStrips[i].visible = tk > 0;
-    if (tk === 1) { trackMat.color.copy(snowTrackC).multiply(tintC); trackMat.opacity = 0.42 * cover * (1 - tunK); }
-    else if (tk === 2) { trackMat.color.copy(R.tracks.c).multiply(tintC); trackMat.opacity = R.tracks.a; }
+    roadU.uTrack.value = tk === 1 ? 0.38 * cover * (1 - tunK) : tk === 2 ? R.tracks.a * 0.62 : 0;
+    if (tk) roadU.uTrackC.value.copy(tk === 1 ? snowTrackC : R.tracks.c).multiply(tintC);
+    roadU.uPaint.value = 1 - 0.5 * cover; roadU.uRoll.value = dist % 720; massifU.uFar.value = envFogF;
     /* road detail takes the colour of the road it lies on, so it follows the hour, the rain and the snow; in a tunnel and at the lowest graphics setting it is left out */
     detMat.solid.color.copy(roadMat.color); detMat.solidOut.color.copy(roadOutMat.color);
     if (roadDetail[R.key]) roadDetail[R.key].visible = gfxNow !== 'low' && tunK < 0.5;
@@ -436,8 +472,7 @@
     if (R.sea) { seaMat.color.copy(seaC).multiply(tintC); seaTex.offset.y = (dist / 14.667 + time * 0.03) % 1; seaTex.offset.x = (time * 0.012) % 1; }
     for (i = 0; i < list.length; i++) {
       o = list[i];
-      if (o.userData.mount) { var dd = Math.sqrt(o.position.x * o.position.x + o.position.z * o.position.z); o.material.color.copy(o.userData.base).multiply(tintC).lerp(skyLin, clamp(dd / (scene.fog.far * 2.5), 0.3, 1)); }
-      else if (o.userData.bob !== undefined) { o.rotation.z = Math.sin(time * 1.1 + o.userData.bob) * 0.06; o.rotation.x = Math.sin(time * 0.8 + o.userData.bob * 1.7) * 0.035; }   /* boats roll and pitch on the swell */
+      if (o.userData.bob !== undefined) { o.rotation.z = Math.sin(time * 1.1 + o.userData.bob) * 0.06; o.rotation.x = Math.sin(time * 0.8 + o.userData.bob * 1.7) * 0.035; }   /* boats roll and pitch on the swell */
     }
   }
 
@@ -507,9 +542,9 @@
   propSet('bale', 30, 1, function () { return [[baleGeo()]]; }, RM.bale);
   propSet('snowpile', 30, 2, function (v) { return [[replay(15 + v, function () { return part(function (b) { heap(b, 1.35, 0.85, [0xb4c6d8, 0xe2ebf3, 0xffffff]); heap(b.at(0.7, 0, 0.5), 0.75, 0.5, [0xb4c6d8, 0xe2ebf3, 0xffffff]); }); })]]; }, RM.snow);
   propSet('rockpile', 14, 2, function (v) { return [[replay(21 + v, function () { return part(function (b) { heap(b, 1.7, 0.7, [0x5f5342, 0x86765e, 0xa39274]); for (var i = 0; i < 7; i++) { var a = i * 0.9, q = i < 5 ? 1.15 : 0.35, r = rnd(0.5, 0.95); b.rock(Math.cos(a) * q, i < 5 ? 0.3 : 0.95, Math.sin(a) * q, r, r * 0.8, r, i % 2 ? 'grey' : 'brown', '', 2, a); } }); })]]; });
-  BUILD.mud = function () { var g = new T.Group(); g.add(flatPatch(3.6, 14.5, RM.mud, 10, true)); g.userData.baseY = 0; return g; };
-  BUILD.puddle = function () { var g = new T.Group(); g.add(flatPatch(3.2, 9.5, RM.water, 8, true)); g.userData.baseY = 0; return g; };
-  BUILD.ice = function () { var g = new T.Group(); g.add(flatPatch(3.7, 16.5, RM.ice, 10, true)); g.userData.baseY = 0; return g; };
+  BUILD.mud = function () { var g = new T.Group(); g.add(flatPatch(3.6, 14.5, RM.mud, 22, true)); g.userData.baseY = 0; return g; };
+  BUILD.puddle = function () { var g = new T.Group(); g.add(flatPatch(3.2, 9.5, RM.water, 18, true)); g.userData.baseY = 0; return g; };
+  BUILD.ice = function () { var g = new T.Group(); g.add(flatPatch(3.7, 16.5, RM.ice, 24, true)); g.userData.baseY = 0; return g; };
   BUILD.ford = function () {
     var g = new T.Group(), rb = ribbon(23.6, 4.3, 0, 1.6); rb.rotation.y = Math.PI / 2; g.add(rb);   /* the same winding water, laid across the road */
     for (var i = 0; i < 10; i++) { var st = boulder(rnd(0.25, 0.5), RM.rockB); st.position.set(-10.5 + i * 2.3 + rnd(-0.5, 0.5), 0.1, (i % 2 ? 1 : -1) * rnd(4.4, 5)); g.add(st); }
@@ -524,7 +559,7 @@
   propSet('pothole', 30, 3, function (v) {
     return [[replay(50 + v * 7, function () { return part(function (b) {
       var n = 18, i, j, sd = v * 3.7 + 1, R = [[0.001, 0x101114], [0.5, 0x191a1e], [0.72, 0x2a2b2f], [0.8, 0x54565a], [0.93, 0x8b8a84]], id = 0;
-      R.forEach(function (q, j) { for (i = 0; i <= n; i++) { var a = (i % n) / n * TAU, w = 0.82 + 0.34 * vnoise(Math.cos(a) * 2 + sd, 0, Math.sin(a) * 2 + sd) + (j > 3 ? 0.1 * hash3(i % n, v, 5) : 0); b.v(Math.cos(a) * 1.0 * q[0] * w, 0.022, Math.sin(a) * 1.25 * q[0] * w, 0, 1, 0, lin(q[1])); } });
+      R.forEach(function (q, j) { for (i = 0; i <= n; i++) { var a = (i % n) / n * TAU, w = 0.82 + 0.34 * vnoise(Math.cos(a) * 2 + sd, 0, Math.sin(a) * 2 + sd) + (j > 3 ? 0.1 * hash3(i % n, v, 5) : 0); b.v(Math.cos(a) * 1.0 * q[0] * w, 0.022, Math.sin(a) * 1.25 * q[0] * w, 0, 1, 0, linC(q[1])); } });
       for (j = 0; j < 4; j++) for (i = 0; i < n; i++) { var a = id + j * (n + 1) + i; b.i.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); }
       for (i = 0; i < n; i++) if (i % 3 !== 2) { var a0 = i / n * TAU, a1 = (i + 1) / n * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1); b.quad([c0 * 1.12, 0.02, s0 * 1.4], [c1 * 1.12, 0.02, s1 * 1.4], [c1 * 1.25, 0.02, s1 * 1.53], [c0 * 1.25, 0.02, s0 * 1.53], OR); }
       for (i = 0; i < 7; i++) { var a2 = rnd(0, 6.28); b.rock(Math.cos(a2) * rnd(0.7, 1.05), 0.05, Math.sin(a2) * rnd(0.9, 1.25), 0.1, 0.07, 0.1, 'grey', '', 1, a2); }
@@ -533,7 +568,7 @@
   /* a crate of parts to collect: bright yellow with a white star, under a soft beam that can be seen from far off */
   function star(b, r, z, col, o) { var p = [], i; for (i = 0; i < 10; i++) { var a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; p.push([Math.cos(a) * q, Math.sin(a) * q]); } b.prism(p, 0.05, o.x || 0, o.y, o.z || 0, col, { ry: o.ry || 0 }); }
   BUILD.cargo = function () {
-    var b = new Kit(), beam = new T.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.28, depthWrite: false, fog: false }), gl = glowSprite(0xffd23d, 4, 0.5), Y = [0xe89a12, 0xffcb2e], i;
+    var b = new WKit(), beam = new T.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.28, depthWrite: false, fog: false }), gl = glowSprite(0xffd23d, 4, 0.5), Y = [0xe89a12, 0xffcb2e], i;
     b.cbox(1.2, 0.98, 1.2, 0.1, 0, 0.14, 0, Y); b.cbox(1.28, 0.16, 1.28, 0.05, 0, 0.98, 0, 0xffdc62); b.cbox(1.28, 0.14, 1.28, 0.05, 0, 0.1, 0, 0xd98a0c); for (i = 0; i < 4; i++) star(b, 0.34, 0, 0xffffff, { x: Math.sin(i * Math.PI / 2) * 0.61, z: Math.cos(i * Math.PI / 2) * 0.61, y: 0.6, ry: i * Math.PI / 2 });
     var col = new T.Mesh(new T.CylinderGeometry(0.1, 0.2, 9, 8, 1, true), beam); col.position.y = 5.6; gl.position.y = 0.8; return single([b.mesh(), col, gl]);
   };
@@ -557,14 +592,14 @@
     return (ROAD_SIGNS[text] = new T.MeshBasicMaterial({ map: tx }));
   }
   BUILD.gantry = function () {   /* a sign gantry over the expressway: tapered masts, a braced beam, green direction signs */
-    var mat = fadeMat(), k = new Kit(), names = ['한울 12 km', '휴게소 2 km', '톨게이트 1 km', '출구 500 m'], i, P = [0x7f8b93, 0xc9d1d5];
+    var mat = fadeMat(), k = new WKit(), names = ['한울 12 km', '휴게소 2 km', '톨게이트 1 km', '출구 500 m'], i, P = [0x7f8b93, 0xc9d1d5];
     [-8.8, 12.0].forEach(function (x) { k.box(0.9, 0.5, 0.9, x, 0, 0, [0x8f918d, 0xc9cac3]); k.lathe([[0.26, 0.5], [0.17, 7.9], [0, 7.95]], 10, x, 0, 0, P); }); [7.75, 7.05].forEach(function (y) { [-0.28, 0.28].forEach(function (z) { k.box(20.8, 0.12, 0.12, 1.6, y, z, 0xaab4ba); }); });
     for (i = 0; i < 14; i++) k.rod(-8.6 + i * 1.47, i % 2 ? 7.1 : 7.8, 0.28, -7.13 + i * 1.47, i % 2 ? 7.8 : 7.1, 0.28, 0.035, 0x98a3aa, 4);
     var l = [k.mesh(mat)]; [-4, 4].forEach(function (x) { k = 0; l.push(signPlane(5.6, 1.8, x, 6.45, 0.42, roadSign(names[(Math.random() * names.length) | 0]))); }); return single(l, mat);
   };
   /* a toll gate: a white canopy with a blue edge on round columns, booths with lit windows on kerbed islands, striped noses */
   BUILD.tollgate = function () {
-    var mat = fadeMat(), k = new Kit(), b = new Kit(), i; k.cbox(23, 0.7, 11, 0.12, 0, 6.35, 0, [0xc4c7c6, 0xf6f6f1]); k.box(23.1, 0.16, 11.1, 0, 6.32, 0, 0x2f6fae); k.box(20, 0.06, 8, 0, 6.29, 0, 0xdfe3e2); for (i = -2; i < 3; i++) k.box(0.5, 0.05, 7.4, i * 4.05 + (i < 0 ? 2 : i > 0 ? -2 : 2), 6.24, 0, 0xfff4d8); k.box(9.8, 1.7, 0.3, 0, 5.75, 5.4, 0xf2f2ec);
+    var mat = fadeMat(), k = new WKit(), b = new WKit(), i; k.cbox(23, 0.7, 11, 0.12, 0, 6.35, 0, [0xc4c7c6, 0xf6f6f1]); k.box(23.1, 0.16, 11.1, 0, 6.32, 0, 0x2f6fae); k.box(20, 0.06, 8, 0, 6.29, 0, 0xdfe3e2); for (i = -2; i < 3; i++) k.box(0.5, 0.05, 7.4, i * 4.05 + (i < 0 ? 2 : i > 0 ? -2 : 2), 6.24, 0, 0xfff4d8); k.box(9.8, 1.7, 0.3, 0, 5.75, 5.4, 0xf2f2ec);
     [-8.1, -4, 0, 4, 8.1].forEach(function (x) {
       b.cbox(1.05, 0.3, 9, 0.06, x, 0, 0, [0x9a9b96, 0xd6d7d0]); b.cbox(0.94, 1.15, 2.3, 0.05, x, 0.28, 0, [0xc9ccca, 0xf4f4ee]); b.box(0.86, 0.85, 2.1, x, 1.4, 0, [0x5f7f92, 0xb4d2de]); [-1.05, 0, 1.05].forEach(function (z) { b.box(0.9, 0.86, 0.09, x, 1.4, z, 0xf4f4ee); }); b.cbox(1.1, 0.2, 2.6, 0.05, x, 2.24, 0, [0x24588f, 0x3f82c2]); b.lathe([[0.2, 0.3], [0.2, 6.35]], 10, x, 0, -2.1, [0xb4b9ba, 0xe8e9e4][1]);
       for (i = 0; i < 4; i++) b.lathe([[0.3, 0.3 + i * 0.22], [0.3, 0.52 + i * 0.22]], 10, x, 0, 4.0, i % 2 ? WH : OR); b.lathe([[0.3, 1.18], [0.18, 1.32], [0, 1.36]], 10, x, 0, 4.0, OR);
@@ -573,12 +608,10 @@
     return single([k.mesh(mat), b.mesh(), signPlane(9, 1.3, 0, 6.6, 5.57, textMat('한울 톨게이트', '#ffffff', '#1a5fb4', 512, 74))], mat);
   };
   /* running water: a ribbon with wandering banks. Its ends are pinned (same width, same place, no slope), so any two pieces join without a seam; `dx` is how far it moves sideways over its length */
+  /* long soft streaks along the current, a few of them catching the light */
   var flowTex = (function () {
-    var c = document.createElement('canvas'), g, i; c.width = 64; c.height = 256; g = c.getContext('2d');
-    g.fillStyle = '#b8c4cc'; g.fillRect(0, 0, 64, 256);
-    for (i = 0; i < 46; i++) { var x = Math.random() * 64, y = Math.random() * 256, l = 20 + Math.random() * 60; g.strokeStyle = 'rgba(255,255,255,' + (0.25 + Math.random() * 0.5) + ')'; g.lineWidth = 1 + Math.random() * 1.6; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 4, y + l * 0.3, x - 4, y + l * 0.7, x + 1, y + l); g.stroke(); }
-    for (i = 0; i < 20; i++) { g.fillStyle = 'rgba(40,60,70,' + (0.1 + Math.random() * 0.2) + ')'; g.beginPath(); g.ellipse(Math.random() * 64, Math.random() * 256, 4 + Math.random() * 8, 10 + Math.random() * 22, 0, 0, 6.3); g.fill(); }
-    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t;
+    var W = 128, H = 256, A = tileNoise(W, H, 7, 2, 2, 0.5), D = tileNoise(W, H, 18, 4, 2, 0.5);
+    return greyTex(W, H, function (x, y, i) { var s = Math.max(0, D[i] - 0.6) * 1.6; return 0.74 + (A[i] - 0.5) * 0.34 + s * s * 3; });
   })();
   RM.stream = new T.MeshStandardMaterial({ color: C(0x6fa8c4), map: flowTex, roughness: 0.14, metalness: 0.2, transparent: true, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   RM.bank = new T.MeshStandardMaterial({ color: C(0x5a5346), roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });

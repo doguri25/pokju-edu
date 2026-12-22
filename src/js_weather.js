@@ -26,7 +26,7 @@
     if (snowCover > 0.01) { tmpC.copy(snowC).multiply(tintC); scene.fog.color.lerp(tmpC, snowCover * 0.55); }   /* over snow the haze is white, not sky blue */
     envFogN = cur.fogNear * W.fogN; envFogF = cur.fogFar * W.fogF; scene.fog.near = envFogN; scene.fog.far = envFogF;
     hemi.color.copy(cur.hemiSky); hemi.groundColor.copy(cur.hemiGround); envHemiI = cur.hemiI * (1 - 0.12 * W.cloud) + f * 1.8; hemi.intensity = envHemiI;
-    sun.color.copy(cur.sun); envSunI = cur.sunI * (1 - 0.62 * W.cloud); sun.intensity = envSunI; sun.position.copy(cur.sunPos).add(sun.target.position);
+    sun.color.copy(cur.sun); envSunI = cur.sunI * (1 - 0.62 * W.cloud); sun.intensity = envSunI; sun.position.copy(cur.sunPos).add(sun.target.position); fitShadow(cur.sunPos);
     snowCover = lerp(snowCover, Math.max(region.cover, W.cover), 1 - Math.exp(-dt * 1.2));
     regionColors(dt, W.wet, snowCover);
   }
@@ -112,13 +112,14 @@
     ambience(Math.min(1, rainK / 1.8 + (rainK > 0 ? 0.35 : 0)) * (1 - 0.75 * tunK) * k, Math.min(1, Math.abs(gust.v) / 3.2 + 0.25 * snowK) * (1 - 0.8 * tunK) * k, on && !player.dead ? sfc.bump * clamp(veff / 30, 0, 1.2) : 0);
   }
   /* what the wheels throw up depends on the surface: dust, spray, snow or mud */
+  var sprayC = new T.Color();
   function wheelSpray(dt, px, car) {
     var k = sfc.key, sp = clamp(veff / 30, 0.3, 1.5), col, a, s1, n;
     if (k === 'asphalt') { if (Math.random() < dt * 26) spawnP('smoke', px + pick([-0.8, 0.8]) * car.hw, 0.25, car.hl - 0.3, rnd(-0.5, 0.5), rnd(0.3, 1), 14, 0.45, 0.5, 1.7, smokeColor(COL.smokeL), 0.2 * (1 - 0.6 * cur.night), 1); return; }
     if (k === 'wet' || k === 'water') { col = COL.white; a = k === 'water' ? 0.5 : 0.28; s1 = k === 'water' ? 3.4 : 2.6; n = k === 'water' ? 150 : 60; }
     else if (k === 'snow' || k === 'ice') { col = COL.snow; a = 0.4; s1 = 2.3; n = 46; }
-    else if (k === 'mud' || k === 'wetdirt') { col = COL.mud; a = 0.55; s1 = 1.7; n = 70; }
-    else { col = COL.dust; a = 0.4; s1 = 3.1; n = 55; }
+    else if (k === 'mud' || k === 'wetdirt') { col = sprayC.copy(COL.mud).lerp(region.roadOutC || cur.road, 0.55); a = 0.5; s1 = 1.7; n = 70; }
+    else { col = sprayC.copy(COL.dust).lerp(region.roadOutC || cur.road, 0.6); a = 0.32; s1 = 3.1; n = 55; }   /* the dust is the colour of the road it comes from */
     if (Math.random() < dt * n * sp) spawnP('smoke', px + pick([-0.8, 0.8]) * car.hw, 0.3, car.hl - 0.2, rnd(-1.4, 1.4), rnd(0.6, 2.4), veff * 0.55, 0.65, 0.6, s1, smokeColor(col), a, 0.8);
   }
 

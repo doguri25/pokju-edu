@@ -161,23 +161,71 @@
     var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
   })();
   var roadWetU = { value: 0 }, roadPudU = { value: puddleTex };
+  /* the road draws its own lane lines, wheel tracks and puddles (graphics upgrade 6). As thin strips of their own the lines took a hundred
+     draws a frame and shimmered in the distance; here they cost a few sums per pixel, are smooth at any distance, catch shadows and
+     wear away where the asphalt is rough. uRoll is the distance driven, so everything travels with the road */
+  var MARK_GLSL = [
+    'float mkLine( float x, float hw ) { float a = fwidth( x ) * 0.75 + 1e-4; return ( 1.0 - smoothstep( hw - a, hw + a, abs( x ) ) ) * clamp( hw * 1.7 / a, 0.3, 1.0 ); }',
+    'float mkDash( float s, float per, float len ) { float d = abs( mod( s + per * 0.5, per ) - per * 0.5 ), a = fwidth( s ) * 0.75 + 1e-4; return mix( 1.0 - smoothstep( len * 0.5 - a, len * 0.5 + a, d ), len / per, smoothstep( per * 0.2, per * 0.6, a ) ); }'
+  ].join('\n');
   (function () {
     var hill = T.Material.prototype.onBeforeCompile;
     [roadMat, roadOutMat].forEach(function (m) {
       m.onBeforeCompile = function (sh) {
         hill.call(this, sh);
-        sh.uniforms.uWet = roadWetU; sh.uniforms.tPud = roadPudU;
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPudX;').replace('#include <fog_vertex>', 'vPudX = ( modelMatrix * vec4( transformed, 1.0 ) ).x;\n#include <fog_vertex>');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet;\nuniform sampler2D tPud;\nvarying float vPudX;')
-          /* each lane reads the asphalt a little further along, so patches and cracks never line up across the road */
-          .replace('#include <map_fragment>', '#ifdef USE_MAP\n\tfloat laneK = step( -4.2, vPudX ) + step( -0.205, vPudX ) + step( 0.205, vPudX ) + step( 4.2, vPudX );\n\tdiffuseColor *= texture2D( map, vec2( vMapUv.x, vMapUv.y + laneK * 0.383 ) );\n#endif')
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef USE_MAP\n\tfloat pud = smoothstep( 0.25, 0.75, texture2D( tPud, vec2( vPudX * 0.071, vMapUv.y * 0.5 ) ).r ) * uWet;\n\troughnessFactor = mix( roughnessFactor, 0.035, pud );\n\tdiffuseColor.rgb *= 1.0 - 0.5 * pud;\n#endif')
+        sh.uniforms.uWet = roadWetU; sh.uniforms.tPud = roadPudU; sh.uniforms.tSoft = { value: softTex };
+        for (var k in roadU) sh.uniforms[k] = roadU[k];
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRd;').replace('#include <fog_vertex>', 'vRd = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;\n#include <fog_vertex>');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet, uMark, uPaint, uRoll, uTrack;\nuniform vec3 uTrackC;\nuniform sampler2D tPud, tSoft;\nvarying vec2 vRd;\n' + MARK_GLSL)
+          .replace('#include <map_fragment>', [
+            '#ifdef USE_MAP',
+            /* each lane reads the asphalt a little further along, so the same stretch never lies side by side */
+            '\tfloat laneK = step( -4.2, vRd.x ) + step( -0.205, vRd.x ) + step( 0.205, vRd.x ) + step( 4.2, vRd.x );',
+            '\tvec4 rTex = texture2D( map, vec2( vMapUv.x, vMapUv.y + laneK * 0.383 ) );',
+            '\tdiffuseColor.rgb *= rTex.rgb;',
+            '\tfloat rX = vRd.x < - 12.0 ? vRd.x + 23.6 : vRd.x, rS = uRoll - vRd.y;',
+            '\tif ( uTrack > 0.01 ) {',
+            '\t\tfloat rn = texture2D( tSoft, vec2( rX * 0.11, rS / 24.0 ) ).g - 0.5, rt = abs( abs( mod( rX, 4.0 ) - 2.0 ) - 0.78 ) + rn * 0.22;',
+            '\t\tdiffuseColor.rgb = mix( diffuseColor.rgb, uTrackC * rTex.rgb, smoothstep( 0.46, 0.12, rt ) * uTrack );',
+            '\t}',
+            '\tif ( uMark > 0.5 ) {',
+            '\t\tfloat dA, eA; vec3 dC = vec3( 0.8 );',
+            '\t\tif ( uMark < 1.5 ) { dA = abs( rX ) < 6.0 ? mkLine( mod( rX + 2.0, 4.0 ) - 2.0, 0.09 ) * mkDash( rS, 9.0, 3.6 ) : 0.0; eA = mkLine( abs( rX ) - 7.93, 0.1 ); }',
+            '\t\telse { dA = mkLine( rX, 0.08 ) * mkDash( rS, 9.0, 3.6 ); eA = mkLine( abs( rX ) - 4.06, 0.08 ); dC = vec3( 0.86, 0.53, 0.05 ); }',
+            '\t\tfloat wear = uPaint * ( 0.78 + 0.22 * smoothstep( 0.16, 0.42, rTex.a ) );',
+            '\t\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8 ), eA * wear ); diffuseColor.rgb = mix( diffuseColor.rgb, dC, dA * wear );',
+            '\t}',
+            '#endif'].join('\n'))
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef USE_MAP\n\tfloat pud = uWet > 0.01 ? smoothstep( 0.25, 0.75, texture2D( tPud, vec2( vRd.x * 0.071, vMapUv.y * 0.5 ) ).r ) * uWet : 0.0;\n\troughnessFactor = mix( roughnessFactor, 0.035, pud );\n\tdiffuseColor.rgb *= 1.0 - 0.42 * pud;\n#endif')
           .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#ifdef USE_MAP\n\tradiance *= 1.0 + 0.5 * pud;\n#endif');
       };
-      m.customProgramCacheKey = function () { return 'road-puddles'; };
+      m.customProgramCacheKey = function () { return 'road-marks'; };
       m.needsUpdate = true;
     });
+    /* the fields: broad drifts of lighter and yellower grass over the tile, so the repeat never shows */
+    groundMat.onBeforeCompile = function (sh) {
+      hill.call(this, sh);
+      sh.uniforms.uRoll = roadU.uRoll; sh.uniforms.tSoft = { value: softTex };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRd;').replace('#include <fog_vertex>', 'vRd = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;\n#include <fog_vertex>');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRoll;\nuniform sampler2D tSoft;\nvarying vec2 vRd;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n\t{ vec2 gn = texture2D( tSoft, vec2( vRd.x, vRd.y - uRoll ) / 90.0 ).rg; float gd = gn.r - 0.5, gf = gn.g - 0.5; diffuseColor.rgb *= vec3( 1.0 + gd * 0.42 + gf * 0.16, 1.0 + gd * 0.24 + gf * 0.12, 1.0 + gd * 0.12 ); }');
+    };
+    groundMat.customProgramCacheKey = function () { return 'fields'; };
+    groundMat.needsUpdate = true;
   })();
+  /* patches lying on the road (mud, ice, standing water) end in a soft, ragged edge instead of a cut-out outline */
+  function softPatch(mat, inner) {
+    var before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+    mat.transparent = true; mat.depthWrite = false; mat.defines = mat.defines || {}; mat.defines.USE_UV = '';
+    mat.onBeforeCompile = function (sh, r) {
+      before.call(this, sh, r);
+      sh.uniforms.tSoft = { value: softTex };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tSoft;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n\tvec2 pe = 1.0 - abs( vUv * 2.0 - 1.0 ), pn = texture2D( tSoft, vUv * vec2( 0.3, 1.1 ) ).rg;\n\tfloat pIn = min( pe.x, pe.y * 2.0 ) + ( pn.r - 0.5 ) * 0.5;\n\tdiffuseColor.a *= smoothstep( 0.04, 0.2, pIn );\n' + inner);
+    };
+    mat.customProgramCacheKey = function () { return key + '-soft' + inner.length; };
+    mat.needsUpdate = true;
+  }
 
   /* water (graphics upgrade 3): the sea, the creek and puddles get moving waves worked out in the shader. A few travelling swells
      and a finer chop tilt the surface normal, so the sun glints and the sky's reflection ripples; seen flat on, deep water stays dark.
@@ -211,6 +259,9 @@
   waterify(RM.stream, 0.22, 1.1, false, 'stream');
   RM.water.roughness = 0.04; RM.water.envMapIntensity = 1.0;
   waterify(RM.water, 0.06, 1.6, false, 'puddle');
+  softPatch(RM.water, '\tdiffuseColor.rgb *= mix( 0.7, 1.0, smoothstep( 0.2, 0.7, pIn ) );');
+  softPatch(RM.mud, '\tdiffuseColor.rgb *= mix( 1.5, 0.85, smoothstep( 0.1, 0.6, pIn ) ) * ( 0.85 + 0.3 * pn.g );');
+  softPatch(RM.ice, '\tdiffuseColor.rgb = mix( vec3( 0.86, 0.93, 0.97 ), diffuseColor.rgb, smoothstep( 0.12, 0.5, pIn ) * ( 0.75 + 0.25 * pn.g ) );');
 
   /* the sea (graphics upgrade 4): a finer surface that really heaves. Long swells roll in toward the shore (vertex displacement, calmer
      close in), with a finer chop on top for the light; the crests turn a lighter green-blue and break into foam, lines of surf run in to

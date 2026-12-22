@@ -60,7 +60,7 @@
   /* what holds the signs up: one light road-sign gantry over the whole road, a slim white post on every line between two answers, a beam
      with a blue band and two hangers to each sign. One mesh for all of it, plain and pale, so that the answers are what stands out */
   function gateFrame(n, W, bw) {
-    var k = new Kit(), i, x, top = 3.3 + bw / 4, WH = 0xeef1f3, GY = 0xb9c1c8, BL = 0x2f6fc4;
+    var k = new WKit(), i, x, top = 3.3 + bw / 4, WH = 0xeef1f3, GY = 0xb9c1c8, BL = 0x2f6fc4;
     for (i = 0; i <= n; i++) {
       x = -QG_EDGE + W * i;
       k.lathe([[0.3, 0], [0.3, 0.1], [0.18, 0.22], [0.145, 0.5]], 10, x, 0, 0, GY); k.lathe([[0.145, 0.5, 0xdde2e6], [0.1, 5.2, WH]], 10, x, 0, 0, WH); k.lathe([[0.148, 0.95], [0.142, 1.35]], 10, x, 0, 0, BL);
@@ -139,14 +139,8 @@
   var SPELL_ORDER = SPELL_DATA.sets.map(function (st) { return st.key; });
   /* 1.5: how many sentences were made with Upstage Solar (each set counts its own, data/spell.json "ai"); the title and the set details say so */
   var SPELL_AI = SPELL_DATA.sets.reduce(function (n, st) { return n + (st.ai || 0); }, 0), SPELL_ALL = SPELL_DATA.sets.reduce(function (n, st) { return n + st.items.length; }, 0);
-  (function () { var el = $('title-credit-text'); if (el && SPELL_AI) el.textContent = '맞춤법 문장 ' + SPELL_ALL + '개 가운데 ' + SPELL_AI + '개는 업스테이지 Solar AI로 만들고 검증했어요'; })();
+  (function () { var el = $('title-credit-text'); if (el && SPELL_AI) el.textContent = '맞춤법 문장 ' + SPELL_ALL + '개 가운데 ' + SPELL_AI + '개는 업스테이지 Solar AI로 만들고 검증했어요.'; })();
   function spellSel() { var s = save.quiz.sel, k = s.spell || 'dwae'; return { subject: 'spell', sets: k === 'all' ? SPELL_ORDER.slice() : [own(SPELL_SETS, k) ? k : 'dwae'], type: 'spell', pace: s.pace, foe: s.foe !== 'off', style: s.style === 'shoot' ? 'shoot' : 'gate' }; }
-  /* how many answers stand on the road for these sets: 2, or 2~3 (1.5: it said 2~4, which no set has) */
-  function spellChoices(sets) {
-    var lo = 9, hi = 0;
-    sets.forEach(function (k) { (SPELL_SETS[k] ? SPELL_SETS[k].items : []).forEach(function (it) { var n = 1 + it.w.length; if (n < lo) lo = n; if (n > hi) hi = n; }); });
-    return hi ? (lo === hi ? hi + '개' : lo + '~' + hi + '개') : '2개';
-  }
   function setLabel(sets) { return sets.length === SPELL_ORDER.length ? '모든 묶음' : sets.map(function (k) { return SPELL_SETS[k].name; }).join('·'); }
   function quizSel() { var s = save.quiz.sel; return { dans: s.dan === 'all' ? [2, 3, 4, 5, 6, 7, 8, 9] : s.dan.split(',').map(Number), type: s.type, pace: s.pace, foe: s.foe !== 'off', style: s.style === 'shoot' ? 'shoot' : 'gate' }; }
   /* enemies on a quiz road, as in the original missions: f = { drones, kami, strike, buggy, traffic }. null: only the gates */
@@ -161,7 +155,7 @@
     m.kind = spell ? 'spell' : 'quiz'; m.goal = 'quiz'; m.name = spell ? '맞춤법 ' + setLabel(o.sets) : '구구단 ' + danLabel(o.dans); m.label = QUIZ_TYPES[o.type].name; m.quiz = o;
     m.farm = o.foe && m.region === 'country' ? 0.6 : 0; m.road = { order: ['hill'], gap: [300, 420] };
     quizFoes(m, o.foe ? { drones: 0.5, buggy: true, traffic: 1.2 } : null);
-    m.aim = (o.style === 'shoot' ? '문제를 보고 정답이 적힌 풍선을 쏘아 맞힌다.' : '문제를 보고 정답이 적힌 깃발 문으로 지나간다.') + (spell ? ' 빈칸에 들어갈 바른 말을 고른다.' : '') + (o.foe ? ' 덤비는 폭주 차량과 드론은 쏴서 막는다.' : '') + ' 틀린 문제는 끝에 한 번 더 나온다.';
+    m.aim = o.style === 'shoot' ? '정답이 적힌 풍선을 쏘세요' : spell ? '빈칸에 맞는 말이 적힌 문으로 지나가세요' : '정답이 적힌 문으로 지나가세요';
     return m;
   }
   function quizRun() { return runKind === 'quiz' || runKind === 'spell' || runKind === 'story'; }
@@ -210,7 +204,7 @@
   function qboxSet(kick, text, cls, q, why) {
     if (qbDodge) { $('qbox').style.top = qbDodge.top; qbDodge = null; }   /* measured again for the new card */
     $('q-kick').textContent = kick; dispSet($('q-text'), text); $('qbox').className = 'qbox' + (cls ? ' ' + cls : '') + (text.length > 12 ? ' long' : '');
-    $('q-why').textContent = why || ''; $('q-why').hidden = !why;
+    $('q-why').textContent = (why || '').replace(/」(?=[가-힣])/g, '」\u2060');   /* a particle stays with its word */ $('q-why').hidden = !why;
     var h = '';
     if (q) q.opts.forEach(function (v, i) { h += '<span style="background:' + (SIGN_PLATE[QG_COL[i]] || QG_COL[i]) + '">' + esc(v) + '</span>'; });
     $('q-opts').innerHTML = h; $('q-opts').hidden = !q;
@@ -225,7 +219,7 @@
   /* a party balloon: a pear-shaped skin with a soft light on its shoulder and a darker foot, the knot, and two strings that carry the sign */
   var balloonMat = null;
   function balloonGeo(hex, bw) {
-    var k = new Kit(), L = [], i, y, P, N, K, q, base = lin(hex), top = 1.35 + bw / 4;
+    var k = new WKit(), L = [], i, y, P, N, K, q, base = linC(hex), top = 1.35 + bw / 4;
     for (i = 0; i <= 12; i++) { y = -Math.cos(i / 12 * Math.PI); L.push([Math.sin(i / 12 * Math.PI) * 0.86 * (y < 0 ? 1 + y * 0.2 * -y : 1), y * (y < 0 ? 1.08 : 0.94)]); }
     k.lathe(L, 20, 0, 3.36, 0, hex, { soft: true }); k.lathe([[0.02, 0.14], [0.1, 0], [0.03, 0.02]].reverse(), 8, 0, 2.18, 0, litC(hex, 0.7));
     [-1, 1].forEach(function (e) { k.rod(0, 2.24, 0, e * bw * 0.36, top - 0.06, 0, 0.014, 0xf2f2ee, 4); });
@@ -286,15 +280,15 @@
     if (ok) {
       if (first) { quiz.ok++; quiz.combo++; quiz.best = Math.max(quiz.best, quiz.combo); score += 100 + 20 * Math.min(quiz.combo - 1, 5); scrap += 20; }
       else { score += 50; scrap += 10; }   /* fixed at the end: half */
-      buff.nitro = Math.max(buff.nitro, 1.2); sfx('item');
+      buff.nitro = Math.max(buff.nitro, 1.2); sfx('correct', first ? quiz.combo : 1);
       if (EDU.arms) player.hp = Math.min(car.hp, player.hp + car.hp * 0.2);   /* a right answer repairs a fifth of the car: solving keeps you on the road */
       spawnRing(px, 0, 9, 0.45, 0, COL.cyan); spawnP('glow', px, 1.4, 0, 0, 0, 0, 0.4, 4, 12, COL.cyan, 0.9, 0);
-      qboxSet((quiz.combo >= 3 ? quiz.combo + '개 연속 정답!' : '정답!') + (EDU.arms ? ' · 수리 +20%' : ''), q.full, 'ok');
+      qboxSet('', q.full, 'ok');
     } else {
-      quiz.combo = 0; player.v = Math.max(car.vmin, player.v * 0.7); sfx('thud');
-      qboxSet(dk.queued ? '정답은 이거예요 · 끝에 한 번 더 나와요' : '정답은 이거예요', q.full, 'no', null, q.why);
+      quiz.combo = 0; player.v = Math.max(car.vmin, player.v * 0.7); sfx('wrong');
+      qboxSet('정답은 이거예요', q.full, 'no', null, q.why);
     }
-    quizToast(ok, q, dk.queued);
+    quizToast(ok);
     quiz.phase = 'show'; quiz.t = ok ? 1.6 : (q.why ? 3.6 : 2.4);   /* a spelling miss shows why, which takes longer to read */
   }
   function quizStep(dt, px, car) {
@@ -325,8 +319,8 @@
       if (quiz.b) { quiz.b.g.visible = false; quiz.b = null; }
       if (quiz.style === 'shoot') { balloonsShow(q); quiz.hold = think; }
       else { quiz.d = dist + Math.max(70, veff * think); gatesShow(q); quiz.g.g.position.set(0, 0, dist - quiz.d); }
-      qboxSet(dk.i > dk.main ? '다시 풀기' : '문제 ' + dk.i + ' / ' + dk.main, q.text, '', q);
-      sfx('cycle'); storyRadio(dk);
+      qboxSet(dk.i > dk.main ? '다시 풀기' : '', q.text, '', q);   /* the count stands at the top left */
+      sfx('ask'); storyRadio(dk);
     } else if (quiz.phase === 'ask' && quiz.g && dist >= quiz.d) quizJudge(clamp(Math.floor((px + QG_EDGE) / quiz.g.W), 0, q.n - 1), px, car);
     else if (quiz.phase === 'ask' && quiz.b && quiz.shotPick >= 0) quizJudge(quiz.shotPick, px, car);
     else if (quiz.phase === 'ask' && quiz.b && quiz.b.g.position.z > -1.5) quizJudge(clamp(Math.floor((px + QG_EDGE) / quiz.b.W), 0, q.n - 1), px, car);
@@ -336,7 +330,7 @@
     var dk = quiz.deck;
     if (!dk) return { f: 0, txt: '' };
     var n = Math.min(dk.i, dk.main), extra = dk.items.length - dk.main;
-    return { f: dk.log.length / dk.items.length, txt: (dk.i > dk.main ? '다시 풀기 ' + (dk.i - dk.main) + ' / ' + extra : '문제 ' + Math.max(1, n) + ' / ' + dk.main) + ' · 맞힘 ' + quiz.ok };
+    return { f: dk.log.length / dk.items.length, txt: dk.i > dk.main ? '다시 ' + (dk.i - dk.main) + ' / ' + extra : Math.max(1, n) + ' / ' + dk.main };
   }
   /* the result panel for a quiz run; returns the sound to play */
   function quizResult(win) {
@@ -348,11 +342,10 @@
     save.scrap += got; storeSave(); setMusic('menu'); quizOff();
     $('res-grid').innerHTML = spell ? spellTable(dk.sets, asked) : factGrid(dk.dans.slice().sort(), asked);
     $('res-title').textContent = !win ? '차가 멈췄어요' : all ? '모두 맞혔어요!' : (sc.right >= sc.total * 0.7 ? '잘했어요' : '끝까지 달렸어요');
-    $('res-story').textContent = !win ? failWhy + ' ' + quiz.deck.main + '문제 가운데 ' + sc.total + '문제까지 풀고 ' + sc.right + '문제를 맞혔다.'
-      : sc.total + '문제 가운데 ' + sc.right + '문제를 맞혔다.' + (sc.missed.length ? ' 틀린 문제는 끝에서 ' + sc.fixed + '개를 다시 맞혔다.' : '');
-    resRows([['문제', mission.name + (spell ? '' : ' · ' + QUIZ_TYPES[dk.type].name)], ['맞힌 문제', sc.right + ' / ' + sc.total], ['가장 긴 연속 정답', quiz.best + '개'],
-      ['다시 볼 문제', !sc.missed.length ? '없음' : (spell ? '<span class="lines">' : '') + sc.missed.filter(function (k, i) { return sc.missed.indexOf(k) === i; }).map(function (k) { return esc(fullOf[k]); }).join(spell ? '<br>' : ', ') + (spell ? '</span>' : '')], ['점수', N(score)]]);   /* sentences one under another, from the left (1.5) */
-    $('res-reward').textContent = (win ? '고철 ' + got : '모은 고철의 절반 ' + got) + ' · 보유 ' + N(save.scrap);
+    $('res-story').textContent = !win ? failWhy : sc.fixed ? '틀린 문제 가운데 ' + sc.fixed + '개는 끝에서 다시 맞혔어요.' : '';
+    resRows([['맞힌 문제', sc.right + ' / ' + sc.total], ['연속 정답', quiz.best >= 2 ? quiz.best + '개' : ''],
+      ['다시 볼 문제', !sc.missed.length ? '' : (spell ? '<span class="lines">' : '') + sc.missed.filter(function (k, i) { return sc.missed.indexOf(k) === i; }).map(function (k) { return esc(fullOf[k]); }).join(spell ? '<br>' : ', ') + (spell ? '</span>' : '')]]);   /* sentences one under another, from the left (1.5) */
+    $('res-reward').textContent = got ? '고철 ' + N(got) + '개를 모았어요. 지금 ' + N(save.scrap) + '개' : '';
     if (runKind === 'story') return storyAfter(sc, win);
     return !win ? 'fail' : all ? 'record' : (sc.right >= sc.total * 0.7 ? 'win' : 'fail');
   }
@@ -372,7 +365,7 @@
       }
       h += '</tr>';
     });
-    return h + '</table><div class="flegend"><span>★ 잘함 (세 번 연속 맞힘)</span><span>● 연습 중</span><span>▲ 어려움 (최근 첫 답이 틀림)</span><span>빈칸 처음</span></div>';
+    return h + '</table><div class="flegend"><span>★ 잘함</span><span>● 연습 중</span><span>▲ 어려움</span><span>표시 없음: 처음</span></div>';
   }
   function levelCount(dans, zero) {
     var c = { good: 0, learn: 0, hard: 0, 'new': 0, n: 0 };
@@ -393,30 +386,23 @@
     /* 1단 and ×0 (이야기 9장) join the record once they have been asked */
     var keys = Object.keys(save.quiz.facts), all = keys.some(function (k) { return /^1x/.test(k); }) ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [2, 3, 4, 5, 6, 7, 8, 9],
       zero = keys.some(function (k) { return /x0$/.test(k); }), c = levelCount(all, zero), runs = save.quiz.runs || [], h = '';
-    $('rec-sum').textContent = c.n + '문제 가운데 잘함 ' + c.good + ' · 연습 중 ' + c.learn + ' · 어려움 ' + c.hard + ' · 처음 ' + c['new'];
+    $('rec-sum').textContent = !c.good && !c.hard && !c.learn ? '문제를 풀면 잘하는 것과 어려운 것이 여기에 나타나요.' : c.n + '문제 가운데 ' + c.good + '문제를 잘해요.' + (c.hard ? ' 어려운 문제는 ' + c.hard + '개예요.' : '');
     $('rec-grid').innerHTML = factGrid(all);
     $('rec-spell').innerHTML = spellTable(SPELL_ORDER);
-    runs.slice(-10).reverse().forEach(function (r) { h += row(r.day, r.name + ' · ' + r.type + ' · ' + r.right + ' / ' + r.total); });
-    $('rec-runs').innerHTML = h || row('아직', '한 판을 끝내면 여기에 남습니다.');
+    runs.slice(-10).reverse().forEach(function (r) { h += row(r.day, r.name + ', ' + r.right + ' / ' + r.total); });
+    $('rec-runs').innerHTML = h || row('아직 없음', '한 판을 끝내면 여기에 남아요.');
   }
   function dayText(t) { var d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
   /* menu: what to ask */
   var DAN_OPTS = [['2', '2단'], ['3', '3단'], ['4', '4단'], ['5', '5단'], ['6', '6단'], ['7', '7단'], ['8', '8단'], ['9', '9단'], ['2,5', '2단과 5단'], ['3,6', '3단과 6단'], ['4,8', '4단과 8단'], ['all', '2단~9단 모두']];
+  var TYPE_TIP = { seq: '× 1부터 차례로 나와요.', mix: '순서 없이 섞여 나와요.', blank: '7 × □ = 21처럼 곱하는 수를 찾아요.', rev: '21 = 7 × □처럼 답에서 거꾸로 찾아요.' };
   function renderQuiz() {
-    var s = save.quiz.sel, spell = selKind === 'spell', o = spell ? spellSel() : quizSel(), t = QUIZ_TYPES[o.type], p = QUIZ_PACE[o.pace];
+    var s = save.quiz.sel, spell = selKind === 'spell', o = spell ? spellSel() : quizSel(), st = spell && o.sets.length === 1 ? SPELL_SETS[o.sets[0]] : null;
     $('opt-dan').value = s.dan; $('opt-qtype').value = s.type; $('opt-pace').value = s.pace; $('opt-spell').value = s.spell || 'dwae';
-    $('lb-dan').hidden = spell; $('lb-qtype').hidden = spell; $('lb-spell').hidden = !spell;
-    var balloon = o.style === 'shoot';   /* gates or balloons, as chosen */
-    $('quiz-premise').textContent = spell ? '새벽: “마성의 글자 칩도 말썽이야. 빈칸에 들어갈 바른 말이 ' + (balloon ? '적힌 풍선을 맞혀 줘.”' : '적힌 문으로 지나가 줘.”') : '새벽: “마성이 계산을 까먹었어. 길마다 숫자 갈림길이 생겼는데, 맞는 답이 ' + (balloon ? '적힌 풍선을 맞히면' : '적힌 문으로 지나가면') + ' 다시 기억해.”';
     $('opt-foe').value = s.foe === 'off' ? 'off' : 'on'; $('opt-style').value = o.style;
-    if (spell) {
-      var st = o.sets.length === 1 ? SPELL_SETS[o.sets[0]] : null;
-      var aiN = st ? (st.ai || 0) : SPELL_AI, allN = st ? st.items.length : SPELL_ALL;
-      $('quiz-brief').innerHTML = row('문제 수', '10문제') + row('요령', st ? st.tip : '모든 묶음에서 섞어 나온다. 덜 익힌 문장이 더 자주 나온다.') +
-        row('문장', allN + '개' + (aiN ? ' · ' + (aiN === allN ? '모두' : aiN + '개는') + ' 업스테이지 Solar AI로 만들고 검증' : '')) +
-        row('보기', (o.style === 'shoot' ? '풍선 ' : '깃발 문 ') + spellChoices(o.sets)) + row('생각할 시간', '약 ' + (p.t + t.think) + '초 (문장을 읽는 시간 2초 더함)') + row('틀리면', '정답 문장과 까닭을 보여 준다. 그 문제는 끝에 한 번 더 나온다.');
-      return;
-    }
-    $('quiz-brief').innerHTML = row('문제 수', o.type === 'seq' ? o.dans.length * 9 + '문제 (단마다 1부터 9까지)' : '10문제') + row('보기', (o.style === 'shoot' ? '숫자 풍선 ' : '깃발 문 ') + t.opts + '개') + row('푸는 법', o.style === 'shoot' ? '정답 풍선을 쏘아 맞힌다. 못 쏘면 차가 들이받는 풍선이 답이 된다' : '정답이 적힌 문으로 지나간다') +
-      row('생각할 시간', (o.style === 'shoot' ? '풍선이 앞에 멈춰 기다리는 시간 약 ' : '문제가 나오고 문에 닿기까지 약 ') + (p.t + t.think) + '초') + row('틀리면', '차가 잠깐 느려지고 정답을 보여 준다. 그 문제는 끝에 한 번 더 나온다.');
+    $('dan-grid').hidden = spell; $('lb-qtype').hidden = spell; $('lb-spell').hidden = !spell;
+    if (!spell) $('dan-grid').innerHTML = DAN_OPTS.map(function (o) { return '<button type="button" data-pick="' + o[0] + '" aria-pressed="' + (o[0] === s.dan) + '">' + (o[0] === 'all' ? '모두' : o[0].replace(',', ', ') + '단') + '</button>'; }).join('');
+    $('quiz-tip').textContent = spell ? (st ? st.tip : '모든 묶음에서 섞어 나와요. 덜 익힌 문장이 더 자주 나와요.') : TYPE_TIP[o.type] || '';
+    /* what is folded away, in a few words */
+    $('quiz-now').textContent = QUIZ_PACE[o.pace].name + ', ' + REGIONS[cond.region].short + ', ' + TIME_LABEL[cond.time] + ', ' + WEATHERS[cond.weather].name;
   }

@@ -267,7 +267,7 @@
   function cutTo(name) { shotName = name; shotT = 0; shotCut = true; shotSide = player.x > 0 ? -1 : 1; }
 
   var _explode = explode;
-  explode = function (x, y, z, size, vzRel, bodyMat) { _explode(x, y, z, size, vzRel, bodyMat); sfx('boom', size); };
+  explode = function (x, y, z, size, vzRel, bodyMat) { _explode(x, y, z, size, vzRel, bodyMat); sfx('boom', size, x - player.x, z); };
 
   function addScore(base) { score += Math.round(base * (veff / 27.8) / 10) * 10; }
   function killEnemy(i, silent) {

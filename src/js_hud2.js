@@ -1,5 +1,5 @@
   /* ---------- HUD pieces from the mockup: a round speed gauge drawn with Canvas2D, the run's ten questions as dots,
-     the combo badge, cooldown rings on the round skill buttons, the question's countdown bar and the right/wrong toast ---------- */
+     cooldown rings on the round skill buttons and the toast for a right answer ---------- */
   var gaugeCv = $('spd-gauge'), gaugeX = gaugeCv.getContext('2d'), gaugeKey = '';
   function drawGauge(car) {
     var f = clamp(veff / car.vmax, 0, 1), tg = clamp(player.thr, 0, 1), nitro = buff.nitro > 0 ? clamp(buff.nitro / 8, 0, 1) : 0;
@@ -23,10 +23,9 @@
     /* where the lever asks the speed to go */
     var at = a0 + (a1 - a0) * (car.vmin + tg * (car.vmax - car.vmin)) / car.vmax;
     x.fillStyle = '#ffffff'; x.beginPath(); x.arc(c + Math.cos(at) * (r + W * 0.06), c + Math.sin(at) * (r + W * 0.06), W * 0.018, 0, Math.PI * 2); x.fill();
-    /* nitro bar under the number */
+    /* nitro: a short bar under the number, only while it burns */
     var bw = W * 0.36, by = c + r * 0.76;   /* below the terrain label */
     x.lineCap = 'butt';
-    x.fillStyle = 'rgba(255,255,255,0.12)'; x.beginPath(); x.roundRect(c - bw / 2, by, bw, W * 0.03, W * 0.015); x.fill();
     if (nitro > 0) { x.fillStyle = '#22e1ff'; x.beginPath(); x.roundRect(c - bw / 2, by, bw * nitro, W * 0.03, W * 0.015); x.fill(); }
   }
   function setVar(el, name, v) { var k = el.id + name; if (hudCache[k] !== v) { hudCache[k] = v; el.style.setProperty(name, v); } }
@@ -49,17 +48,12 @@
       }
     }
     if (hudCache.hasDots !== !!dk) { hudCache.hasDots = !!dk; $('obj-dots').hidden = !dk; document.querySelector('.chip.obj').classList.toggle('dots', !!dk); }
-    var combo = dk && quiz.combo >= 2 ? quiz.combo + ' 연속' : '';
-    if (hudCache.combo !== combo) { hudCache.combo = combo; $('combo').textContent = combo; $('combo').hidden = !combo; }
-    /* the bar fills as the gates come up (they are the real deadline), or over the thinking time when shooting */
   }
-  /* the toast: 「정답!」 or 「아쉬워요」 big in the middle of the road */
-  function quizToast(ok, q, again) {
+  /* the toast says one thing, that it was right; a miss is spoken by the card alone, with the answer in it (1.7) */
+  function quizToast(ok) {
     var el = $('qtoast');
     $('caption').hidden = true; capHold = 0;   /* a radio hint still showing would sit under the toast */
-    if (!ok && q.why && window.innerHeight <= 600 && window.innerHeight > window.innerWidth) { el.classList.remove('show'); return; }   /* a small portrait screen: the card already says it, and the toast covered the explanation (1.5) */
-    $('qtoast-t').textContent = ok ? (quiz.combo >= 3 ? quiz.combo + '개 연속!' : '정답!') : '아쉬워요';
-    dispSet($('qtoast-s'), ok ? (EDU.arms ? '수리 +20% · 니트로' : '니트로') : q.full + (again ? ' · 끝에 한 번 더' : ''));
-    el.style.setProperty('--tc', ok ? '#35e08a' : '#ff5468');
+    if (!ok) { el.classList.remove('show'); return; }
+    $('qtoast-t').textContent = quiz.combo >= 3 ? quiz.combo + '개 연속!' : '정답!';
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   }
