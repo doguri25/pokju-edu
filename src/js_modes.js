@@ -4,10 +4,10 @@
     ta: { name: '타임어택', sub: '같은 길에서 기록 겨루기' },
     race: { name: '레이싱', sub: '경쟁 차량 5대와 순위 다툼' },
     surv: { name: '서바이벌', sub: '쓰러질 때까지 버티기' },
-    story: { name: '이야기', sub: '고장 난 마성을 구구단과 맞춤법으로 고치기' },
-    quiz: { name: '구구단', sub: '정답이 적힌 깃발 문으로 지나가기' },
-    spell: { name: '맞춤법', sub: '빈칸에 들어갈 바른 말 고르기' },
-    free: { name: '연습 주행', sub: '문제 없이 길과 차에 익숙해지기' },
+    story: { name: '이야기', sub: '고장 난 마성 고치기' },
+    quiz: { name: '구구단', sub: '정답 문으로 지나가기' },
+    spell: { name: '맞춤법', sub: '바른 말 고르기' },
+    free: { name: '연습 주행', sub: '문제 없이 달리기' },
     tut: { name: '운전 연습', sub: '조작과 이야기 익히기' }
   };
   var KIND_ORDER = ['story', 'quiz', 'spell', 'free'],   /* learning edition: the original modes stay in the code but are not offered; the quiz modes join this list */

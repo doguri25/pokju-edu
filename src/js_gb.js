@@ -1,5 +1,5 @@
   /* ---------- flow ---------- */
-  var holdX = null, aimed = true, menuTab = 'car', steerWant = null, humpT = 0, gearT = 0, susp = { f: 0, vf: 0, r: 0, vr: 0, ro: 0, vro: 0, q: [] }, picks = 0, hunts = 0, huntT = 0, stepT = 0, stepDir = 0, burstT = 0, hornT = 0, padBasic = false, nextCargoD = 0, rushLimit = 0, hitGlowK = 0, helpThen = null, touchUI = false;
+  var holdX = null, aimed = true, menuTab = 'mode', steerWant = null, humpT = 0, gearT = 0, susp = { f: 0, vf: 0, r: 0, vr: 0, ro: 0, vro: 0, q: [] }, picks = 0, hunts = 0, huntT = 0, stepT = 0, stepDir = 0, burstT = 0, hornT = 0, padBasic = false, nextCargoD = 0, rushLimit = 0, hitGlowK = 0, helpThen = null, touchUI = false;
   function clearAll() {
     var i;
     clearRivals(); smokeT = 0; jamT = 0; chaseT = rnd(7, 11); susp.f = susp.vf = susp.r = susp.vr = susp.ro = susp.vro = 0; susp.q.length = 0; farmT = 4; zoneNow = ''; zoneSeen = ''; humpT = 0; picks = 0; hunts = 0; huntT = 3; dmgLog = {}; stepT = 0; burstT = 0; hornT = 0; dmgReset(); nextCargoD = dist + 70; gearT = 1;
@@ -37,13 +37,7 @@
   }
   function dirText(m) { return m.dir > 0 ? '정주행' : '역주행'; }
   function kindText() { return runKind === 'mis' ? dirText(mission) : KINDS[runKind].name; }
-  function cardKick(misIdx) {
-    var cw = ' · ' + REGIONS[mission.region || 'city'].short + ' · ' + WEATHERS[mission.weather || 'clear'].name;
-    if (runKind === 'ta' || runKind === 'race') return KINDS[runKind].name + ' · ' + mission.timeLabel + cw + ' · ' + (mission.n / 1000).toFixed(1) + ' km';
-    if (runKind === 'story') return '이야기 ' + (misIdx + 1) + '장 · ' + mission.why;
-    if (runKind === 'surv' || runKind === 'free' || runKind === 'quiz' || runKind === 'spell' || runKind === 'tut') return KINDS[runKind].name + ' · ' + mission.why;
-    return (mission.part ? mission.part + ' · ' : '') + '미션 ' + (misIdx + 1) + ' · ' + mission.timeLabel + cw + ' · ' + dirText(mission);
-  }
+  function cardKick() { return REGIONS[mission.region || 'city'].short + ', ' + mission.timeLabel + ', ' + WEATHERS[mission.weather || 'clear'].name; }
   function bestText() {
     if (runKind === 'race') { var q = save.race[runTA]; return q && q.rank ? '최고 ' + q.rank + '위 ' + fmtT(q.t) : '첫 도전'; }
     if (runKind === 'surv') return save.surv.best ? '최고 ' + save.surv.best.toLocaleString('ko-KR') + '점' : '첫 도전';
@@ -83,16 +77,14 @@
       briefT = 3.2; mixEnv(1); tr.fade = 1; shotCut = true; offX = 0; offY = 0;
       if (rolling) { player.thr = 0; player.v = car.vmin; }   /* time attack and races: every car starts rolling at 50 km/h with the lever at the bottom */
       var bt = bestText();
-      showCard(cardKick(misIdx), mission.name, runKind === 'mis' ? '새벽: ' + mission.why + ' ' + mission.aim : mission.aim + (bt ? ' ' + bt + '.' : ''));
+      showCard(cardKick(), mission.name, runKind === 'mis' ? '새벽: ' + mission.why + ' ' + mission.aim : mission.aim + (bt ? ' ' + bt + '.' : ''));
       $('demo').classList.remove('carded');
     }
     document.body.classList.toggle('cine', isDemo);
-    /* the tag beside it already says 구구단 or 맞춤법: on a phone the title had room only for that word and cut the 단 or the set (1.5) */
-    var objT = mission.name, kw = runKind === 'quiz' || runKind === 'spell' ? KINDS[runKind].name + ' ' : '';
-    dispSet($('obj-title'), kw && objT.indexOf(kw) === 0 ? objT.slice(kw.length) : objT); $('tag-time').textContent = mission.timeLabel + (mission.weather && mission.weather !== 'clear' ? ' · ' + WEATHERS[mission.weather].name : '');
-    $('tag-dir').textContent = kindText(); $('tag-dir').className = mission.dir > 0 ? 'tag' : 'tag rev';
-    $('clock-best').textContent = bestText();
-    $('car-name').textContent = car.name; $('skill-name').textContent = car.skillName; $('basic-name').textContent = BASICS[car.basic].name;
+    $('skill-name').textContent = car.skillName; $('basic-name').textContent = BASICS[car.basic].name;
+    /* the clock only where time is what counts; points and scrap only where they are the goal (1.7) */
+    $('hud').querySelector('.obj').hidden = runKind === 'tut';   /* the lesson's card counts its own steps */
+    $('clock').hidden = quizRun() || runKind === 'free' || runKind === 'tut'; $('tally').hidden = isDemo || !(runKind === 'surv' || runKind === 'mis');
     if (quizRun() && !isDemo) quizBegin(); else quizOff();
     hudCache = {}; hud();
   }
@@ -151,7 +143,7 @@
     tr.phase = name;
     if (name.slice(0, 4) === 'open') { op = OPENING[+name.slice(4)]; tr.t = 3.6; target = PRESETS[op[3]]; mixEnv(1); showCard(op[0], op[1], op[2]); cutTo(op[4]); tr.fade = 1; }
     else if (name === 'title') { tr.t = 3.8; target = PRESETS[mission.time]; mixEnv(1); tr.fade = 1; showCard('한울시 · 관제 AI 「마성」이 도로를 빼앗은 날', '폭주전설', '실제 제원으로 달리는 차량 ' + CAR_ORDER.length + '종 · 무기 10종 · 미션 ' + MISSIONS.length + '개 · 배경 ' + REGION_ORDER.length + '곳 · 모드 5가지'); cutTo('establish'); }
-    else if (name === 'mission') { tr.t = 3.4; showCard(cardKick(runMission), mission.name, mission.aim); cutTo('aerial'); }
+    else if (name === 'mission') { tr.t = 3.4; showCard(cardKick(), mission.name, mission.aim); cutTo('aerial'); }
     else if (name === 'car') { tr.t = 3.8; showCard(car.role, car.name, '최고속도 ' + car.spec.top + ' km/h · 토크 ' + car.spec.nm.toLocaleString('ko-KR') + ' Nm · ' + loadoutText(car.loadout) + ' · ' + car.skillName); cutTo('orbit'); }
     else if (name === 'play') { tr.t = 15; $('card').hidden = true; $('demo').classList.remove('carded'); cutTo(SHOT_ORDER[shotIdx % SHOT_ORDER.length]); slowCd = 3; eventCd = 4; spawnT = 0.1; nextRowDist = dist + 5; }
     else if (name === 'end') { tr.t = 5.5; tr.fade = 1; showCard('마성 타워의 전원을 내려라', '폭주전설', '차량 ' + CAR_ORDER.length + '종 · 무기 10종 · 미션 ' + MISSIONS.length + '개 · 배경 ' + REGION_ORDER.length + '곳 · 모드 5가지 · 지금 출발'); cutTo('orbit'); }
@@ -190,21 +182,21 @@
   function row(dt, dd) { return '<dt>' + dt + '</dt><dd>' + dd + '</dd>'; }
   /* the detail of the chosen car opens directly under the row of the chosen card */
   function carDetailHTML() {
-    var c = CARS[selCar], lo = loadoutOf(selCar), open = carOpen(selCar), n = 0, s, sp = c.spec, lack = c.price - save.scrap;
-    for (s in c.anchors) n++;
-    return '<div class="inline" id="car-inline"><div class="picked"><b id="pick-name">' + c.name + '</b><span id="pick-role">' + c.role + '</span></div>' +
-      (open ? '' : '<button type="button" class="buy" id="buy" data-buy-car="' + selCar + '"' + (lack > 0 ? ' disabled' : '') + '>' + (lack > 0 ? '고철 ' + lack + ' 부족 (가격 ' + c.price + ')' : '고철 ' + c.price + '으로 구입') + '</button>') +
-      '<dl class="detail" id="car-detail">' +
-      row('최고속도', sp.top + ' km/h' + (sp.lim ? ' (속도제한장치)' : (sp.est ? ' (추정)' : '')) + meter(sp.top / SPEC_MAX.top)) +
-      row('최대토크', sp.nm.toLocaleString('ko-KR') + ' Nm (' + (sp.nm / 9.807).toFixed(1) + ' kg·m)' + meter(sp.nm / SPEC_MAX.nm)) +
-      row('출력·중량', sp.ps + ' PS · ' + sp.kg.toLocaleString('ko-KR') + ' kg' + (sp.kgEst ? ' (추정)' : (sp.kgNote ? ' (' + sp.kgNote + ')' : '')) + ' · ' + sp.drive + ' · ' + FUEL_LABEL[sp.fuel]) +
-      row('가속', (sp.t100 ? '0→100 km/h ' + sp.t100 + '초' + (sp.t100est ? ' (추정)' : '') : '0→100 km/h 자료 없음') + '. 게임에서는 50 km/h에서 최고속도의 90%까지 약 ' + c.upTime + '초') +
-      row('오르막', '10% 경사에서 ' + c.climb + ' km/h 유지' + meter(c.climb / SPEC_MAX.climb)) +
-      row('핸들링', '민첩성 ' + c.agility.toFixed(1) + meter(c.agility / 10) + '고속 안정성 ' + c.stability.toFixed(1) + meter(c.stability / 10)) +
-      row('험로·눈길', '험로 주파 ' + (c.rough * 10).toFixed(1) + meter(c.rough) + (sp.drive === '사륜' ? '사륜구동이라 미끄러운 길에서 접지력을 덜 잃는다' : (sp.drive === '후륜' ? '후륜구동이라 눈길과 빗길에서 가장 많이 미끄러진다' : '전륜구동, 미끄러운 길에서는 보통이다'))) +
-      row('주행 느낌', c.feel) + row('타이어', TIRES[tireOf(selCar)].name) +
-      (EDU.arms ? row('내구', c.hp) + row('무기', loadoutText(lo) + ' (슬롯 ' + n + '개)') + row('특성', c.trait) + row('고유 기술', c.skillName + ': ' + c.skillDesc + ' (쿨타임 ' + c.cd + '초)') + row('기본 기술', BASICS[c.basic].name + ': ' + BASICS[c.basic].desc + ' (쿨타임 ' + BASICS[c.basic].cd + '초)') : '') + '</dl></div>';
+    var c = CARS[selCar], open = carOpen(selCar), sp = c.spec, lack = c.price - save.scrap;
+    function bar(name, val, f) { return '<div><span><em>' + name + '</em>' + val + '</span>' + meter(f) + '</div>'; }
+    return '<div class="inline" id="car-inline"><div class="picked"><b id="pick-name">' + c.name + '</b><span class="sub">' + c.role + '</span></div>' +
+      (open ? '' : '<button type="button" class="main" id="buy" data-buy-car="' + selCar + '"' + (lack > 0 ? ' disabled' : '') + '>' + (lack > 0 ? '고철 ' + lack.toLocaleString('ko-KR') + ' 더 필요해요' : '고철 ' + c.price.toLocaleString('ko-KR') + '으로 사기') + '</button>') +
+      '<div class="gauges">' + bar('최고속도', sp.top + ' km/h', sp.top / SPEC_MAX.top) + bar('힘', sp.nm.toLocaleString('ko-KR') + ' Nm', sp.nm / SPEC_MAX.nm) +
+      bar('오르막', c.climb + ' km/h', c.climb / SPEC_MAX.climb) + bar('험한 길', (c.rough * 10).toFixed(1), c.rough) + '</div>' +
+      '<dl class="detail">' + row(c.skillName, c.skillDesc) + row(BASICS[c.basic].name, BASICS[c.basic].desc) + '</dl>' +
+      '<details id="car-more"' + (carMore ? ' open' : '') + '><summary>제원 자세히</summary><dl class="detail">' +
+      row('출력', sp.ps + ' PS, ' + sp.drive + ', ' + FUEL_LABEL[sp.fuel]) + row('무게', sp.kg.toLocaleString('ko-KR') + ' kg' + (sp.kgEst ? ' (추정)' : (sp.kgNote ? ' (' + sp.kgNote + ')' : ''))) +
+      row('가속', sp.t100 ? '100 km/h까지 ' + sp.t100 + '초' + (sp.t100est ? ' (추정)' : '') : '자료 없음') +
+      row('다루기', '민첩성 ' + c.agility.toFixed(1) + ', 고속 안정성 ' + c.stability.toFixed(1)) +
+      row('튼튼함', c.hp + (c.shieldRegen ? ', 방어막 ' + c.shieldRegen + '초마다 재생' : '')) +
+      row('느낌', c.feel) + row('타이어', TIRES[tireOf(selCar)].name) + '</dl></details></div>';
   }
+  var carMore = false;
   function renderGrid() {
     var html = '', lastG = '', col = 0, pend = false;
     function flush() { if (pend) { html += carDetailHTML(); pend = false; } }
@@ -212,53 +204,47 @@
       var c = CARS[k], open = carOpen(k);
       if (c.group !== lastG) { flush(); lastG = c.group; col = 0; html += '<h3>' + GROUP_LABEL[c.group] + '</h3>'; }
       else if (col === 3) { flush(); col = 0; }
-      html += '<button type="button" class="card' + (open ? '' : ' locked') + '" id="car-' + k + '" data-car="' + k + '" aria-pressed="' + (k === selCar) + '" aria-expanded="' + (k === selCar) + '"><img id="cimg-' + k + '" src="' + (THUMB['c:' + k] || BLANK) + '" alt=""><b>' + c.name + '</b><span>' +
-        (open ? c.role.split(' · ')[1] : '고철 ' + c.price) + '</span></button>';
+      html += '<button type="button" class="card' + (open ? '' : ' locked') + '" id="car-' + k + '" data-car="' + k + '" aria-pressed="' + (k === selCar) + '" aria-expanded="' + (k === selCar) + '"><img id="cimg-' + k + '" src="' + (THUMB['c:' + k] || BLANK) + '" alt=""><b>' + c.name + '</b>' +
+        (open ? '' : '<span>고철 ' + c.price.toLocaleString('ko-KR') + '</span>') + '</button>';
       col++; if (k === selCar) pend = true;
     });
     flush();
     $('car-grid').innerHTML = html;
   }
   function renderCar() {}
-  /* item tab: every weapon and supply item is shown with its picture and a short description; the picture or 「자세히」 opens a separate detail window */
+  /* item tab (1.7): a picture, a name and what it does, and one thing to press. The picture and the words open the detail window */
   function pic(key, name) { return '<button type="button" class="pic" data-info="' + key + '" aria-label="' + name + ' 자세히 보기"><img src="' + (THUMB[key] || '') + '" alt=""></button>'; }
   function armPrice(w) { var lv = save.weapons[w] || 0; return lv === 0 ? W_PRICE[w] : (lv < 3 ? UP_PRICE[lv] : 0); }
+  function N0(v) { return v.toLocaleString('ko-KR'); }
+  function buyBtn(attr, id, what, price) { return '<button type="button" class="side" ' + attr + '="' + id + '"' + (price > save.scrap ? ' disabled' : '') + '>' + what + '<small>고철 ' + N0(price) + '</small></button>'; }
   function armButton(w) {
-    var lv = save.weapons[w] || 0, price = armPrice(w);
-    return lv >= 3 ? '<span class="sub">최고 단계</span>' : '<button type="button" class="plain" data-arm="' + w + '"' + (price > save.scrap ? ' disabled' : '') + '>' + (lv ? (lv + 1) + '단계 강화 · 고철 ' + price : '구매 · 고철 ' + price) + '</button>';
+    var lv = save.weapons[w] || 0;
+    return lv >= 3 ? '<span class="done">최고 단계</span>' : buyBtn('data-arm', w, lv ? (lv + 1) + '단계로' : '사기', armPrice(w));
   }
+  function armRow(key, name, desc, act) { return '<div class="arm">' + pic(key, name) + '<button type="button" class="arm-body" tabindex="-1" data-info="' + key + '"><b>' + name + '</b><span>' + desc + '</span></button>' + act + '</div>'; }
   function renderGear() {
     var c = CARS[selCar], lo = loadoutOf(selCar), html = '', s, w, lv, ok, tk = tireOf(selCar), th = '';
-    TIRE_ORDER.forEach(function (k) { th += '<option value="' + k + '"' + (k === tk ? ' selected' : '') + (tireOwned(k) ? '' : ' disabled') + '>' + TIRES[k].name + (tireOwned(k) ? '' : ' (미보유)') + '</option>'; });
-    html += '<div class="slot">' + pic('t:' + tk, TIRES[tk].name) + '<div class="slot-body"><label><span>타이어</span><select data-tire="1">' + th + '</select></label><p>' + TIRES[tk].desc + '. ' + TIRES[tk].stat + '</p></div></div>';
-    $('gear-head').textContent = '오 사장: “' + c.name + '에 뭘 달지 골라 봐. 달면 바로 쏴 볼 수 있어.” 가진 무기만 달 수 있고, 슬롯마다 달 수 있는 무기가 다릅니다.';
+    $('gear-head').textContent = c.name + '에 단 장비';
     for (s in c.anchors) {
-      html += '<div class="slot">' + (lo[s] ? pic('w:' + lo[s], WEAPONS[lo[s]].name) : '<span class="pic empty" aria-hidden="true"></span>') + '<div class="slot-body"><label><span>' + SLOT_LABEL[s] + '</span><select data-slot="' + s + '"><option value="">비우기</option>';
+      html += '<div class="slot">' + (lo[s] ? pic('w:' + lo[s], WEAPONS[lo[s]].name) : '<span class="pic" aria-hidden="true"></span>') + '<label>' + SLOT_LABEL[s] + '<select data-slot="' + s + '"><option value="">비워 두기</option>';
       for (w in WEAPONS) if (fits(w, s)) {
         lv = wLevel(w); ok = lv > 0 || w === c.loadout[s];
-        html += '<option value="' + w + '"' + (lo[s] === w ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + WEAPONS[w].name + (ok ? (lv > 1 ? ' ' + lv + '단계' : '') : ' (미보유)') + '</option>';
+        html += '<option value="' + w + '"' + (lo[s] === w ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + WEAPONS[w].name + (ok ? (lv > 1 ? ' ' + lv + '단계' : '') : ' (없음)') + '</option>';
       }
-      html += '</select></label><p>' + (lo[s] ? WEAPONS[lo[s]].desc + '. ' + WEAPONS[lo[s]].stat : '이 슬롯은 비어 있다') + '</p></div></div>';
+      html += '</select></label></div>';
     }
-    $('slots').innerHTML = html;
+    TIRE_ORDER.forEach(function (k) { th += '<option value="' + k + '"' + (k === tk ? ' selected' : '') + (tireOwned(k) ? '' : ' disabled') + '>' + TIRES[k].name + (tireOwned(k) ? '' : ' (없음)') + '</option>'; });
+    $('slots').innerHTML = html + '<div class="slot">' + pic('t:' + tk, TIRES[tk].name) + '<label>타이어<select data-tire="1">' + th + '</select></label></div>';
     html = '';
-    for (w in WEAPONS) {
-      lv = save.weapons[w] || 0;
-      html += '<div class="arm">' + pic('w:' + w, WEAPONS[w].name) + '<div class="arm-body"><div class="arm-head"><b>' + WEAPONS[w].name + '</b><span class="tag' + (lv ? '' : ' off') + '">' + (lv ? lv + '단계' : '미보유') + '</span></div>' +
-        '<p>' + WEAPONS[w].desc + '</p><p class="stat">' + WEAPONS[w].stat + '</p><div class="arm-btns"><button type="button" class="plain" data-info="w:' + w + '">자세히</button>' + armButton(w) + '</div></div></div>';
-    }
+    for (w in WEAPONS) { lv = save.weapons[w] || 0; html += armRow('w:' + w, WEAPONS[w].name + (lv ? ' ' + lv + '단계' : ''), WEAPONS[w].desc, armButton(w)); }
     $('armory').innerHTML = html;
     html = '';
-    ITEMS.forEach(function (it) {
-      html += '<div class="arm">' + pic('i:' + it.key, it.name) + '<div class="arm-body"><div class="arm-head"><b>' + it.name + '</b></div><p>' + it.tip + '</p><div class="arm-btns"><button type="button" class="plain" data-info="i:' + it.key + '">자세히</button></div></div></div>';
-    });
+    ITEMS.forEach(function (it) { html += '<button type="button" data-info="i:' + it.key + '"><img src="' + (THUMB['i:' + it.key] || BLANK) + '" alt="">' + it.name + '</button>'; });
     $('supply').innerHTML = html;
     html = '';
     TIRE_ORDER.forEach(function (k) {
-      var t = TIRES[k], own = !!save.tires[k];
-      html += '<div class="arm">' + pic('t:' + k, t.name) + '<div class="arm-body"><div class="arm-head"><b>' + t.name + '</b><span class="tag' + (own ? '' : ' off') + '">' + (own ? (k === tk ? '장착 중' : '보유') : '미보유') + '</span></div>' +
-        '<p>' + t.desc + '</p><p class="stat">' + t.stat + '</p><div class="arm-btns"><button type="button" class="plain" data-info="t:' + k + '">자세히</button>' +
-        (own ? (k === tk ? '' : '<button type="button" class="plain" data-fit="' + k + '">이 차에 달기</button>') : '<button type="button" class="plain" data-tirebuy="' + k + '"' + (t.price > save.scrap ? ' disabled' : '') + '>구매 · 고철 ' + t.price + '</button>') + '</div></div></div>';
+      var t = TIRES[k];
+      html += armRow('t:' + k, t.name, t.desc, !save.tires[k] ? buyBtn('data-tirebuy', k, '사기', t.price) : k === tk ? '<span class="done">달려 있음</span>' : '<button type="button" class="side" data-fit="' + k + '">달기</button>');
     });
     $('tires').innerHTML = html;
     if (infoKey) openInfo(infoKey);
@@ -269,21 +255,20 @@
     infoKey = key; $('info-img').src = THUMB[key] || '';
     if (kind === 't') {
       var tt = TIRES[id], town = !!save.tires[id];
-      $('info-title').textContent = tt.name; $('info-tag').textContent = '타이어 · 한 번 사면 모든 차에 달 수 있다';
-      body = row('설명', tt.more) + row('수치', tt.stat) + row('보유', town ? '보유' + (tireOf(selCar) === id ? ' · ' + CARS[selCar].name + '에 장착 중' : '') : '미보유') + row('가격', tt.price ? '고철 ' + tt.price : '기본 지급');
-      act.hidden = town; act.disabled = tt.price > save.scrap; act.setAttribute('data-arm', 't:' + id); act.textContent = '구매 · 고철 ' + tt.price;
+      $('info-title').textContent = tt.name; $('info-tag').textContent = '한 번 사면 모든 차에 달 수 있어요';
+      body = row('설명', tt.more) + row('수치', tt.stat);
+      act.hidden = town; act.disabled = tt.price > save.scrap; act.setAttribute('data-arm', 't:' + id); act.textContent = '고철 ' + N0(tt.price) + '으로 사기';
     } else if (kind === 'w') {
       var W = WEAPONS[id], lv = save.weapons[id] || 0, price = armPrice(id), n = 0, k;
       for (k in CARS) for (var sl in CARS[k].anchors) if (fits(id, sl)) { n++; break; }
-      $('info-title').textContent = W.name; $('info-tag').textContent = '무기 · ' + W.slots.map(function (x) { return SLOT_LABEL[x]; }).join('·') + ' 슬롯';
-      body = row('설명', W.more) + row('수치', W.stat) + row('강화', id === 'saw' ? '1단계 50%, 2단계 60%, 3단계 70% 감소' : '1단계 기본, 2단계 피해 25% 증가, 3단계 피해 50% 증가') +
-        row('보유', lv ? lv + '단계' : '미보유' + (wLevel(id) > 0 ? ' (잠금 해제로 사용 가능)' : '')) + row('가격', (W_PRICE[id] ? '구매 ' + W_PRICE[id] : '기본 지급') + ' · 2단계 ' + UP_PRICE[1] + ' · 3단계 ' + UP_PRICE[2] + ' 고철') + row('달 수 있는 차', n + '종');
+      $('info-title').textContent = W.name; $('info-tag').textContent = W.slots.map(function (x) { return SLOT_LABEL[x]; }).join(', ') + '에 달아요. 달 수 있는 차 ' + n + '종';
+      body = row('설명', W.more) + row('수치', W.stat) + row('강화', id === 'saw' ? '1단계 50%, 2단계 60%, 3단계 70% 감소' : '2단계 피해 25% 증가, 3단계 피해 50% 증가') + row('지금', lv ? lv + '단계' : wLevel(id) > 0 ? '모두 열기로 쓰는 중' : '없음');
       act.hidden = lv >= 3; act.disabled = price > save.scrap; act.setAttribute('data-arm', id);
-      act.textContent = lv ? (lv + 1) + '단계 강화 · 고철 ' + price : '구매 · 고철 ' + price;
+      act.textContent = '고철 ' + N0(price) + '으로 ' + (lv ? (lv + 1) + '단계 만들기' : '사기');
     } else {
       var it = ITEMS.filter(function (x) { return x.key === id; })[0];
-      $('info-title').textContent = it.name; $('info-tag').textContent = '보급 상자 아이템';
-      body = row('효과', it.more) + row('얻는 법', '도로에 떠서 다가오는 보급 상자를 지나가며 먹는다') + row('바꾸기', '상자를 쏘면 내용물이 차례로 바뀐다: ' + ITEMS.map(function (x) { return x.name; }).join(' → '));
+      $('info-title').textContent = it.name; $('info-tag').textContent = '길에서 줍는 상자에 들어 있어요';
+      body = row('효과', it.more);
       act.hidden = true;
     }
     $('info-body').innerHTML = body; $('info').hidden = false;
@@ -331,14 +316,11 @@
       row('상금', '1위 400, 2위 250, 3위 150, 4위 80, 그 아래 50 고철. 모은 고철은 따로 받는다');
   }
   function renderCond() {
-    var surv = selKind === 'surv', R = REGIONS[cond.region], W = WEATHERS[cond.weather], sv = save.surv, c = CARS[selCar];
-    $('cond-premise').textContent = selKind === 'quiz' || selKind === 'spell' ? '달릴 길의 배경과 시간, 날씨를 고릅니다.' : surv ? '끝이 없는 도로에서 쓰러질 때까지 버팁니다. 25초마다 단계가 올라 적이 늘어납니다. 배경과 시간, 날씨는 직접 고릅니다.'
-      : '적도 목표도 없이 달립니다. 배경과 시간, 날씨를 골라 길과 차량의 주행 특성을 느껴 보세요. 부딪혀도 내구는 줄지 않습니다.';
+    var surv = selKind === 'surv', W = WEATHERS[cond.weather], sv = save.surv;
     $('opt-region').value = cond.region; $('opt-time').value = cond.time; $('opt-weather').value = cond.weather;
-    $('cond-brief').innerHTML = row('배경', R.name + '. ' + R.feel) + row('날씨', W.name + '. ' + W.feel) + row('이 차', c.name + ' · ' + c.spec.drive + ' · 험로 주파 ' + (c.rough * 10).toFixed(1) + ' / 10') +
-      (surv ? row('단계', '1단계 폭주 차량, 2단계부터 버기와 드론, 3단계부터 자폭 드론, 4단계부터 공중폭격') +
-        row('기록', sv.best ? '최고 ' + sv.best.toLocaleString('ko-KR') + '점 · ' + sv.km + ' km · ' + sv.level + '단계' + (CARS[sv.car] ? ' (' + CARS[sv.car].name + ')' : '') : '없음') + row('보상', '모은 고철 전부, 오른 단계마다 20')
-        : selKind === 'quiz' || selKind === 'spell' ? '' : row('끝내기', '일시정지(Esc)에서 선택 화면으로 돌아간다'));
+    $('cond-tip').textContent = selKind === 'free' ? '문제도 적도 없어요. 부딪혀도 차가 부서지지 않아요.' : surv ? '25초마다 적이 늘어나요. 쓰러질 때까지 버텨요.' : '';
+    $('cond-tip').hidden = !$('cond-tip').textContent;
+    $('cond-brief').innerHTML = surv ? row('기록', sv.best ? sv.best.toLocaleString('ko-KR') + '점, ' + sv.level + '단계' : '아직 없음') : cond.weather === 'clear' || selKind !== 'free' ? '' : row(W.name, W.feel);
   }
   function renderKinds() {
     var html = '';
@@ -347,20 +329,20 @@
     });
     $('kinds').innerHTML = html;
     ['mis', 'ta', 'race', 'quiz', 'story'].forEach(function (k) { $('pane-' + k).hidden = k !== (selKind === 'spell' ? 'quiz' : selKind); });   /* 맞춤법 shares the quiz pane */
-    $('pane-cond').hidden = !(selKind === 'surv' || selKind === 'free' || selKind === 'quiz' || selKind === 'spell');
+    var qz = selKind === 'quiz' || selKind === 'spell', cp = $('pane-cond'), home = $(qz ? 'cond-in' : 'cond-out');
+    cp.hidden = !(qz || selKind === 'surv' || selKind === 'free');
+    if (cp.parentNode !== home) home.appendChild(cp);   /* 구구단 and 맞춤법 fold the road's choices away with the other fine settings (1.7) */
     renderQuiz(); $('link-box').hidden = true;
   }
   function renderFoot() {
-    var why = !carOpen(selCar) ? '아직 구입하지 않은 차량입니다.' : (selKind === 'mis' && !missionOpen(selMission) ? '이 미션은 앞 미션을 완료하면 열립니다.' : (selKind === 'story' && !chapterOpen(selChapter) ? '이 장은 앞 장을 깨면 열립니다.' : ''));
+    var why = !carOpen(selCar) ? '아직 사지 않은 차예요.' : (selKind === 'mis' && !missionOpen(selMission) ? '앞 미션을 끝내면 열려요.' : (selKind === 'story' && !chapterOpen(selChapter) ? '앞 장을 깨면 열려요.' : ''));
     $('wallet').textContent = save.scrap.toLocaleString('ko-KR');
     /* the class link shown for the old settings would be copied by mistake: it follows what is chosen now (1.5) */
-    if (!$('link-box').hidden) { var lnk = linkMake(); if ($('link-out').value !== lnk) { $('link-out').value = lnk; $('link-note').textContent = '설정이 바뀌어 주소를 새로 만들었습니다. 다시 복사해 나눠 주세요.'; } }
+    if (!$('link-box').hidden) { var lnk = linkMake(); if ($('link-out').value !== lnk) { $('link-out').value = lnk; $('link-note').textContent = '설정이 바뀌어 주소를 새로 만들었어요. 다시 복사해 나눠 주세요.'; } }
     $('go').disabled = !!why; $('go-why').hidden = !why; $('go-why').textContent = why;
-    $('go-what').textContent = CARS[selCar].name + ' · ' + (selKind === 'ta' || selKind === 'race' ? KINDS[selKind].name + ' ' + TRACKS[selTrack].name
-      : selKind === 'story' ? '이야기 ' + storyMission(selChapter).name
-      : selKind === 'quiz' ? quizMission('quiz').name + ' · ' + QUIZ_TYPES[save.quiz.sel.type].name + ' · ' + REGIONS[cond.region].short
-      : selKind === 'spell' ? quizMission('spell').name + ' · ' + REGIONS[cond.region].short
-      : (selKind === 'surv' || selKind === 'free' ? KINDS[selKind].name + ' · ' + REGIONS[cond.region].short + ' · ' + TIME_LABEL[cond.time] + ' · ' + WEATHERS[cond.weather].name : '미션 ' + (selMission + 1) + ' ' + MISSIONS[selMission].name));
+    /* what the button will start: the run, and the car it takes */
+    $('go-what').textContent = (selKind === 'ta' || selKind === 'race' ? KINDS[selKind].name + ' ' + TRACKS[selTrack].name : selKind === 'story' ? storyMission(selChapter).name
+      : selKind === 'quiz' || selKind === 'spell' ? quizMission(selKind).name : selKind === 'mis' ? '미션 ' + (selMission + 1) + ' ' + MISSIONS[selMission].name : KINDS[selKind].name) + ', ' + CARS[selCar].name;
   }
   function renderMenu() { renderGrid(); renderGear(); renderKinds(); renderMissions(); renderTA(); renderRace(); renderCond(); renderQuiz(); renderChapters(); renderRec(); renderFoot(); }
   function pickCourse() {
@@ -404,8 +386,8 @@
   }
   function showTitle() {
     toMenu(); titleOn = true; $('menu').hidden = true; $('title').hidden = false;
-    $('title-more').textContent = classLink ? '수업 링크로 열었습니다: ' + classLink.label + '. 「게임 시작」을 누르고 「출발」을 누르세요.'
-      : '정답이 적힌 깃발 문을 지나가며 푸는 구구단과 맞춤법 주행. 차량 ' + CAR_ORDER.length + '종, 배경 ' + REGION_ORDER.length + '곳과 날씨 5가지.';
+    $('title-more').textContent = classLink ? '수업 링크: ' + classLink.label : '정답이 적힌 문으로 달려요';
+    $('title-start').textContent = classLink ? '수업 시작' : '게임 시작';
   }
   function setPaused(p) {
     if (mode !== 'play' || briefT > 0) return;
@@ -418,7 +400,7 @@
     if (p) { try { $('pause-resume').focus({ preventScroll: true }); } catch (e) {} }
     else if (document.activeElement && $('pause').contains(document.activeElement)) document.activeElement.blur();
     document.body.classList.toggle('paused', p);
-    if (p) $('pause-text').textContent = mission.name + ' · ' + CARS[player.car].name + ' · 시간 ' + fmtT(tPlay);
+    if (p) $('pause-text').textContent = mission.name;
     for (var k in keys) keys[k] = false;
   }
   var ENDINGS = [
@@ -438,13 +420,16 @@
     $('ending-stats').textContent = '완료한 미션 ' + save.cleared.length + ' / ' + MISSIONS.length + ' · 보유 차량 ' + own + ' / ' + CAR_ORDER.length + ' · 보유 고철 ' + save.scrap.toLocaleString('ko-KR');
   }
   function resRows(rows) { var h = ''; rows.forEach(function (r) { if (r && r[1] !== '' && r[1] !== undefined && r[1] !== null) h += row(r[0], r[1]); }); $('res-text').innerHTML = h; }
+  function resBig(on) { $('result').classList.toggle('big', on); $('res-big').setAttribute('aria-pressed', on ? 'true' : 'false'); $('res-big').title = on ? '작게 보기' : '크게 보기'; $('res-big').setAttribute('aria-label', $('res-big').title); $('res-more').open = on; }   /* on the classroom board the record is open too */
+  function starRow(n) { var h = '', i; for (i = 0; i < 3; i++) h += '<svg class="i full' + (i < n ? ' on' : '') + '"><use href="#i-star"/></svg>'; return h; }
+  function resStars(n) { var el = $('res-stars'); el.hidden = n < 0; if (n >= 0) { el.innerHTML = starRow(n); el.setAttribute('role', 'img'); el.setAttribute('aria-label', '별 ' + n + '개'); } }
   function finish(win, why) {
     if (!live()) return;
     if (mode === 'demo') {
       if (!tr.won) { tr.won = true; if (tr.phase === 'play' && !tr.hold) { say('미션 완료. ' + mission.done, 3); tr.t = Math.min(tr.t, 2.8); } }
       return;
     }
-    mode = 'result'; won = win; resultT = win ? 1.0 : 1.6; failWhy = why || ''; $('res-grid').innerHTML = ''; $('result').classList.remove('big'); $('res-big').textContent = '크게 보기'; $('res-big').setAttribute('aria-pressed', 'false');
+    mode = 'result'; won = win; resultT = win ? 1.0 : 1.6; failWhy = why || ''; $('res-grid').innerHTML = ''; resBig(false); resStars(-1);
     var cn = CARS[player.car].name, got = win ? scrap : Math.floor(scrap / 20) * 10, bonus, tNow = +tPlay.toFixed(2), newRec = false, snd = '', N = function (v) { return v.toLocaleString('ko-KR'); };
     var kmNow = (dist0() / 1000).toFixed(2) + ' km', half = '모은 고철의 절반 ' + got;
     $('res-next').hidden = true; $('res-ending').hidden = true;
@@ -495,6 +480,7 @@
       $('res-next').hidden = !(win && runMission < MISSIONS.length - 1);
       $('res-ending').hidden = !(win && mission.ending);
     }
+    $('res-more').hidden = !$('res-grid').innerHTML;
     sfx(snd || (win ? (newRec ? 'record' : 'win') : 'fail'));
   }
   /* basic skill: a small move on a short cooldown, the same for every car of one kind */
@@ -669,7 +655,7 @@
   /* view: top-down chase, low chase, or the driver's seat. The choice is kept with the save */
   function setCam(m, chosen) {
     save.cam = m; if (chosen) save.camV = 2; storeSave(); shotCut = true;
-    $('btn-cam').textContent = CAM_SHORT[m]; $('btn-cam').setAttribute('aria-label', '시점 바꾸기. 지금은 ' + CAM_LABEL[m]); $('opt-cam').value = m;
+    $('btn-cam').title = CAM_SHORT[m]; $('btn-cam').setAttribute('aria-label', '시점 바꾸기. 지금은 ' + CAM_LABEL[m]); $('opt-cam').value = m;
   }
   function cycleCam() { setCam(CAM_ORDER[(CAM_ORDER.indexOf(save.cam) + 1) % CAM_ORDER.length], true); sfx('click'); }
   function toggleMute(m) { save.muted = m; setMuted(m); storeSave(); syncSound(); iosPlayback(); }
@@ -677,7 +663,7 @@
   function setSfx(on) { if (on && save.muted) { save.muted = false; setMuted(false); } save.sfx = on; sfxOn = on; storeSave(); syncSound(); iosPlayback(); }
   function setMus(on) { if (on && save.muted) { save.muted = false; setMuted(false); } save.music = on; musicOn = on; storeSave(); syncSound(); iosPlayback(); }
   var helpFrom = null;
-  function openHelp(then) { helpThen = then || null; helpFrom = document.activeElement; $('help').hidden = false; $('help-close').focus({ preventScroll: true }); $('help').scrollTop = 0; }   /* from its top: focusing the button at the end scrolled it down (1.5) */
+  function openHelp(then) { helpThen = then || null; helpFrom = document.activeElement; $('help').hidden = false; ['key', 'touch', 'pad'].forEach(function (k) { $('help-' + k).open = k === (padSeen ? 'pad' : touchUI ? 'touch' : 'key'); }); $('help-close').focus({ preventScroll: true }); $('help').scrollTop = 0; }   /* from its top: focusing the button at the end scrolled it down (1.5) */
   function closeHelp() {
     $('help').hidden = true; var f = helpThen, from = helpFrom; helpThen = null; helpFrom = null;
     if (from && from !== document.body && document.body.contains(from) && from.offsetParent !== null) { try { from.focus({ preventScroll: true }); } catch (e) {} }   /* back where it was opened from */
@@ -821,6 +807,7 @@
       if (bt[12] && bt[12].pressed) ay = -1; else if (bt[13] && bt[13].pressed) ay = 1;
       player.thr = clamp(player.thr - ay * 0.7 * dt, 0, 1); padThr = ay !== 0;
       padFire = !!(g.buttons && ((g.buttons[5] && g.buttons[5].pressed) || (g.buttons[7] && (g.buttons[7].pressed || g.buttons[7].value > 0.3))));   /* RB or RT: attack */
+      if (ax || ay || padFire) padSeen = true;
       var pressed = !!(g.buttons && ((g.buttons[0] && g.buttons[0].pressed) || (g.buttons[1] && g.buttons[1].pressed)));
       if (pressed && !padSkill) useSkill();
       padSkill = pressed;
@@ -839,6 +826,7 @@
     var pads = null, down = false;
     try { pads = navigator.getGamepads ? navigator.getGamepads() : null; } catch (err) { pads = null; }
     if (pads) for (var i = 0; i < pads.length; i++) { var g = pads[i]; if (g && g.buttons && g.buttons[9] && g.buttons[9].pressed) down = true; }
+    if (down) padSeen = true;
     if (down && !padStartHeld && mode === 'play') setPaused(!paused);
     padStartHeld = down;
     /* the panels with a gamepad (1.5: it could not leave the result or the pause). A and B are the skill buttons while driving, so
@@ -858,7 +846,7 @@
     }
     padPanelA = a; padPanelB = bk; padPanelS = sel;
   }
-  var padPanelA = false, padPanelB = false, padPanelS = false;
+  var padPanelA = false, padPanelB = false, padPanelS = false, padSeen = false;   /* padSeen: the last thing pressed was on a gamepad, so the help opens on its keys */
   window.addEventListener('gamepaddisconnected', function () { autoPause(); });   /* the pad unplugged or out of battery: stop rather than drive on alone */
   /* iOS starts its own word-selection gesture on a second tap at the same spot: a see-through oval lens and a copy bubble appear over the game even where text cannot be selected. Only cancelling the touch at its start stops that, so
      - on the 3D view and the in-play HUD every touch is cancelled (both are driven by pointer events, which still arrive);
@@ -933,6 +921,7 @@
   function inputFrom(e) { inputIs(e.pointerType === 'touch' ? 'touch' : e.pointerType === 'mouse' ? 'mouse' : ''); }
   function inputIs(kind) {
     if (!kind) return;
+    padSeen = false;
     if (kind === 'mouse') finePtr = true;
     var t = kind === 'touch';
     if (touchUI === t) return;
@@ -941,7 +930,6 @@
   }
   $('pz-sound').addEventListener('change', function () { setSfx($('pz-sound').checked); });
   $('pz-music').addEventListener('change', function () { setMus($('pz-music').checked); });
-  $('pz-cam').addEventListener('click', cycleCam);
   $('pz-help').addEventListener('click', function () { sfx('click'); openHelp(); });
   $('opt-help').addEventListener('click', function () { sfx('click'); openHelp(); });
   $('help-close').addEventListener('click', function () { sfx('click'); closeHelp(); });
@@ -954,7 +942,7 @@
   $('pause-retry').addEventListener('click', rerun);
   $('pause-menu').addEventListener('click', toMenu);
   /* back to the title from anywhere: the pause panel, the result, the menu's home button, or the Home key */
-  ['pause-home', 'res-home', 'brand-title'].forEach(function (id) { $(id).addEventListener('click', function () { sfx('click'); showTitle(); }); });
+  ['pause-home', 'res-home', 'btn-home'].forEach(function (id) { $(id).addEventListener('click', function () { sfx('click'); showTitle(); }); });
   window.addEventListener('keydown', function (e) { if (e.key === 'Home' && !nativeCtl(document.activeElement) && (mode === 'menu' || paused || mode === 'result') && $('title').hidden) { e.preventDefault(); showTitle(); } });
   $('res-ending').addEventListener('click', function () { if (runKind === 'story') storyEnding(); else showEnding(); });
   $('ending-title').addEventListener('click', showTitle);
@@ -976,7 +964,6 @@
   $('story-next').addEventListener('click', storyNext); $('story-skip').addEventListener('click', storySkip);
   tap($('coach-skip'), function () { sfx('click'); tutDone(true); });
   $('title-trailer').addEventListener('click', function () { sfx('click'); startTrailer(); });
-  $('opt-title').addEventListener('click', showTitle);
   $('opt-music').addEventListener('change', function () { setMus($('opt-music').checked); });
   $('go').addEventListener('click', function () {
     sfx('click');
@@ -988,7 +975,7 @@
     if (runKind === 'story') { selChapter = Math.min(CHAPTERS.length - 1, runMission + 1); beginRun(selCar, selChapter, false, undefined, 'story', true); return; }
     selMission = Math.min(MISSIONS.length - 1, runMission + 1); beginRun(selCar, selMission, false, undefined, 'mis', true); });
   $('res-menu').addEventListener('click', toMenu);
-  $('res-big').addEventListener('click', function () { var on = !$('result').classList.contains('big'); $('result').classList.toggle('big', on); $('res-big').setAttribute('aria-pressed', on ? 'true' : 'false'); $('res-big').textContent = on ? '작게 보기' : '크게 보기'; sfx('click'); });
+  $('res-big').addEventListener('click', function () { resBig(!$('result').classList.contains('big')); sfx('click'); });
   $('link-make').addEventListener('click', function () { sfx('click'); linkShow(); });
   $('car-grid').addEventListener('click', function (e) {
     var bb = hit(e.target, 'data-buy-car');
@@ -1008,6 +995,9 @@
     var b = hit(e.target, 'data-rtrack'); if (!b) return;
     selTrack = +b.getAttribute('data-rtrack'); selKind = 'race'; sfx('click'); pickCourse(); renderTA(); renderRace(); renderFoot();
   });
+  $('car-grid').addEventListener('toggle', function (e) { if (e.target.id === 'car-more') carMore = e.target.open; }, true);
+  /* the 단 are buttons; the list behind them stays the one place where the choice is kept */
+  $('dan-grid').addEventListener('click', function (e) { var b = hit(e.target, 'data-pick'); if (!b) return; $('opt-dan').value = b.getAttribute('data-pick'); $('opt-dan').dispatchEvent(new Event('change')); });
   $('kinds').addEventListener('click', function (e) { var b = hit(e.target, 'data-kind'); if (!b) return; sfx('click'); setKind(b.getAttribute('data-kind')); });
   $('title-kinds').addEventListener('click', function (e) { var b = hit(e.target, 'data-kind'); if (!b) return; sfx('click'); selKind = b.getAttribute('data-kind'); toMenu(); setTab('mode'); });
   [['dan', 'opt-dan'], ['type', 'opt-qtype'], ['pace', 'opt-pace'], ['foe', 'opt-foe'], ['style', 'opt-style'], ['spell', 'opt-spell']].forEach(function (p) {
@@ -1022,9 +1012,9 @@
     WEATHER_ORDER.forEach(function (k) { h += '<option value="' + k + '">' + WEATHERS[k].name + '</option>'; }); $('opt-weather').innerHTML = h; h = '';
     DAN_OPTS.forEach(function (o) { h += '<option value="' + o[0] + '">' + o[1] + '</option>'; }); $('opt-dan').innerHTML = h; h = '';
     SPELL_DATA.sets.forEach(function (st) { h += '<option value="' + st.key + '">' + st.name + '</option>'; }); h += '<option value="all">모든 묶음 섞기</option>'; $('opt-spell').innerHTML = h; h = '';
-    for (var qk in QUIZ_TYPES) if (!QUIZ_TYPES[qk].own) h += '<option value="' + qk + '">' + QUIZ_TYPES[qk].name + ' (보기 ' + QUIZ_TYPES[qk].opts + '개)</option>'; $('opt-qtype').innerHTML = h; h = '';
-    for (var pk in QUIZ_PACE) h += '<option value="' + pk + '">' + QUIZ_PACE[pk].name + ' (' + QUIZ_PACE[pk].t + '초)</option>'; $('opt-pace').innerHTML = h; h = '';
-    KIND_ORDER.forEach(function (k) { h += '<button type="button" class="kind" data-kind="' + k + '"><b>' + KINDS[k].name + '</b><span>' + (k === 'mis' ? '이야기를 따라가는 ' + MISSIONS.length + '개 미션' : KINDS[k].sub) + '</span></button>'; });
+    for (var qk in QUIZ_TYPES) if (!QUIZ_TYPES[qk].own) h += '<option value="' + qk + '">' + QUIZ_TYPES[qk].name + '</option>'; $('opt-qtype').innerHTML = h; h = '';
+    for (var pk in QUIZ_PACE) h += '<option value="' + pk + '">' + QUIZ_PACE[pk].name + '</option>'; $('opt-pace').innerHTML = h; h = '';
+    KIND_ORDER.forEach(function (k) { h += '<button type="button" data-kind="' + k + '">' + KINDS[k].name + '<svg class="i"><use href="#i-next"/></svg></button>'; });
     $('title-kinds').innerHTML = h;
   })();
   function infoClick(e) { var b = hit(e.target, 'data-info'); if (b) { sfx('click'); openInfo(b.getAttribute('data-info')); } }
@@ -1311,7 +1301,6 @@
   function buffText(car) {
     var b = [];
     if (power > 0) b.push('화력 +' + power);
-    if (buff.nitro > 0) b.push('니트로 ' + Math.ceil(buff.nitro) + '초');
     if (buff.magnet > 0) b.push('자석 ' + Math.ceil(buff.magnet) + '초');
     if (buff.dbl > 0) b.push('고철 2배 ' + Math.ceil(buff.dbl) + '초');
     if (buff.regen > 0) b.push('정비 ' + Math.ceil(buff.regen) + '초');
@@ -1319,44 +1308,34 @@
     if (buff.armor > 0) b.push('장갑 ' + Math.ceil(buff.armor) + '초');
     if (overT > 0) b.push('과충전 ' + Math.ceil(overT) + '초');
     if (autoT > 0) b.push('자율주행');
-    if (player.shield) b.push('방어막'); else if (car.shieldRegen) b.push('방어막 충전 중');
-    return b.join(' · ');
+    if (player.shield) b.push('방어막');
+    return b.join(', ');
   }
   function hud() {
     var car = CARS[player.car], o = objective();
     if (mode === 'demo') { setText('demo-obj', o.txt + ' · ' + Math.round(veff * 3.6) + ' km/h'); return; }
     setText('obj-text', o.txt); setStyle('obj-bar', 'width', pct(o.f)); objF = o.f;
     setText('clock', fmtT(tPlay));
-    setText('hp-text', Math.ceil(player.hp) + (vw <= 720 ? '/' : ' / ') + car.hp);
     setStyle('hp-bar', 'width', pct(player.hp / car.hp));
     if (hudCache.dst !== dmgStage) { hudCache.dst = dmgStage; $('hp-bar').className = dmgStage >= 3 ? 's3' : (dmgStage === 2 ? 's2' : ''); }
     setText('score', score.toLocaleString('ko-KR')); setText('scrap', scrap.toLocaleString('ko-KR'));
     var bt = buffText(car);
-    setText('buffs', bt || '\u00a0');   /* the line keeps its height when empty so the chip never changes size */
+    setText('buffs', bt); if (hudCache.noBuff !== !bt) { hudCache.noBuff = !bt; $('buffs').hidden = !bt; }
     setText('spd', String(Math.round(veff * 3.6)));
     var sl = slopeAt(dist);
-    setText('grade', (sl > 0.015 ? '오르막 ' + Math.round(sl * 100) + '%' : (sl < -0.015 ? '내리막 ' + Math.round(-sl * 100) + '%' : '평지')) + (sfc.key === 'asphalt' ? '' : ' · ' + SURF[sfc.key].name));
-    /* the gauge shows what the car is doing now: centre = holding speed, right = gaining, left = losing. The lever shows what was asked for */
-    var aN = player.a >= 0 ? player.a / Math.max(1.5, car.aT * ACC_K) : player.a / car.brake;
-    aN = clamp(aN, -1, 1); aN = (aN < 0 ? -1 : 1) * Math.sqrt(Math.abs(aN));
-    setStyle('acc-up', 'width', aN > 0.04 ? Math.round(aN * 50) + '%' : '0');
-    setStyle('acc-dn', 'width', aN < -0.04 ? Math.round(-aN * 50) + '%' : '0');
-    setText('fire-state', fireIn ? '발사 중' : '발사 대기');
-    if (hudCache.fireOn !== fireIn) { hudCache.fireOn = fireIn; $('fire-state').className = fireIn ? 'tag on' : 'tag'; }
-    setText('spd-target', '목표 ' + Math.round((car.vmin + player.thr * (car.vmax - car.vmin)) * 3.6));
+    setText('grade', (sl > 0.015 ? '오르막 ' + Math.round(sl * 100) + '%' : (sl < -0.015 ? '내리막 ' + Math.round(-sl * 100) + '%' : (sfc.key === 'asphalt' ? '' : SURF[sfc.key].name))));
+    /* the gauge shows what the car does now, the lever what was asked for */
     setStyle('lever-knob', 'bottom', pct(player.thr));
     setStyle('lever-fill', 'height', pct((player.v - car.vmin) / (car.vmax - car.vmin)));
     $('lever').setAttribute('aria-valuenow', String(Math.round(player.thr * 100)));
-    setText('skill-cd', player.cd > 0 ? Math.ceil(player.cd) + '초 뒤' : (touchUI ? '준비됨' : vw <= 720 ? 'Space' : '준비됨 · Space'));
+    setText('skill-cd', player.cd > 0 ? Math.ceil(player.cd) + '초' : (touchUI ? '' : 'Space'));   /* a full ring already says it is ready */
     if (hudCache.cool !== (player.cd > 0)) { hudCache.cool = player.cd > 0; $('btn-skill').classList.toggle('cool', hudCache.cool); $('btn-skill').setAttribute('aria-disabled', hudCache.cool ? 'true' : 'false'); }   /* not the disabled attribute: iOS draws disabled buttons half transparent */
-    setStyle('skill-bar', 'transform', 'scaleX(' + (1 - player.cd / car.cd).toFixed(2) + ')');
     var bcd = player.bcd || 0;
-    setText('basic-cd', bcd > 0 ? Math.ceil(bcd) + '초 뒤' : (touchUI ? '준비됨' : vw <= 720 ? 'X' : '준비됨 · X'));
+    setText('basic-cd', bcd > 0 ? Math.ceil(bcd) + '초' : (touchUI ? '' : 'X'));
     var pcFire = EDU.arms && finePtr && !touchUI;
     if (hudCache.pcFire !== pcFire) { hudCache.pcFire = pcFire; $('btn-fire').hidden = !pcFire; }
-    if (pcFire) { setText('fire-cd', fireIn ? '발사 중' : (vw <= 720 ? 'Z' : '길게 · Z')); if (hudCache.firing !== fireIn) { hudCache.firing = fireIn; $('btn-fire').classList.toggle('on', fireIn); } }
+    if (pcFire) { if (hudCache.firing !== fireIn) { hudCache.firing = fireIn; $('btn-fire').classList.toggle('on', fireIn); } }
     if (hudCache.bcool !== (bcd > 0)) { hudCache.bcool = bcd > 0; $('btn-basic').classList.toggle('cool', hudCache.bcool); $('btn-basic').setAttribute('aria-disabled', hudCache.bcool ? 'true' : 'false'); }
-    setStyle('basic-bar', 'transform', 'scaleX(' + (1 - bcd / BASICS[car.basic].cd).toFixed(2) + ')');
     hudMock(car);
   }
 
@@ -1981,7 +1960,7 @@
     };
   }
   renderMenu = keepFocus(renderMenu); renderGrid = keepFocus(renderGrid); renderGear = keepFocus(renderGear); renderKinds = keepFocus(renderKinds);
-  renderMissions = keepFocus(renderMissions); renderChapters = keepFocus(renderChapters);
+  renderMissions = keepFocus(renderMissions); renderChapters = keepFocus(renderChapters); renderQuiz = keepFocus(renderQuiz);
   /* Tab stays inside an open panel (help, pause, result) instead of walking on to the page behind it */
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;

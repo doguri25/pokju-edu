@@ -43,7 +43,7 @@
     return location.href.split(/[?#]/)[0] + '?' + q.join('&');
   }
   function linkShow() {
-    var url = linkMake(), out = $('link-out'), done = function (ok) { $('link-note').textContent = ok ? '복사했습니다. 학생들에게 이 주소를 나눠 주세요.' : '주소를 길게 눌러 복사해 학생들에게 나눠 주세요.'; };
+    var url = linkMake(), out = $('link-out'), done = function (ok) { $('link-note').textContent = ok ? '지금 고른 모드와 설정으로 바로 열리는 주소예요. 복사했으니 학생들에게 나눠 주세요.' : '지금 고른 모드와 설정으로 바로 열리는 주소예요. 길게 눌러 복사해 나눠 주세요.'; };
     out.value = url; $('link-box').hidden = false; out.focus(); out.select();
     try { navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
   }
