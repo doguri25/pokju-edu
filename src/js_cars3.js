@@ -346,7 +346,7 @@
   /* a plate lying on a surface S(a, b) = [x, y, f, nx, ny, nf]: raised by d, its edges rolled down onto the surface, its corners rounded by o.r. o.rot turns it, o.taper makes one end taller, o.tz its top wider */
   KP.plate = function (S, a, b, w, h, mat, d, o) {
     o = o || {};
-    var rc = Math.min(o.r === undefined ? Math.min(w, h) * 0.32 : o.r, w / 2, h / 2), e = Math.min(0.012, h * 0.3, w * 0.3), cs = rc > 0.03 ? 3 : (rc > 0.008 ? 1 : 0), cols = [], i, n, t, ct = Math.cos(o.rot || 0), st = Math.sin(o.rot || 0), F = finOf(mat), lamp = F.k === 64 || F.k === 96, m = S(a, b), N, k = o.taper || 0, V = Math.max(1, Math.ceil(h / 0.12)), M1 = V + 2;
+    var rc = Math.min(o.r === undefined ? Math.min(w, h) * 0.32 : o.r, w / 2, h / 2), e = Math.min(0.012, h * 0.3, w * 0.3), cs = rc > 0.06 ? 3 : (rc > 0.02 ? 2 : (rc > 0.012 ? 1 : 0)), cols = [], i, n, t, ct = Math.cos(o.rot || 0), st = Math.sin(o.rot || 0), F = finOf(mat), lamp = F.k === 64 || F.k === 96, m = S(a, b), N, k = o.taper || 0, V = Math.max(1, Math.ceil(h / 0.12)), M1 = V + 2;
     function cap(s, i) { t = (cs ? i / cs : 1) * 1.5708; cols.push([s * (w / 2 - Math.max(e, rc * (1 - Math.cos(t)))), h / 2 - rc + rc * Math.sin(t), 0]); }
     cols.push([-w / 2, h / 2 - rc, 1]); for (i = cs ? 1 : 0; i <= cs; i++) cap(-1, i);
     n = Math.max(1, Math.ceil((w - 2 * rc) / (o.seg || 0.17)));
@@ -478,9 +478,9 @@
   }
   /* the wheels of one axle in one mesh: a tyre with a sidewall, a rim sunk into it, spokes with depth, a disc behind them. st: { rim, spoke, n, kind } */
   function wheelOn(k, r, wd, x, s, st) {
-    var h = wd / 2, R = r * (st.low ? 0.74 : 0.69), S = st.seg || 22, i, n = st.n, a, m0 = k.mark(), rf = finOf(st.rim), sf = finOf(st.spoke), hub = finOf(st.hub || st.spoke), kn = st.kind, out;
+    var h = wd / 2, R = r * (st.low ? 0.74 : 0.69), S = st.seg || 18, i, n = st.n, a, m0 = k.mark(), rf = finOf(st.rim), sf = finOf(st.spoke), hub = finOf(st.hub || st.spoke), kn = st.kind, out;
     /* from the inside face to the outside: x runs outward */
-    k.lathe([[R * 0.6, -h * 0.7, VF.well], [R, -h * 0.94, VF.wall], [r * 0.93, -h, VF.wall], [r * 0.985, -h * 0.82, VF.tread], [r, -h * 0.5, VF.tread], [r, h * 0.5, VF.tread], [r * 0.985, h * 0.82, VF.wall], [r * 0.93, h, VF.wall], [r * 0.8, h * 1.02, VF.wall], [R * 1.02, h * 0.95, rf], [R * 0.94, h * 0.97, rf], [R * 0.9, h * 0.8, VF.well], [R * 0.86, h * 0.2, VF.well], [R * 0.2, h * 0.16]], S, VF.well, 0, 0, 0, 'x', { sh: function (i, j) { return j >= 12 ? 0.8 : 1; } });
+    k.lathe([[R * 0.6, -h * 0.7, VF.well], [R, -h * 0.94, VF.wall], [r * 0.9, -h, VF.wall], [r * 0.985, -h * 0.8, VF.tread], [r, h * 0.5, VF.tread], [r * 0.975, h * 0.86, VF.wall], [r * 0.86, h * 1.02, VF.wall], [R * 1.02, h * 0.95, rf], [R * 0.94, h * 0.97, rf], [R * 0.88, h * 0.6, VF.well], [R * 0.2, h * 0.16]], S, VF.well, 0, 0, 0, 'x', { sh: function (i, j) { return j >= 9 ? 0.8 : 1; } });
     if (kn === 'aero') {   /* a smooth cover with slots near the rim */
       k.lathe([[R * 0.95, h * 0.72], [R * 0.9, h * 0.86], [R * 0.62, h * 0.95], [R * 0.2, h * 0.9], [0, h * 0.9]], S, sf, 0, 0, 0, 'x');
       for (i = 0; i < n; i++) { a = i / n * 6.2832; k.plate(discS(h * 0.9, R), a, R * 0.66, 0.42, R * 0.3, hub, 0.012, { r: 0.05, seg: 0.22 }); }
@@ -618,7 +618,7 @@
     });
     k.mirror(m);
     /* the dark belly between the wheels: what shows through the arches and under the bumpers */
-    k.box(W - 0.6, 0.34, L - 0.5, VF.under, 0, gc + 0.23, 0, { b: 0.04 }); [ff, fr].forEach(function (f) { var h = Math.min(archT, Y0(f + (f > 0 ? ra : -ra)) - 0.05) - gc; k.box(W - 0.62, h, ra * 2 + 0.2, VF.under, 0, gc + h / 2 - 0.01, f, { b: 0.04 }); });
+    k.box(W - 0.6, 0.34, L - 0.5, VF.under, 0, gc + 0.23, 0, { b: 0.04 }); [ff, fr].forEach(function (f) { var h = Math.min(archT, Y0(f + (f > 0 ? ra + 0.1 : -ra)) - 0.13) - gc; k.box(W - 0.62, h, ra * 2 + 0.2, VF.under, 0, gc + h / 2 - 0.01, f, { b: 0.04 }); });
 
     /* ---- cabin ---- */
     var Wg = W - (o.tumble || 0.3), g0 = w - Math.max(0.1, (o.tumble || 0.3) / 2 - 0.025), g1 = Wg / 2 * (bed ? 0.92 : (o.top || 0.875)), bwA = Math.min(o.bowA || 0.13, 0.2), bwC = bed ? 0.03 : 0.07, len = o.roofF1 - o.roofF2, crown = 0.036;
@@ -679,6 +679,7 @@
   function onFace(k, S, front, gc, low) {
     var panels = [];
     return function (wd, h, x, y, mat, d, op) {
+      if (front && low.top && y + h / 2 > low.top) y = low.top - h / 2;   /* nothing on the nose reaches over its edge onto the bonnet */
       var f = finOf(mat), lamp = f.k === 64 || f.k === 96, dark = mat === M.dark || mat === M.gloss, z = 0.009 + Math.max(0, (d || 0.05) - 0.05) * 0.6, i, n, mn = Math.min(wd, h), tall = h > wd * 1.3, H0;
       var over = panels.some(function (p) { return Math.abs(x - p[0]) + wd / 2 < p[2] / 2 + 0.03 && Math.abs(y - p[1]) + h / 2 < p[3] / 2 + 0.03; });
       if (dark && !front && y < gc + 0.34 && wd > 0.9) { low.h = Math.max(low.h, h); return; }
@@ -703,12 +704,12 @@
     var car = CARS[key], s = car.spec, L = s.L, W = s.W, H = o.H || s.H, g = new T.Group(), wh = [], skin = skinMat(o.mat.color), ev = o.plate === M.plateEV, gc = o.gc, r = o.r;
     o.paintFin = VF.paint; if (o.roofMat && o.roofMat !== o.mat) o.roofFin = o.roofMat === M.gloss ? VF.gloss : paintFin(o.roofMat);
     if (o.pillarMat === M.gloss || !o.pillarMat) o.pillarFin = VF.gloss;
-    var c = carShell(o, L, W, H, s.wb), k = c.k, S = c.S, low = { h: 0 }, trimF = ev ? VF.gloss : VF.chrome, w = c.w, bed = o.bed, ff = c.ff, fr = c.fr;
+    var c = carShell(o, L, W, H, s.wb), k = c.k, S = c.S, low = { h: 0, top: o.keepF ? o.noseY - 0.012 : 0 }, trimF = ev ? VF.gloss : VF.chrome, w = c.w, bed = o.bed, ff = c.ff, fr = c.fr;
     Object.assign(c, {
       g: g, W: W, L: L, H: H, B: VF.paint, R: c.Ro, gc: gc, r: r, fTip: L / 2, rTip: -L / 2, o: o, skin: skin, beltY: c.Y, roofY: c.roofC, F: onFace(k, S.F, true, gc, low), Rr: onFace(k, S.R, false, gc, low),
       /* on the flanks and on the glass-house: length, height, side, forward, up */
       Sd: function (l, h, sd, f, y, mat, rot, d, op) {
-        if (mat === M.gloss && h < 0.02) { var ca = Math.cos(rot || 0) * l / 2, sa = Math.sin(rot || 0) * l / 2; k.seam(S.S(sd), [[f - ca, y - sa], [f + ca, y + sa]], 0.02, creaseF, 0.006); return; }   /* a crease pressed into the panel: a soft shadow, not a drawn line */
+        if (mat === M.gloss && h <= 0.02) { var ca = Math.cos(rot || 0) * l / 2, sa = Math.sin(rot || 0) * l / 2; k.seam(S.S(sd), [[f - ca, y - sa], [f + ca, y + sa]], 0.02, creaseF, 0.006); return; }   /* a crease pressed into the panel: a soft shadow, not a drawn line */
         k.plate(S.S(sd), f, y, l, h, finOf(mat), d || (l > 1 ? 0.011 : 0.007), Object.assign({ rot: rot || 0, seg: l > 1 && h > 0.08 ? 0.08 : 0.17 }, op)); },
       Gl: function (l, h, sd, f, y, mat, rot, d, op) {
         var y0 = c.Y(f), lo = c.cabF(['c', 1], clamp((y - y0) / (c.roofC(f) - y0), 0, 1)) + 0.02, a = Math.max(lo, f - l / 2), b = f + l / 2; if (b - a < 0.06) return; l = b - a; f = (a + b) / 2;
@@ -769,7 +770,7 @@
     finishCar(key, g, wh, { head: [[-hx, ly, hp[2]], [hx, ly, hp[2]]],
       tail: o.tailBar ? [[-W * 0.3, ty, c.rF(ty), 1.25], [W * 0.3, ty, c.rF(ty), 1.25], [0, ty, c.rF(ty), 1.25]] : [[-tp[0], ty, tp[2]], [tp[0], ty, tp[2]]] });
   }
-  var creaseF = vfin(0x8a8a8a, 0.4, 0.15, 0.4, 1), HEADR = vfin(0x0c1420, 0.08, 0.25, 0.9);
+  var creaseF = vfin(0xcfcfcf, 0.4, 0.15, 0.4, 1), HEADR = vfin(0x0c1420, 0.08, 0.25, 0.9);
   /* rims, one per kind of wheel */
   var RIM_AERO = { rim: VF.silver, spoke: VF.silver, hub: VF.rimD, n: 5, kind: 'aero' }, RIM_DARK = { rim: VF.rimD, spoke: VF.rimD, hub: VF.rimD, n: 5, kind: 'twin', low: 1 }, RIM_STEEL = { rim: VF.silver, spoke: VF.silver, n: 6, kind: 'steel' }, RIM_ALLOY = { rim: VF.silver, spoke: VF.silver, n: 5, kind: 'twin' }, RIM_TRUCK = { rim: VF.silver, spoke: VF.silver, n: 8, kind: 'steel' };
 
@@ -1200,10 +1201,10 @@
       c.Rr(1.3, 0.14, 0, 0.5, M.dark, 0.1);
     } });
   /* 피부이 택배: one-box electric cargo van. Black upper mask with thin running lamps, headlamps low in the bumper, blank cargo sides, twin rear doors */
-  mkCar('pv5', { blank: [0.3, -2.4], blankRear: true, mat: M.parcel, plate: M.plateEV, gc: 0.18, fo: 0.82, r: 0.36, nose: 0.22, noseY: 1.0, hoodY: 1.16, cowlF: 1.82, roofF1: 0.95, roofF2: -2.28, roofY2: 1.89, rearBaseF: -2.32, deckY: 1.16, tailIn: 0.02, tailY: 1.2, clad: true, cT: 0.1, tumble: 0.14,
+  mkCar('pv5', { keepF: true, blank: [0.3, -2.4], blankRear: true, mat: M.parcel, plate: M.plateEV, gc: 0.18, fo: 0.82, r: 0.36, nose: 0.22, noseY: 1.0, hoodY: 1.16, cowlF: 1.82, roofF1: 0.95, roofF2: -2.28, roofY2: 1.89, rearBaseF: -2.32, deckY: 1.16, tailIn: 0.02, tailY: 1.2, clad: true, cT: 0.1, tumble: 0.14,
     pillars: [0.35], doors: [0.95, -0.1], wheel: RIM_STEEL, slots: ['front', 'roof', 'rear'], roofSlot: -0.4, rearSlot: [0, 1.91, -1.7], lampY: 0.5, tailLampY: 0.9,
     detail: function (c) {
-      c.F(1.72, 0.14, 0, 1.06, M.gloss); c.F(1.82, 0.36, 0, 0.46, M.dark); c.F(1.1, 0.06, 0, 0.3, M.metal);
+      c.F(1.72, 0.14, 0, 1.06, M.gloss); c.F(1.7, 0.36, 0, 0.46, M.dark); c.F(1.1, 0.06, 0, 0.3, M.metal);
       both(function (s) {
         c.F(0.3, 0.03, s * 0.72, 1.06, M.drl, 0.07); c.F(0.03, 0.2, s * 0.9, 0.98, M.drl, 0.07); c.F(0.2, 0.1, s * 0.72, 0.5, M.head, 0.07);
         
@@ -1286,7 +1287,7 @@
       c.Rr(1.78, 0.045, 0, 1.1, M.tail); c.Rr(1.3, 0.035, 0, 0.52, M.chrome); c.Rr(1.5, 0.2, 0, 0.38, M.dark);
     } });
   /* 아이고닉 6: streamliner. One curve from nose to tail, pixel lamps in a low nose, glass roof, pixel bar across a boat tail under a deck wing with its own row of pixels */
-  mkCar('ioniq6', { mat: M.orchid, plate: M.plateEV, gc: 0.14, fo: 0.9, r: 0.355, nose: 0.3, noseY: 0.7, hoodY: 0.92, cowlF: 1.2, roofF1: 0.15, roofF2: -0.7, roofY2: 1.44, rearBaseF: -2.1, deckY: 1.04, tailIn: 0.14, tailY: 0.96, cT: 0.46,
+  mkCar('ioniq6', { keepF: true, mat: M.orchid, plate: M.plateEV, gc: 0.14, fo: 0.9, r: 0.355, nose: 0.3, noseY: 0.7, hoodY: 0.92, cowlF: 1.2, roofF1: 0.15, roofF2: -0.7, roofY2: 1.44, rearBaseF: -2.1, deckY: 1.04, tailIn: 0.14, tailY: 0.96, cT: 0.46,
     doors: [0.5, -0.38, -1.2], wheel: RIM_AERO, slots: ['front', 'roof'], roofSlot: -0.25, glassRoof: [0.05, -0.6], ducktail: true, lampY: 0.6, tailLampY: 0.92, tailBar: true,
     detail: function (c) {
       var i;
