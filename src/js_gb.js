@@ -1522,7 +1522,7 @@
     if (car.blink) { var bph = Math.sin(time * 12) > 0; car.blink[0].visible = bph; car.blink[1].visible = !bph; }
 
     /* scenery scroll; everything beside the road follows the elevation profile */
-    roadTex.offset.y = (dist / 16) % 2;   /* % 2: the puddle mask reads half the road texture's scale, so it wraps seamlessly too */ shoulderTex.offset.y = (dist / 4) % 1; groundTex.offset.y = (dist / 13.3) % 1;
+    roadTex.offset.y = (dist / 16) % 2;   /* % 2: the puddle mask reads half the road texture's scale, so it wraps seamlessly too */ shoulderTex.offset.y = (dist / 4) % 1; groundTex.offset.y = (dist / 13.3) % 1; earthMap.offset.y = roadTex.offset.y;
     updateStrips();
     for (i = 0; i < loops.length; i++) {
       var lg = loops[i]; lg.position.z = dist % lg.userData.period;

@@ -21,7 +21,7 @@
     city: { key: 'city', name: '한울 도심 고속도로', short: '도심', marks: 'city', rail: true, lamps: true, kerb: true, stops: true, wind: 0, cover: 0,
       feel: '아스팔트 4차선. 접지력이 가장 좋아 차량의 최고속도를 그대로 낸다. 고가도로, 지하차도, 복합도로, 공사 구간이 나온다.' },
     country: { key: 'country', name: '들녘 시골길', short: '시골길', marks: 'country', rail: false, lamps: false, kerb: false, stops: false, wind: 0, cover: 0,
-      ground: 0x86b85a, road: 0x70757d, roadOut: 0xa58a66, shoulder: 0x7aa552, walk: 0x7fae56, order: ['hill', 'village', 'work', 'hill', 'village'], edge: ['bale', 'junk'], civLanes: [-2, 2],
+      ground: 0x7da85a, road: 0x70757d, roadOut: 0xa58a66, shoulder: 0x7aa552, walk: 0x7fae56, order: ['hill', 'village', 'work', 'hill', 'village'], edge: ['bale', 'junk'], civLanes: [-2, 2],
       feel: '가운데 두 차로만 포장되어 있고 바깥 두 차로는 흙길, 그 밖은 풀밭이다. 흙과 풀에서는 최고속도가 떨어지고 차가 미끄러진다. 마을에는 과속방지턱이 있고 경운기가 느리게 달린다.' },
     offroad: { key: 'offroad', name: '산속 임도', short: '오프로드', marks: 'none', rail: false, lamps: false, kerb: false, stops: false, wind: 0, cover: 0, base: 'dirt', verge: 'grass',
       ground: 0x5d7d46, road: 0x9c7d58, roadOut: 0x9c7d58, shoulder: 0x6d8a4c, walk: 0x62824a, order: ['hill', 'mud', 'rocks', 'ford', 'hill', 'rocks', 'mud'], edge: ['rock', 'rock'], grade: [0.1, 0.12, 0.14], tracks: { hex: 0x6a5238, a: 0.6 },
@@ -30,11 +30,11 @@
       ground: 0xe6edf2, road: 0x666c75, roadOut: 0x666c75, shoulder: 0xcdd6dd, walk: 0xe6edf2, order: ['hill', 'ice', 'tunnel', 'hill', 'ice', 'work'], edge: ['snowpile', 'snowpile'], tracks: { hex: 0x4a5058, a: 0.55 },
       feel: '눈이 쌓인 산간도로. 조향과 제동이 둔해지고 최고속도가 떨어진다. 빙판에서는 방향이 거의 바뀌지 않는다. 터널 안은 마른 노면이다. 사륜구동이 유리하고 후륜구동이 가장 불리하다.' },
     coast: { key: 'coast', name: '해안도로', short: '해안', marks: 'city', rail: true, lamps: true, kerb: true, stops: true, wind: 1, cover: 0,
-      ground: 0x8fae6e, road: 0x6b7280, roadOut: 0x6b7280, shoulder: 0x565b66, walk: 0xd8d4c8, order: ['deck', 'work', 'under', 'deck', 'split', 'work'],
+      ground: 0x8fae6e, road: 0x6c7077, roadOut: 0x6c7077, shoulder: 0x565b66, walk: 0xd8d4c8, order: ['deck', 'work', 'under', 'deck', 'split', 'work'],
       feel: '바다를 낀 평탄한 아스팔트 도로. 빠르지만 옆바람이 차를 밀어내고, 키가 큰 차일수록 많이 밀린다. 해상교량과 복합도로가 나온다.' }
   };
   REGIONS.highway = { key: 'highway', name: '한울 고속도로', short: '고속도로', marks: 'city', rail: false, lamps: true, kerb: false, stops: false, wind: 0, cover: 0, noLeft: true, gantry: true, fast: 1.2, holes: 1,
-    ground: 0x7fae6e, road: 0x5f646e, roadOut: 0x5f646e, shoulder: 0x4d525b, walk: 0x8f949b, order: ['toll', 'tunnel', 'deck', 'work', 'hill', 'under'],
+    ground: 0x7fae6e, road: 0x64676d, roadOut: 0x64676d, shoulder: 0x4d525b, walk: 0x8f949b, order: ['toll', 'tunnel', 'deck', 'work', 'hill', 'under'],
     feel: '가장 넓고 곧은 아스팔트 길. 폭주 차량이 20% 더 빠르게 달리고, 왼쪽은 중앙분리대라 갓길이 없다. 톨게이트에서는 부스 사이 차로로 지나야 한다. 분리대 너머로 반대 차로의 차들이 지나간다.' };
   REGIONS.mountain = { key: 'mountain', name: '산악 험로', short: '산악', marks: 'none', rail: false, lamps: false, kerb: false, stops: false, wind: 0.3, cover: 0, base: 'gravel',
     ground: 0x6f7a5a, road: 0x8f8778, roadOut: 0x8f8778, shoulder: 0x7a7466, walk: 0x6f6a5c, order: ['hill', 'rocks', 'slide', 'hill', 'rocks', 'hill'], grade: [0.12, 0.15, 0.18], edge: ['rock', 'rock'], tracks: { hex: 0x6f675a, a: 0.5 },
@@ -46,7 +46,7 @@
      blows from it, so here it pushes the car to the left */
   REGIONS.coast.sea = -1;
   REGIONS.coastE = { key: 'coastE', name: '동해안 도로', short: '동해안', marks: 'city', rail: true, lamps: true, kerb: true, stops: true, wind: 1, cover: 0, sea: 1,
-    ground: 0x8fae6e, road: 0x6b7280, roadOut: 0x6b7280, shoulder: 0x565b66, walk: 0xd8d4c8, order: ['deck', 'work', 'under', 'deck', 'split', 'work'],
+    ground: 0x8fae6e, road: 0x6c7077, roadOut: 0x6c7077, shoulder: 0x565b66, walk: 0xd8d4c8, order: ['deck', 'work', 'under', 'deck', 'split', 'work'],
     feel: '바다가 오른쪽에 펼쳐진 해안도로. 평탄한 아스팔트라 빠르지만 바다 쪽에서 부는 옆바람이 차를 왼쪽으로 밀어내고, 키가 큰 차일수록 많이 밀린다. 해상교량과 복합도로가 나온다.' };
   REGIONS.city.holes = 1; REGIONS.coast.holes = 0.7; REGIONS.coastE.holes = 0.7; REGIONS.country.holes = 1.2;
   var REGION_ORDER = ['city', 'highway', 'country', 'offroad', 'mountain', 'creek', 'snow', 'coast', 'coastE'];
@@ -84,12 +84,53 @@
     g.add(bx(0.9, 1.7, 0.08, RM.woodD, -w * 0.2, 0.85, d / 2 + 0.02)); g.add(bx(1.2, 0.9, 0.08, M.glass, w * 0.22, 1.5, d / 2 + 0.02));
     return g;
   }
-  /* far ridges are flat silhouettes that fade into the haze with distance */
+  /* mountains (graphics upgrade 6): ridged massifs with a few summits along a spine, gullies darker and crests lighter, trees giving way to
+     rock (or snow). A handful of shapes is shared by all of them and one material draws them all: lit like everything else, then faded
+     into the very sky behind them, more with distance and at the foot, so they stand in the air instead of on a line */
+  var massifs = {}, massifU = { uFar: { value: 230 } }, massifMat = new T.MeshLambertMaterial({ vertexColors: true, fog: false });
+  massifMat.onBeforeCompile = function (sh) {
+    T.Material.prototype.onBeforeCompile.call(this, sh);
+    sh.uniforms.uFar = massifU.uFar; sh.uniforms.tSoftM = { value: softTex }; ['uHor', 'uMid', 'uTop', 'uDark', 'uDim'].forEach(function (k) { sh.uniforms[k + 'M'] = skyU[k]; });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMtW, vMtO;').replace('#include <fog_vertex>', 'vMtO = position; vMtW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#include <fog_vertex>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFar;\nuniform vec3 uHorM, uMidM, uTopM, uDarkM;\nuniform float uDimM;\nuniform sampler2D tSoftM;\nvarying vec3 vMtW, vMtO;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n\t{ vec2 wn = texture2D( tSoftM, vMtO.xz * 2.6 + vMtO.y * 0.7 ).rg; diffuseColor.rgb *= 0.74 + 0.34 * wn.g + 0.2 * wn.r; }')
+      .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n\t{\n\t\tvec3 mv = vMtW - cameraPosition; float ml = length( mv ), mh = max( mv.y / ml, 0.0 );\n\t\tvec3 ms = mix( mix( uHorM, uMidM, smoothstep( 0.0, 0.2, mh ) ), uTopM, smoothstep( 0.1, 0.7, mh ) );\n\t\tfloat mk = clamp( ml / ( uFar * 4.6 ), 0.08, 1.0 ); mk = max( mk, ( 1.0 - smoothstep( -4.0, 46.0, vMtW.y ) ) * clamp( ml / uFar, 0.0, 1.0 ) * 0.5 );\n\t\tgl_FragColor.rgb = mix( uDarkM, mix( gl_FragColor.rgb, ms, mk ), uDimM );\n\t}');
+  };
+  massifMat.customProgramCacheKey = function () { return 'massif'; };
+  function massif(kind, hex, v) {
+    var key = kind + hex + v; if (massifs[key]) return massifs[key];
+    var R = 14, S = 44, N = 64, A = tileNoise(N, N, 5, 5, 1), D = tileNoise(N, N, 13, 13, 2, 0.5), th = rnd(0, 3.14), pk = [[0, 0, 1, 1]], pos = [], col = [], idx = [], H = [], i, j, top = 0;
+    for (i = 0; i < 3; i++) { var pd = rnd(0.28, 0.5) * (i % 2 ? -1 : 1) * (i > 1 ? 0.6 : 1); pk.push([Math.cos(th) * pd + rnd(-0.1, 0.1), Math.sin(th) * pd + rnd(-0.1, 0.1), rnd(0.5, 0.86), rnd(0.48, 0.66)]); }
+    function smp(F, x, z) { var u = (x * 0.5 + 0.5) * (N - 1), w = (z * 0.5 + 0.5) * (N - 1), a = clamp(u | 0, 0, N - 2), b = clamp(w | 0, 0, N - 2), p = u - a, q = w - b; return lerp(lerp(F[b * N + a], F[b * N + a + 1], p), lerp(F[b * N + N + a], F[b * N + N + a + 1], p), q); }
+    function crest(x, z) { return 1 - Math.abs(2 * smp(A, x, z) - 1) * 1.35; }
+    function ht(x, z) {
+      var h = 0, k, p, q;
+      for (k = 0; k < pk.length; k++) { p = pk[k]; q = Math.max(0, 1 - Math.sqrt(((x - p[0]) * (x - p[0]) + (z - p[1]) * (z - p[1])) / (p[3] * p[3]) + 0.018)); h = Math.max(h, p[2] * Math.pow(q, 1.2)); }
+      return h * (0.56 + 0.52 * crest(x, z)) + (1 - Math.abs(2 * smp(D, x, z) - 1) - 0.5) * 0.12 * Math.min(1, h * 3);
+    }
+    var base = C(hex), rockC = kind === 'snow' ? C(0x8496aa) : C(0x8e8a80), hiC = kind === 'snow' ? C(0xf6fafd) : (kind === 'rock' ? C(0xa8a294) : base.clone().lerp(C(0xc2c68e), 0.42)), loC = kind === 'snow' ? C(0x7f9aa0) : base.clone().multiplyScalar(0.55), c = new T.Color();
+    for (j = 0; j <= R; j++) for (i = 0; i < S; i++) {
+      var rr = j / R, an = (i + (j % 2) * 0.5) / S * 6.28318, x = Math.cos(an) * rr, z = Math.sin(an) * rr, h = ht(x, z) * (1 - Math.pow(rr, 6)), e = 0.02;
+      var sx = (ht(x + e, z) - ht(x - e, z)) / (2 * e) * 0.8, sz = (ht(x, z + e) - ht(x, z - e)) / (2 * e) * 0.8, st = 1 - 1 / Math.sqrt(1 + sx * sx + sz * sz), g = clamp(crest(x, z), 0, 1);
+      top = Math.max(top, h); pos.push(x, h, z);
+      if (kind === 'snow') { c.copy(loC).lerp(hiC, clamp(h * 4.5 - 0.35 + g * 0.3, 0, 1)).lerp(rockC, clamp((st - 0.3) * 2.6, 0, 0.75) * clamp(h * 3, 0, 1)); }
+      else { c.copy(loC).lerp(base, clamp(g * 1.3, 0, 1)).lerp(hiC, clamp((h - 0.25) * 1.1, 0, 1) * (0.35 + 0.65 * g)).lerp(rockC, clamp((st - (kind === 'rock' ? 0.2 : 0.34)) * 3, 0, kind === 'rock' ? 0.8 : 0.5) * clamp(h * 2.4 - 0.5, 0, 1)); }
+      col.push(c.r, c.g, c.b);
+    }
+    for (i = 1; i < pos.length; i += 3) pos[i] /= top;
+    for (j = 0; j < R; j++) for (i = 0; i < S; i++) {
+      var a = j * S + i, b = j * S + (i + 1) % S, d = a + S, f = b + S;
+      if (j % 2) idx.push(a, b, f, a, f, d); else idx.push(a, b, d, b, f, d);
+    }
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    geo.boundingSphere = new T.Sphere(new T.Vector3(0, 0.3, 0), 1.9);
+    return (massifs[key] = geo);
+  }
   function mount(key, x, z, r, h, hex) {
-    var m = new T.Mesh(new T.ConeGeometry(r, h, 6 + ((Math.random() * 3) | 0), 1), new T.MeshBasicMaterial({ color: C(hex), fog: false, toneMapped: false }));
-    m.rotation.y = rnd(0, 3); m.frustumCulled = false;
-    var ax = Math.max(Math.abs(x), r + 30); x = x < 0 ? -ax : ax;   /* the foot of a ridge always stays clear of the road, so the road never runs through it */
-    return scn(key, m, x, z, h / 2 - 3, { mount: true, base: C(hex), period: 900, wrapZ: 150 });
+    var m = new T.Mesh(massif(key === 'snow' ? 'snow' : key === 'mountain' ? 'rock' : 'wood', hex, (Math.random() * 3) | 0), massifMat);
+    r *= 1.35; m.scale.set(r, h * 1.15, r * rnd(0.85, 1.1)); m.rotation.y = rnd(0, 6.28);
+    var ax = Math.max(Math.abs(x), r * 1.02 + 26); x = x < 0 ? -ax : ax;   /* the foot of a ridge always stays clear of the road, so the road never runs through it */
+    return scn(key, m, x, z, -3, { period: 900, wrapZ: 150 });
   }
 
   /* --- 들녘 시골길: rice paddies, farmhouses with coloured metal roofs, vinyl greenhouses, utility poles, silage bales --- */
@@ -229,7 +270,6 @@
     longBox(0.3, 1.3, 15.9, 0.65, wallLow); longBox(0.12, 2.9, 15.9, 2.75, wallUp);   /* sound wall */
     var opp = strip(-23.6, 16.2, -0.02, roadMat, true); opp.visible = false; hwParts.push(opp);   /* the opposite carriageway */
     (function (uv) { for (var q = 0; q < uv.count; q++) uv.setX(q, uv.getX(q) * 4); })(opp.geometry.attributes.uv);   /* four lanes: one asphalt tile each */
-    var od = loopGroup(9, false); for (var z = -297; z <= 45; z += 9) [-19.6, -23.6, -27.6].forEach(function (x) { var d = new T.Mesh(dashGeo, M.white); d.position.set(x, 0.0, z); od.add(d); }); od.visible = false; hwParts.push(od);
     for (i = 0; i < 14; i++) scn(k, Math.random() < 0.5 ? pineTree() : roundTree(rnd(1.1, 1.7)), rnd(18.5, 36), zAt(i, 14, 6), 0);
     for (i = 0; i < 10; i++) scn(k, roundTree(rnd(1.2, 1.8)), -rnd(34, 50), zAt(i, 10, 8), 0);
     for (i = 0; i < 7; i++) {   /* marker posts with reflectors along the right edge */
@@ -279,21 +319,8 @@
     for (i = 0; i < 8; i++) mount(k, (i % 2 ? 1 : -1) * rnd(130, 240), -700 + i * 112 + rnd(-30, 30), rnd(70, 110), rnd(40, 70), i % 3 ? 0x4f8a5c : 0x5a8468);
   })();
 
-  /* --- road markings and wheel tracks that only some regions have --- */
-  var cDash = loopGroup(9, false), cEdges = [], trackStrips = [];
-  (function () {
-    for (var z = -297; z <= 45; z += 9) { var d = new T.Mesh(dashGeo, RM.line); d.position.set(0, 0.012, z); d.receiveShadow = true; cDash.add(d); }
-    cDash.visible = false;
-    [-4.08, 4.08].forEach(function (x) {
-      var e = new T.Mesh(new T.PlaneGeometry(0.18, 440, 1, STRIP_ROWS), M.white); e.rotation.x = -Math.PI / 2; e.position.set(x, 0.014, -170); e.visible = false; e.frustumCulled = false; scene.add(e); cEdges.push(e);
-    });
-  })();
-  var trackMat = new T.MeshStandardMaterial({ color: 0x555555, roughness: 1, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  [-6, -2, 2, 6].forEach(function (lx) {
-    [-0.78, 0.78].forEach(function (o) {
-      var m = new T.Mesh(new T.PlaneGeometry(0.58, 440, 1, STRIP_ROWS), trackMat); m.rotation.x = -Math.PI / 2; m.position.set(lx + o, 0.005, -170); m.visible = false; m.frustumCulled = false; scene.add(m); trackStrips.push(m);
-    });
-  });
+  /* --- lane lines and wheel tracks are drawn by the road's own shader (js_fx3.js): what this region has is set here --- */
+  var roadU = { uMark: { value: 1 }, uPaint: { value: 1 }, uRoll: { value: 0 }, uTrack: { value: 0 }, uTrackC: { value: new T.Color() } };
   var streamC = C(0x4f93b5), foamC = C(0xeef6f8);
   var skyLin = new T.Color(), ZLOSS = { mud: 0.22, water: 0.14 }, snowTrackC = C(0x3f444c), mudC = C(0x4a3a28), iceC = C(0x86bfe0);
 
@@ -334,22 +361,11 @@
       var seed = 9173 + key.length * 131, rn = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, R2 = function (a, b) { return a + (b - a) * rn(); };
       bands.forEach(function (bd) {
         var x0 = bd[0], x1 = bd[1], wd = (x1 - x0) / 15.8, kind = bd[2], out = key === 'country' && kind === 'dirt' ? 'solidOut' : 'solid', n, j, cx, cz, a, l, s;
-        if (kind === 'asphalt') {
-          for (n = 0; n < Math.round(16 * wd); n++) { cx = R2(x0, x1); cz = z0 + R2(0, DET_P); a = R2(-0.5, 0.5) + (rn() < 0.3 ? 1.57 : 0); for (j = 0; j < 3; j++) { l = R2(0.6, 1.7); flat('crack', cx, cz, R2(0.035, 0.06), l, a); cx += -Math.sin(a) * l * 0.9 + R2(-0.05, 0.05); cz += Math.cos(a) * l * 0.9; a += R2(-0.7, 0.7); } }
-          for (n = 0; n < Math.round(6 * wd); n++) flat('patch', R2(x0 + 0.9, x1 - 0.9), z0 + R2(0, DET_P), R2(1.0, 2.2), R2(1.6, 4.2), R2(-0.06, 0.06));
-          for (n = 0; n < Math.round(7 * wd); n++) flat('light', R2(x0 + 0.5, x1 - 0.5), z0 + R2(0, DET_P), R2(0.5, 1.3), R2(4, 11), R2(-0.03, 0.03));
-          for (n = 0; n < Math.round(3 * wd); n++) { cx = R2(x0 + 1.2, x1 - 1.2); cz = z0 + R2(0, DET_P); l = R2(6, 15); a = R2(-0.08, 0.08); flat('patch', cx - 0.72, cz, 0.2, l, a); flat('patch', cx + 0.72, cz, 0.2, l, a); flat('patch', cx - 0.72, cz, 0.12, l * 0.8, a); flat('patch', cx + 0.72, cz, 0.12, l * 0.8, a); }
-          if (key === 'city') for (n = 0; n < 3; n++) { cx = [-6, -2, 2, 6][(rn() * 4) | 0] + R2(-0.5, 0.5); cz = z0 + R2(0, DET_P); for (j = 0; j < 8; j++) { a = j / 8 * 6.283; flat('crack', cx + Math.cos(a) * 0.36, cz + Math.sin(a) * 0.36, 0.05, 0.3, -a); } flat('patch', cx, cz, 0.62, 0.62, 0.78); flat('patch', cx, cz, 0.62, 0.62, 0); }
-        } else if (kind === 'snow') {
-          for (n = 0; n < Math.round(34 * wd); n++) dome(out, R2(x0, x1), z0 + R2(0, DET_P), R2(0.25, 0.8), R2(0.3, 1.0), R2(0.04, 0.1), R2(1.0, 1.12));
-          for (n = 0; n < Math.round(7 * wd); n++) flat('patch', R2(x0 + 0.6, x1 - 0.6), z0 + R2(0, DET_P), R2(0.5, 1.2), R2(3, 9), R2(-0.04, 0.04));
-        } else {
-          var gravel = kind === 'gravel';
-          for (n = 0; n < Math.round((gravel ? 30 : 40) * wd); n++) { cx = R2(x0, x1); cz = z0 + R2(0, DET_P); l = R2(0.4, 1.3); s = R2(0.5, 1.7); dome(out, cx, cz, l, s, R2(0.07, 0.16), R2(0.84, 1.0)); flat('patch', cx - l * 0.75, cz + s * 0.2, l * 0.9, s * 1.5, 0.3); }   /* each hump has its shaded hollow beside it */
-          for (n = 0; n < Math.round((gravel ? 190 : 80) * wd); n++) { s = gravel ? (rn() < 0.12 ? R2(0.16, 0.26) : R2(0.05, 0.13)) : R2(0.05, 0.16); pebble(out, R2(x0, x1), z0 + R2(0, DET_P), s, gravel ? R2(0.7, 1.35) : R2(0.6, 1.0)); }
-          for (n = 0; n < Math.round(7 * wd); n++) flat('patch', R2(x0 + 0.8, x1 - 0.8), z0 + R2(0, DET_P), R2(1.2, 2.6), R2(1.6, 4.5), R2(-0.5, 0.5));
-          if (!gravel) for (n = 0; n < Math.round(10 * wd); n++) flat('patch', R2(x0 + 0.6, x1 - 0.6), z0 + R2(0, DET_P), R2(0.3, 0.6), R2(0.4, 0.9), R2(0, 3));   /* small hollows */
-        }
+        /* asphalt is left clean: the answers are read against it. Elsewhere stones and lumps lie where no wheel runs: on the crowns between the tracks and lanes */
+        if (kind === 'asphalt') return;
+        var spot = function () { cx = [-8, -6, -4, -2, 0, 2, 4, 6, 8][(rn() * 9) | 0] + R2(-0.38, 0.38); cz = z0 + R2(0, DET_P); return cx > x0 && cx < x1; };
+        if (kind === 'snow') { for (n = 0; n < 22; n++) if (spot()) dome(out, cx, cz, R2(0.2, 0.55), R2(0.3, 0.9), R2(0.04, 0.09), R2(1.02, 1.1)); }
+        else for (n = 0; n < Math.round((kind === 'gravel' ? 130 : 60) * wd); n++) { s = rn() < 0.12 ? R2(0.12, 0.2) : R2(0.05, 0.11); if (spot()) pebble(out, cx, cz, s, kind === 'gravel' ? R2(0.85, 1.25) : R2(0.75, 1.05)); }
       });
     });
     for (k in A) {
@@ -378,9 +394,8 @@
     if (region.key === 'highway') hwCars();
     for (k in regionScenery) { list = regionScenery[k]; on = k === region.key; for (i = 0; i < list.length; i++) list[i].visible = on; }
     sceneryNow = regionScenery[region.key];
-    dashes.visible = region.marks === 'city'; cDash.visible = region.marks === 'country';
-    for (i = 0; i < edgeLines.length; i++) edgeLines[i].visible = region.marks === 'city';
-    for (i = 0; i < cEdges.length; i++) cEdges[i].visible = region.marks === 'country';
+    roadU.uMark.value = region.marks === 'city' ? 1 : region.marks === 'country' ? 2 : 0;
+    roadMat.map = region.base || region.key === 'snow' ? earthMap : roadTex; roadOutMat.map = region.marks === 'country' ? earthMap : roadMat.map;
     for (i = 0; i < sideRails.length; i++) sideRails[i].visible = region.rail;
     for (i = 0; i < sideKerbs.length; i++) sideKerbs[i].visible = region.kerb;
     posts.visible = region.rail; lamps.visible = region.lamps; snowStakes.visible = region.key === 'snow';
@@ -406,7 +421,7 @@
       groundMat.color.multiplyScalar(1 - 0.14 * wetK); walkMat.color.multiplyScalar(1 - 0.2 * wetK);
     }
     /* how much the road reflects the sky (graphics upgrade): a wet road strongly, a dry one a little after dark */
-    roadRefl = clamp(wetK * 1.05 + cur.night * 0.3, 0, 1) * (1 - cover);
+    roadRefl = clamp(wetK * 1.05 + cur.night * 0.16, 0, 1) * (1 - cover);
     if (typeof roadWetU !== 'undefined') roadWetU.value = wetK * (1 - cover) * (1 - tunK);   /* puddles (js_fx3.js) */
     roadMat.roughness = roadOutMat.roughness = 0.85 - 0.6 * roadRefl;
     roadMat.envMapIntensity = roadOutMat.envMapIntensity = roadRefl * 0.85;
@@ -416,9 +431,9 @@
     }
     /* wheel tracks: ruts in a dirt road, dark lines of bare asphalt through snow */
     tk = cover > 0.3 ? 1 : (R.tracks ? 2 : 0);
-    for (i = 0; i < trackStrips.length; i++) trackStrips[i].visible = tk > 0;
-    if (tk === 1) { trackMat.color.copy(snowTrackC).multiply(tintC); trackMat.opacity = 0.42 * cover * (1 - tunK); }
-    else if (tk === 2) { trackMat.color.copy(R.tracks.c).multiply(tintC); trackMat.opacity = R.tracks.a; }
+    roadU.uTrack.value = tk === 1 ? 0.38 * cover * (1 - tunK) : tk === 2 ? R.tracks.a * 0.62 : 0;
+    if (tk) roadU.uTrackC.value.copy(tk === 1 ? snowTrackC : R.tracks.c).multiply(tintC);
+    roadU.uPaint.value = 1 - 0.5 * cover; roadU.uRoll.value = dist % 720; massifU.uFar.value = envFogF;
     /* road detail takes the colour of the road it lies on, so it follows the hour, the rain and the snow; in a tunnel and at the lowest graphics setting it is left out */
     detMat.solid.color.copy(roadMat.color); detMat.solidOut.color.copy(roadOutMat.color);
     if (roadDetail[R.key]) roadDetail[R.key].visible = gfxNow !== 'low' && tunK < 0.5;
@@ -429,8 +444,7 @@
     if (R.sea) { seaMat.color.copy(seaC).multiply(tintC); seaTex.offset.y = (dist / 14.667 + time * 0.03) % 1; seaTex.offset.x = (time * 0.012) % 1; }
     for (i = 0; i < list.length; i++) {
       o = list[i];
-      if (o.userData.mount) { var dd = Math.sqrt(o.position.x * o.position.x + o.position.z * o.position.z); o.material.color.copy(o.userData.base).multiply(tintC).lerp(skyLin, clamp(dd / (scene.fog.far * 2.5), 0.3, 1)); }
-      else if (o.userData.bob !== undefined) { o.rotation.z = Math.sin(time * 1.1 + o.userData.bob) * 0.06; o.rotation.x = Math.sin(time * 0.8 + o.userData.bob * 1.7) * 0.035; }   /* boats roll and pitch on the swell */
+      if (o.userData.bob !== undefined) { o.rotation.z = Math.sin(time * 1.1 + o.userData.bob) * 0.06; o.rotation.x = Math.sin(time * 0.8 + o.userData.bob * 1.7) * 0.035; }   /* boats roll and pitch on the swell */
     }
   }
 
@@ -552,12 +566,10 @@
   };
   BUILD.rockpile = function () { var g = new T.Group(); for (var i = 0; i < 7; i++) { var r = boulder(rnd(0.6, 1.3), i % 2 ? RM.rock : RM.rockB); r.position.set(rnd(-1.4, 1.4), rnd(0.3, 1.2), rnd(-1.4, 1.4)); g.add(r); } g.userData.baseY = 0; return g; };
   /* running water: a ribbon with wandering banks. Its ends are pinned (same width, same place, no slope), so any two pieces join without a seam; `dx` is how far it moves sideways over its length */
+  /* long soft streaks along the current, a few of them catching the light */
   var flowTex = (function () {
-    var c = document.createElement('canvas'), g, i; c.width = 64; c.height = 256; g = c.getContext('2d');
-    g.fillStyle = '#b8c4cc'; g.fillRect(0, 0, 64, 256);
-    for (i = 0; i < 46; i++) { var x = Math.random() * 64, y = Math.random() * 256, l = 20 + Math.random() * 60; g.strokeStyle = 'rgba(255,255,255,' + (0.25 + Math.random() * 0.5) + ')'; g.lineWidth = 1 + Math.random() * 1.6; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 4, y + l * 0.3, x - 4, y + l * 0.7, x + 1, y + l); g.stroke(); }
-    for (i = 0; i < 20; i++) { g.fillStyle = 'rgba(40,60,70,' + (0.1 + Math.random() * 0.2) + ')'; g.beginPath(); g.ellipse(Math.random() * 64, Math.random() * 256, 4 + Math.random() * 8, 10 + Math.random() * 22, 0, 0, 6.3); g.fill(); }
-    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t;
+    var W = 128, H = 256, A = tileNoise(W, H, 7, 2, 2, 0.5), D = tileNoise(W, H, 18, 4, 2, 0.5);
+    return greyTex(W, H, function (x, y, i) { var s = Math.max(0, D[i] - 0.6) * 1.6; return 0.74 + (A[i] - 0.5) * 0.34 + s * s * 3; });
   })();
   RM.stream = new T.MeshStandardMaterial({ color: C(0x6fa8c4), map: flowTex, roughness: 0.14, metalness: 0.2, transparent: true, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   RM.bank = new T.MeshStandardMaterial({ color: C(0x5a5346), roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });

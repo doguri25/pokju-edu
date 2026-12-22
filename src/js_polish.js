@@ -1,6 +1,6 @@
   /* ---------- sky: a dome that travels with the camera. Horizon-to-zenith gradient, sun or moon with a halo, stars at night, drifting clouds that thicken with the weather.
      Colours are written as they should appear on screen, like the plain background colour behind it ---------- */
-  var skyU = { uTop: { value: new T.Color() }, uHor: { value: new T.Color() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uDark: { value: new T.Color() },
+  var skyU = { uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uHor: { value: new T.Color() }, tSoft: { value: softTex }, tCloud: { value: cloudTex() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uDark: { value: new T.Color() },
     uNight: { value: 0 }, uCloud: { value: 0.3 }, uTime: { value: 0 }, uDim: { value: 1 }, uLin: { value: 0 } };
   /* the dome is drawn after everything solid, on the far plane itself (z = w), so its clouds are worked out only where the sky shows
      and no camera's far plane can cut it off (the mirror's reaches 75 m) */
@@ -13,10 +13,14 @@
     skyU.uHor.value.copy(scene.background);
     skyU.uTop.value.copy(cur.top);
     if (W.cloud) { g = cur.top.r * 0.3 + cur.top.g * 0.5 + cur.top.b * 0.2; tmpC.setRGB(g * 0.8, g * 0.84, g * 0.92); skyU.uTop.value.lerp(tmpC, W.cloud * 0.9); }
-    if (boltF > 0) skyU.uTop.value.addScalar(boltF * 0.35);
+    skyU.uMid.value.copy(cur.mid);
+    if (W.cloud) { g = cur.mid.r * 0.3 + cur.mid.g * 0.5 + cur.mid.b * 0.2; tmpC.setRGB(g * 0.84, g * 0.88, g * 0.95); skyU.uMid.value.lerp(tmpC, W.cloud * 0.95); }
+    /* the thicker the air, the closer the whole sky comes to the haze things fade into */
+    g = clamp((0.62 - W.fogF) / 0.3, 0, 1); if (g > 0) { skyU.uMid.value.lerp(scene.background, g); skyU.uTop.value.lerp(scene.background, g * 0.8); }
+    if (boltF > 0) { skyU.uTop.value.addScalar(boltF * 0.35); skyU.uMid.value.addScalar(boltF * 0.4); }
     skyU.uSun.value.copy(cur.sunDir); skyU.uSunCol.value.copy(cur.sunCol).multiplyScalar(1 - 0.9 * W.cloud);
-    skyU.uNight.value = cur.night; skyU.uCloud.value = Math.max(0.28, W.cloud); skyU.uTime.value = time;
-    if (tunGlare > 0.001) { skyU.uHor.value.lerp(tunWhite, tunGlare); skyU.uTop.value.lerp(tunWhite, tunGlare * 0.8); }
+    skyU.uNight.value = cur.night; skyU.uCloud.value = W.cloud; skyU.uTime.value = time;
+    if (tunGlare > 0.001) { skyU.uHor.value.lerp(tunWhite, tunGlare); skyU.uMid.value.lerp(tunWhite, tunGlare); skyU.uTop.value.lerp(tunWhite, tunGlare * 0.8); }
     skyU.uDim.value = 1 - 0.96 * tunK * (1 - tunOut); skyU.uDark.value.copy(tunDark);
     skyDome.position.copy(camera.position);
     updFar();
@@ -24,13 +28,13 @@
 
   /* ---------- far skyline (graphics upgrade 2): a ring of silhouettes beyond the road that travels with the sky dome. Towers in
      town, hills in the country, mountains in the hills, snowy peaks in the snow; worked out in src/shaders/skyline.frag ---------- */
-  var farU = { uTop: skyU.uTop, uHor: skyU.uHor, uSun: skyU.uSun, uSunCol: skyU.uSunCol, uDark: skyU.uDark, uNight: skyU.uNight, uTime: skyU.uTime, uDim: skyU.uDim,
+  var farU = { uTop: skyU.uTop, uMid: skyU.uMid, uHor: skyU.uHor, uSun: skyU.uSun, uSunCol: skyU.uSunCol, uDark: skyU.uDark, uNight: skyU.uNight, uTime: skyU.uTime, uDim: skyU.uDim,
     uNear: { value: new T.Color() }, uVis: { value: 1 }, uKind: { value: 1 }, uSea: { value: 0 }, uScale: { value: 1 } };
   var FAR_KIND = { city: [1, 1, 0], highway: [1, 0.72, 0], country: [2, 1, 0], creek: [2, 0.9, 0], coast: [2, 0.85, 1], coastE: [2, 0.85, -1], offroad: [3, 0.75, 0], mountain: [3, 1, 0], snow: [4, 0.95, 0] };
   var farRing = new T.Mesh(new T.CylinderGeometry(430, 430, 135, 96, 1, true).translate(0, 47.5, 0), new T.ShaderMaterial({ uniforms: farU, side: T.BackSide,
     depthWrite: false, fog: false, alphaToCoverage: true, vertexShader: SKY_VS, fragmentShader: GLSL_SKYLINE_FRAG }));   /* src/shaders/skyline.frag */
   farRing.renderOrder = 1001; farRing.frustumCulled = false; skyDome.add(farRing);
-  var farGrey = new T.Color(0.36, 0.38, 0.44);
+  var farGrey = new T.Color(0.45, 0.52, 0.62);
   function updFar() {
     var k = FAR_KIND[region.key] || FAR_KIND.city;
     farU.uKind.value = k[0]; farU.uScale.value = k[1]; farU.uSea.value = k[2];
