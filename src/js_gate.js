@@ -273,12 +273,12 @@
     if (ok) {
       if (first) { quiz.ok++; quiz.combo++; quiz.best = Math.max(quiz.best, quiz.combo); score += 100 + 20 * Math.min(quiz.combo - 1, 5); scrap += 20; }
       else { score += 50; scrap += 10; }   /* fixed at the end: half */
-      buff.nitro = Math.max(buff.nitro, 1.2); sfx('item');
+      buff.nitro = Math.max(buff.nitro, 1.2); sfx('correct', first ? quiz.combo : 1);
       if (EDU.arms) player.hp = Math.min(car.hp, player.hp + car.hp * 0.2);   /* a right answer repairs a fifth of the car: solving keeps you on the road */
       spawnRing(px, 0, 9, 0.45, 0, COL.cyan); spawnP('glow', px, 1.4, 0, 0, 0, 0, 0.4, 4, 12, COL.cyan, 0.9, 0);
       qboxSet((quiz.combo >= 3 ? quiz.combo + '개 연속 정답!' : '정답!') + (EDU.arms ? ' · 수리 +20%' : ''), q.full, 'ok');
     } else {
-      quiz.combo = 0; player.v = Math.max(car.vmin, player.v * 0.7); sfx('thud');
+      quiz.combo = 0; player.v = Math.max(car.vmin, player.v * 0.7); sfx('wrong');
       qboxSet(dk.queued ? '정답은 이거예요 · 끝에 한 번 더 나와요' : '정답은 이거예요', q.full, 'no', null, q.why);
     }
     quizToast(ok, q, dk.queued);
@@ -313,7 +313,7 @@
       if (quiz.style === 'shoot') { balloonsShow(q); quiz.hold = think; }
       else { quiz.d = dist + Math.max(70, veff * think); gatesShow(q); quiz.g.g.position.set(0, 0, dist - quiz.d); }
       qboxSet(dk.i > dk.main ? '다시 풀기' : '문제 ' + dk.i + ' / ' + dk.main, q.text, '', q);
-      sfx('cycle'); storyRadio(dk);
+      sfx('ask'); storyRadio(dk);
     } else if (quiz.phase === 'ask' && quiz.g && dist >= quiz.d) quizJudge(clamp(Math.floor((px + QG_EDGE) / quiz.g.W), 0, q.n - 1), px, car);
     else if (quiz.phase === 'ask' && quiz.b && quiz.shotPick >= 0) quizJudge(quiz.shotPick, px, car);
     else if (quiz.phase === 'ask' && quiz.b && quiz.b.g.position.z > -1.5) quizJudge(clamp(Math.floor((px + QG_EDGE) / quiz.b.W), 0, q.n - 1), px, car);

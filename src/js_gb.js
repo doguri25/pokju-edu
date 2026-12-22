@@ -1743,7 +1743,7 @@
         e.fireT -= dt * (e.ws > 0 ? 1 : 1.8);
         if (e.fireT <= 0) {
           e.fireT = rnd(2.4, 3.4) / (0.8 + 0.3 * agg);
-          var rk = fireEnemyBullet(p.x, 1.4, p.z + 1.5, px, 0, e.ws > 0 ? 17 : rel + 9); rk.rocket = true; rk.m.scale.setScalar(1.7); sfx('rocket');
+          var rk = fireEnemyBullet(p.x, 1.4, p.z + 1.5, px, 0, e.ws > 0 ? 17 : rel + 9); rk.rocket = true; rk.m.scale.setScalar(1.7); sfx('rocket', 1, p.x - px, p.z);
         }
       }
       if (e.type === 'dump' && on && e.ws > 0 && p.z < -12 && p.z > -80) {
@@ -1752,7 +1752,7 @@
         if (e.dropT <= 0) {
           e.dropT = rnd(2.2, 3.2);
           for (k = 0; k < 3; k++) addProp('gravel', dist - p.z - 4.4 - k * 1.5, clamp(p.x + rnd(-1.1, 1.1), -7, 7), { ry: rnd(0, 3), solid: { hw: 0.55, hl: 0.5, kind: 'junk' } });
-          if (p.z > -60) sfx('gravel');
+          if (p.z > -60) sfx('gravel', 1, p.x - px, p.z);
           for (k = 0; k < 5; k++) spawnP('smoke', p.x + rnd(-1, 1), 0.6, p.z + 4, rnd(-1, 1), rnd(0.5, 1.5), veff, 0.7, 1, 3, smokeColor(COL.smokeL), 0.4, 0.6);
         }
       }
@@ -1760,7 +1760,7 @@
         e.fireT -= dt * (e.ws > 0 ? 1 : 2.2);
         if (e.fireT <= 0) {
           e.fireT = rnd(1.1, 1.9) / (0.75 + 0.35 * agg);
-          fireEnemyBullet(p.x, 1.6, p.z + 1.6, px + player.vx * 0.3 * agg, 0, e.ws > 0 ? 22 : rel + 14); if (p.z > -70) sfx('egun');
+          fireEnemyBullet(p.x, 1.6, p.z + 1.6, px + player.vx * 0.3 * agg, 0, e.ws > 0 ? 22 : rel + 14); if (p.z > -70) sfx('egun', 1, p.x - px, p.z);
           spawnP('glow', p.x, 1.74, p.z + 1.7, 0, 0, rel, 0.08, 2.2, 1, COL.orange, 0.9);
         }
       }
@@ -2041,6 +2041,7 @@
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
   window.__preview = {
+    music: probeMusic,
     audioState: function () { return { ios: IOS, ac: AC ? AC.state : null, hush: hush ? (hush.paused ? 'paused' : 'playing') : null, session: navigator.audioSession ? navigator.audioSession.type : null }; },
     sign: function (t, body) { var c = document.createElement('canvas'); c.width = 512; c.height = 256; gateTex(c, t, QG_COL[0], false, body); return c.toDataURL(); },
     fontsOk: function (t) { return { disp: document.fonts.check('400 64px "Black Han Sans"', t), body: document.fonts.check('900 64px "Noto Sans KR"', t) }; },

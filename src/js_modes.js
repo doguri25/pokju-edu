@@ -124,7 +124,7 @@
         else if (pr.solid.kind === 'hole') { if (!(pr.rh & (1 << e.idx))) { pr.rh |= 1 << e.idx; e.sp.v *= 0.96; } }
         else if (pr.solid.kind !== 'fire' && pr.solid.kind !== 'hump' && pr.solid.kind !== 'pick' && !(pr.rh & (1 << e.idx))) {
           pr.rh |= 1 << e.idx; e.sp.v = Math.max(c.vmin * 0.8, e.sp.v * 0.45); e.stun = Math.max(e.stun, 0.5);
-          if (p.z < 10 && p.z > -90) { sfx('crash'); for (k = 0; k < 5; k++) spawnP('glow', p.x, 0.8, p.z, rnd(-8, 8), rnd(2, 8), rnd(4, 14), 0.3, 0.9, 0.1, COL.spark, 1); }
+          if (p.z < 10 && p.z > -90) { sfx('crash', 1, p.x - player.x, p.z); for (k = 0; k < 5; k++) spawnP('glow', p.x, 0.8, p.z, rnd(-8, 8), rnd(2, 8), rnd(4, 14), 0.3, 0.9, 0.1, COL.spark, 1); }
         }
       }
     }
@@ -162,7 +162,7 @@
         var o = enemies[i]; if (o.cfg.rival || o.cfg.air || o.cfg.boss || o.dieNow) continue;
         if (Math.abs(o.g.position.x - p.x) < o.cfg.hw + c.hw && Math.abs(o.g.position.z - p.z) < o.cfg.hl + c.hl) {
           o.dieNow = true; e.hp -= Math.min(10, (o.cfg.ram || 10) * 0.4); e.sp.v = Math.max(c.vmin * 0.8, e.sp.v * 0.85);
-          if (p.z < 30 && p.z > -120) sfx('crash');
+          if (p.z < 30 && p.z > -120) sfx('crash', 1, p.x - player.x, p.z);
         }
       }
       if (e.hp <= 0 && !e.fin) {
