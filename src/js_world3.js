@@ -115,81 +115,59 @@
     if (drop) dropStrips.push(m);
     return m;
   }
-  /* asphalt (graphics upgrade 3): one lane wide and 16 m long per tile. Stone chips in the binder, two darker wheel paths and an oily
-     strip down the middle where cars drip, a few sealed cracks and a repair patch; the colour itself comes from the material */
+  /* asphalt: one lane wide and 16 m long per tile. The road is the calmest part of the picture, because the answers are read against it: an
+     even fine grain, a broad mottling you only sense, and the two wheel paths a shade darker. The alpha channel holds the wear of the
+     paint (js_fx3.js draws the lane lines in the road's own shader) */
   function asphaltTex() {
-    var W = 256, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d'), i, x, y, v;
-    g.fillStyle = '#c6c6c6'; g.fillRect(0, 0, W, H);
-    for (i = 0; i < 60; i++) {   /* broad mottling */
-      x = rnd(0, W); y = rnd(0, H); v = Math.random() < 0.5 ? 0 : 255;
-      var mg = g.createRadialGradient(x, y, 0, x, y, rnd(30, 90)); mg.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',0.05)'); mg.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)');
-      g.fillStyle = mg; g.fillRect(0, 0, W, H);
-    }
-    [[0.28, 0.13], [0.72, 0.13], [0.5, 0.06]].forEach(function (b) {   /* wheel paths and the oily middle */
-      var bx = b[0] * W, lg = g.createLinearGradient(bx - 26, 0, bx + 26, 0);
-      lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(0.5, 'rgba(20,20,24,' + b[1] + ')'); lg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = lg; g.fillRect(bx - 26, 0, 52, H);
-    });
-    for (i = 0; i < 26; i++) { g.fillStyle = 'rgba(10,10,12,' + rnd(0.06, 0.16) + ')'; g.beginPath(); g.ellipse(W * 0.5 + rnd(-10, 10), rnd(0, H), rnd(3, 9), rnd(5, 16), 0, 0, 6.283); g.fill(); }   /* drips */
-    for (i = 0; i < 9000; i++) {   /* the stone chips */
-      v = Math.random() < 0.55 ? Math.round(rnd(215, 255)) : Math.round(rnd(60, 110));
-      g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + rnd(0.12, 0.38) + ')';
-      g.fillRect(Math.random() * W, Math.random() * H, rnd(0.8, 2.2), rnd(0.8, 2.2));
-    }
-    x = rnd(30, W - 110); y = rnd(200, H - 360); v = rnd(120, 260);   /* a repair patch */
-    var pw = rnd(60, 100);
-    g.fillStyle = 'rgba(30,30,34,0.13)'; g.fillRect(x, y, pw, v);
-    g.strokeStyle = 'rgba(20,20,22,0.25)'; g.lineWidth = 1.5; g.strokeRect(x, y, pw, v);
-    g.lineCap = 'round';
-    for (i = 0; i < 4; i++) {   /* sealed cracks: dark wandering lines, a little wider where the sealant spread */
-      x = rnd(20, W - 20); y = rnd(60, H - 160);
-      g.strokeStyle = 'rgba(12,12,14,' + rnd(0.3, 0.5) + ')'; g.lineWidth = rnd(1.2, 2.6);
-      g.beginPath(); g.moveTo(x, y);
-      for (var s = 0, n = 6 + (Math.random() * 10 | 0); s < n; s++) { x = clamp(x + rnd(-14, 14), 4, W - 4); y += rnd(6, 16); g.lineTo(x, y); }
-      g.stroke();
-    }
-    var t = new T.CanvasTexture(c);
-    t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-    return t;
+    var W = 256, H = 1024, A = tileNoise(W, H, 3, 12, 3, 0.5), B = tileNoise(W, H, 64, 256, 2, 0.7), P = tileNoise(W, H, 40, 90, 2, 0.6), t;
+    t = greyTex(W, H, function (x, y, i) {
+      var u = x / W, w1 = (u - 0.28) / 0.085, w2 = (u - 0.72) / 0.085, tr = Math.exp(-w1 * w1) + Math.exp(-w2 * w2);
+      return 0.895 + (A[i] - 0.5) * 0.1 + (B[i] - 0.5) * 0.13 + (Math.random() - 0.5) * 0.05 - tr * 0.045;
+    }, function (x, y, i) { return 0.5 + (P[i] - 0.5) * 2.2; });
+    t.anisotropy = 8; return t;
   }
-  var groundTex = grassTex(); groundTex.repeat.set(90, 33);
+  /* unpaved roads (dirt, gravel) and packed snow: soft clods and small stones lit from one side, in low relief. 4 × 16 m like the asphalt */
+  function earthTex() {
+    var W = 256, H = 1024, A = tileNoise(W, H, 3, 12, 3, 0.5), B = tileNoise(W, H, 20, 80, 3, 0.62), t;
+    t = greyTex(W, H, function (x, y, i) {
+      var r = (x + 1) % W, d = (y + 1) % H, sl = (B[y * W + r] - B[i]) + (B[d * W + x] - B[i]);
+      return 0.9 + (A[i] - 0.5) * 0.12 + (B[i] - 0.5) * 0.07 + clamp(sl * 0.7, -0.07, 0.07) + (Math.random() - 0.5) * 0.03;
+    });
+    t.anisotropy = 8; return t;
+  }
+  var earthMap = earthTex();
+  var groundTex = grassTex(); groundTex.repeat.set(90, 33);   /* 13.3 m per tile */
   var groundMat = new T.MeshStandardMaterial({ map: groundTex, roughness: 1 });
   strip(0, 1200, -0.06, groundMat, true);
-  var roadTex = asphaltTex(); roadTex.repeat.set(1, 27.5);   /* each lane strip runs 0..1 across, so one tile is one lane; 440 m / 27.5 = 16 m per tile */
+  var roadTex = asphaltTex(); roadTex.repeat.set(1, 27.5); earthMap.repeat.set(1, 27.5);   /* each lane strip runs 0..1 across, so one tile is one lane; 440 m / 27.5 = 16 m per tile */
   var roadMat = new T.MeshStandardMaterial({ map: roadTex, roughness: 0.85, shadowSide: T.DoubleSide });
   var roadOutMat = new T.MeshStandardMaterial({ map: roadTex, roughness: 0.85, shadowSide: T.DoubleSide });
   [[-8.1148, -4.2, 1], [-4.2, -0.2052, 0], [-0.2048, 0.2048, 0], [0.2052, 4.2, 0], [4.2, 8.1148, 1]].forEach(function (r) { strip((r[0] + r[1]) / 2, r[1] - r[0], 0, r[2] ? roadOutMat : roadMat, false).castShadow = true; });
-  var shoulderTex = noiseTex(1.6); shoulderTex.repeat.set(1, 110);
+  var shoulderTex = noiseTex(0.9); shoulderTex.repeat.set(1, 110);
   var shoulderMat = new T.MeshStandardMaterial({ map: shoulderTex, roughness: 0.95 });
   var walkMat = new T.MeshStandardMaterial({ roughness: 0.95 });
   [groundMat, roadMat, roadOutMat, shoulderMat, walkMat].forEach(function (m) { NOMERGE.add(m); });   /* recoloured under snow and in tunnels */
-  var sideKerbs = [], sideRails = [], edgeLines = [];
+  var sideKerbs = [], sideRails = [];
   [-1, 1].forEach(function (s) {
     strip(s * 9.8076, 3.3848, -0.01, shoulderMat, true);
     sideKerbs.push(strip(s * 11.65, 0.3, 0.1, walkMat, true));
     strip(s * 13.5, 3.5, 0.03, walkMat, true);
     sideRails.push(strip(s * 11.6, 0.14, 0.82, M.rail, true));
-    var edge = new T.Mesh(new T.PlaneGeometry(0.22, 440, 1, STRIP_ROWS), M.white);
-    edge.rotation.x = -Math.PI / 2; edge.position.set(s * 7.95, 0.015, -170); scene.add(edge); edgeLines.push(edge);
   });
+  /* the ground beside the road sinks under a deck row by row; only strips whose rows really moved are sent to the graphics chip again */
+  var stripY = new Float32Array(STRIP_ROWS + 1);
   function updateStrips() {
-    for (var k = 0; k < dropStrips.length; k++) {
+    var k, r, y, dirty = false;
+    for (r = 0; r <= STRIP_ROWS; r++) { y = -H_DECK * elevAt(dist + 390 - r * 5); if (stripY[r] !== y) { stripY[r] = y; dirty = true; } }
+    if (!dirty) return;
+    for (k = 0; k < dropStrips.length; k++) {
       var pos = dropStrips[k].geometry.attributes.position;
-      for (var r = 0; r <= STRIP_ROWS; r++) {
-        var y = -H_DECK * elevAt(dist + 390 - r * 5);
-        pos.setY(r * 2, y); pos.setY(r * 2 + 1, y);
-      }
+      for (r = 0; r <= STRIP_ROWS; r++) { pos.setY(r * 2, stripY[r]); pos.setY(r * 2 + 1, stripY[r]); }
       pos.needsUpdate = true;
     }
   }
   var loops = [];
   function loopGroup(period, drop) { var g = new T.Group(); g.userData.period = period; g.userData.drop = !!drop; scene.add(g); loops.push(g); return g; }
-  var dashes = loopGroup(9, false);
-  var dashGeo = new T.PlaneGeometry(0.22, 3.4); dashGeo.rotateX(-Math.PI / 2);
-  for (var dz = -297; dz <= 45; dz += 9) [-4, 0, 4].forEach(function (x) {
-    var d = new T.Mesh(dashGeo, M.white); d.position.set(x, 0.012, dz); d.receiveShadow = true; dashes.add(d);
-  });
   var posts = loopGroup(6, true);
   var postGeo = new T.BoxGeometry(0.14, 0.9, 0.14);
   for (var pz = -294; pz <= 42; pz += 6) [-11.6, 11.6].forEach(function (x) {

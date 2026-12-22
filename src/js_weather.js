@@ -26,7 +26,7 @@
     if (snowCover > 0.01) { tmpC.copy(snowC).multiply(tintC); scene.fog.color.lerp(tmpC, snowCover * 0.55); }   /* over snow the haze is white, not sky blue */
     envFogN = cur.fogNear * W.fogN; envFogF = cur.fogFar * W.fogF; scene.fog.near = envFogN; scene.fog.far = envFogF;
     hemi.color.copy(cur.hemiSky); hemi.groundColor.copy(cur.hemiGround); envHemiI = cur.hemiI * (1 - 0.12 * W.cloud) + f * 1.8; hemi.intensity = envHemiI;
-    sun.color.copy(cur.sun); envSunI = cur.sunI * (1 - 0.62 * W.cloud); sun.intensity = envSunI; sun.position.copy(cur.sunPos).add(sun.target.position);
+    sun.color.copy(cur.sun); envSunI = cur.sunI * (1 - 0.62 * W.cloud); sun.intensity = envSunI; sun.position.copy(cur.sunPos).add(sun.target.position); fitShadow(cur.sunPos);
     snowCover = lerp(snowCover, Math.max(region.cover, W.cover), 1 - Math.exp(-dt * 1.2));
     regionColors(dt, W.wet, snowCover);
   }
