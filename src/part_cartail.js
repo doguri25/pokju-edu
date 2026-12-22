@@ -23,4 +23,4 @@
     drone: { hp: 2, hw: 1.0, hl: 1.0, score: 150, y: 4.6, air: true },
     boss: { hp: 260, hw: 1.9, hl: 4.8, score: 3000, y: 1.9, boss: true }
   };
-  var enemyReds = [0xc5221f, 0xd9480f, 0x8e1b2c, 0xb5341c], civColors = [0xf1f1ee, 0x9aa0a6, 0xf2b01e, 0x2c3e66, 0x4a9a6a];
+  var enemyReds = [0xc8322a, 0xd6581e, 0xa8304a, 0xb8432a];
