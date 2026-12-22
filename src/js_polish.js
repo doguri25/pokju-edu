@@ -142,23 +142,23 @@
     if (!carQ.length) return;
     var key = carQ.shift(), car = CARS[key], W = 512, H = 320, g = car.g, par = g.parent, vis = g.visible, hid = [], L = car.spec.L, i, j, d, tall;
     if (!thumbRT) {
-      thumbRT = new T.WebGLRenderTarget(W, H, { samples: 4 }); thumbRT.texture.colorSpace = T.SRGBColorSpace; thumbRT.isXRRenderTarget = true;   /* tone-mapped like the game */
+      thumbRT = new T.WebGLRenderTarget(W, H, { samples: 4, internalFormat: 'RGBA8' }); thumbRT.texture.colorSpace = T.SRGBColorSpace; thumbRT.isXRRenderTarget = true;   /* tone-mapped like the game */
       thumbScene = new T.Scene(); thumbScene.background = new T.Color(0x1d2038);
       /* studio light (1.3): a soft sky, a strong key from the front left and a cool rim from behind, so the panels read as curved */
       thumbScene.add(legacy(new T.HemisphereLight(0xe4ecff, 0x4a5068, 0.62)));
-      var dl = legacy(new T.DirectionalLight(0xfff6ea, 1.5)); dl.position.set(-4, 7, -7); thumbScene.add(dl);
-      var rl = legacy(new T.DirectionalLight(0x9fc4ff, 0.9)); rl.position.set(7, 5, 5); thumbScene.add(rl);
+      var dl = legacy(new T.DirectionalLight(0xfff6ea, 1.45)); dl.position.set(-7, 8, -3); thumbScene.add(dl);
+      var rl = legacy(new T.DirectionalLight(0x9fc4ff, 0.55)); rl.position.set(9, 2.5, -1); thumbScene.add(rl);
       /* a pool of light on the studio floor (1.7) that fades into the backdrop, so the card has no horizon line */
-      var fg = new T.RingGeometry(0.01, 1, 48, 14), fp = fg.attributes.position, fc = new Float32Array(fp.count * 3), c0 = C(0x1d2038), c1 = C(0x465079), fq;
+      var fg = new T.RingGeometry(0.0001, 1, 48, 14), fp = fg.attributes.position, fc = new Float32Array(fp.count * 3), c0 = C(0x1d2038), c1 = C(0x465079), fq;
       for (i = 0; i < fp.count; i++) { d = Math.sqrt(fp.getX(i) * fp.getX(i) + fp.getY(i) * fp.getY(i)); fq = c0.clone().lerp(c1, Math.pow(Math.max(0, 1 - d), 1.5)); fc[i * 3] = fq.r; fc[i * 3 + 1] = fq.g; fc[i * 3 + 2] = fq.b; }
       fg.setAttribute('color', new T.BufferAttribute(fc, 3));
-      thumbFloor = new T.Mesh(fg, new T.MeshBasicMaterial({ vertexColors: true })); thumbFloor.rotation.x = -Math.PI / 2; thumbFloor.position.y = -0.02; thumbScene.add(thumbFloor);
+      thumbFloor = new T.Mesh(fg, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); thumbFloor.rotation.x = -Math.PI / 2; thumbFloor.position.y = -0.02; thumbScene.add(thumbFloor);
       thumbCam = new T.PerspectiveCamera(26, W / H, 0.1, 120);
       thumbCv = document.createElement('canvas'); thumbCv.width = W; thumbCv.height = H; thumbBuf = new Uint8Array(W * H * 4);
     }
     thumbScene.add(g); g.visible = true;
     g.traverse(function (o) { if (o.isSprite && o.visible) { o.visible = false; hid.push(o); } });
-    tall = car.spec.H; d = Math.max(L * 1.36 + 2.1, tall * 3.4);   /* a low front three-quarter view, the car filling the card */
+    tall = car.spec.H; d = Math.max(L * 1.24 + 1.8, tall * 3.3);   /* a low front three-quarter view, the car filling the card */
     thumbCam.position.set(-0.7 * d, 0.2 * d + 0.5, -0.76 * d); thumbCam.lookAt(-0.04 * L, tall * 0.44, -0.03 * L); thumbFloor.scale.setScalar(L * 1.7); thumbCam.updateMatrixWorld();
     var kh = hillU.value, ks = splitU.value, kl = liftU.value, ex = renderer.toneMappingExposure;
     hillU.value = zeroH; splitU.value = zeroH; liftU.value = 0; renderer.toneMappingExposure = 1;
