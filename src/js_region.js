@@ -70,20 +70,42 @@
     obj.visible = false; scene.add(obj); regionScenery[key].push(obj); return obj;
   }
   function zAt(i, n, jit) { return -250 + (i + 0.5) * 308 / n + rnd(-(jit || 0), jit || 0); }
-  var leafGeo = new T.IcosahedronGeometry(1.6, 0), rockGeo = new T.IcosahedronGeometry(1, 0), capGeoA = new T.ConeGeometry(1.1, 1.0, 7), capGeoB = new T.ConeGeometry(0.75, 0.9, 7);
-  /* the region builders below ask for a broadleaf (roundTree) or a conifer (pineTree); the species come from js_world3.js's tree set */
-  function roundTree(sc) { return pickTree('broad', sc ? sc * 0.8 : rnd(0.8, 1.2)); }
-  function pineTree(sc, snowy) { return pickTree(snowy ? 'snow' : 'conifer', sc ? sc * 0.75 : rnd(0.8, 1.25)); }
-  function boulder(r, mat) {
-    var m = shadowed(new T.Mesh(rockGeo, mat || RM.rock)); m.scale.set(r * rnd(0.9, 1.3), r * rnd(0.6, 0.9), r * rnd(0.9, 1.3)); m.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); return m;
+  /* scenery that repeats (js_world3.js: flock) belongs to a region like any other roadside object */
+  function stand(k, geo, list, o) { var im = flock(geo, (o && o.mat) || kitMat, list, o); im.visible = false; scene.add(im); regionScenery[k].push(im); return im; }
+  /* trees of the region's own mix at [x, z, scale, kind?]: one draw call per kind and shape, coarser beyond the shadows */
+  function woods(k, list, o) {
+    var by = {}, id, e; list.forEach(function (q) { id = (q[3] || pickKind(k)) + '/' + ((Math.random() * TREE_VAR) | 0); (by[id] = by[id] || []).push([q[0], q[1], rnd(0, 6.28), q[2]]); });
+    for (id in by) { e = id.split('/'); stand(k, treeGeo(e[0], +e[1]), by[id], { lod: treeGeo(e[0], +e[1], true), drop: o }); }
   }
-  function house(w, d, h, wall, roof) {
-    var g = new T.Group();
-    g.add(bx(w, h, d, wall, 0, h / 2, 0));
-    g.add(prof([[-d / 2 - 0.4, h], [d / 2 + 0.4, h], [0, h + 1.5]], w + 0.6, roof));
-    g.add(bx(0.9, 1.7, 0.08, RM.woodD, -w * 0.2, 0.85, d / 2 + 0.02)); g.add(bx(1.2, 0.9, 0.08, M.glass, w * 0.22, 1.5, d / 2 + 0.02));
-    return g;
+  var rockGeos = {};
+  function rockShape(pal, top, tall, v, small) {   /* small: a pebble in the water, one plain stone */
+    var id = pal + top + tall + v + (small ? 's' : ''); return rockGeos[id] || (rockGeos[id] = replay(911 + v * 77 + pal.length, function () { return part(function (r) { if (small) { r.rock(0, 0.14 * tall, 0, 1.15, 0.95 * tall, 1.05, pal, top, 1, v); return; } r.rock(0, 0.14 * tall, 0, 1.15, 0.95 * tall, 1.05, pal, top, 3, v); r.rock(v % 2 ? 1.05 : -0.95, 0.05, 0.5, 0.5, 0.5 * tall, 0.55, pal, top, 2, v * 2); if (tall > 1) r.rock(-0.5, 0.1, -0.9, 0.8, 0.7 * tall, 0.7, pal, top, 2, v * 3); }); }));
   }
+  /* rocks at [x, z, size]; tall: how much they rear up */
+  function rocks(k, pal, top, tall, list, o) { [0, 1, 2].forEach(function (v) { var l = list.filter(function (q, i) { return i % 3 === v; }).map(function (q) { return [q[0], q[1], rnd(0, 6.28), q[2]]; }); if (l.length) stand(k, rockShape(pal, top, tall, v), l, { drop: o }); }); }
+  function boulder(r, mat) { var m = shadowed(new T.Mesh(rockShape(mat === RM.rockB ? 'brown' : 'grey', '', 0.9, (Math.random() * 3) | 0, r < 0.6), kitMat)); m.scale.setScalar(r); m.rotation.y = rnd(0, 6.28); return m; }
+  /* a country house, its front to +z: rendered walls with windows and a door, a ribbed metal or tiled roof with deep eaves, a plinth and a step.
+     o: wall, roof (colours), snow (on the roof), wood (dark timber walls) */
+  Kit.prototype.house = function (w, d, h, o) {
+    var x0 = -w / 2, z1 = d / 2, n = Math.max(2, Math.round(w / 2.5)), bw = w / n, t = lin(o.wall), lo = litC(t, 0.82), rise = d * 0.3 + 0.3, ov = 0.6, i, m = 1 + ((n - 1) / 2 | 0), R = lin(o.roof), ns = Math.round((w + 1) / 0.42), sw = (w + 1) / ns, y0 = 0.28, self = this;
+    this.box(w + 0.24, y0, d + 0.24, 0, 0, 0, [0x8d8a82, 0xb9b5aa]);
+    for (i = 0; i < n; i++) {
+      var a = x0 + i * bw, b = a + bw, door = i === m - 1;
+      this.quad([a, y0, z1], [b, y0, z1], [b, h, z1], [a, h, z1], [lo, t], door ? W0[4] : W0[i % 2]); if (door) { this.quad([a + bw / 2 - 0.5, y0, z1 + 0.03], [a + bw / 2 + 0.5, y0, z1 + 0.03], [a + bw / 2 + 0.5, y0 + 2, z1 + 0.03], [a + bw / 2 - 0.5, y0 + 2, z1 + 0.03], 0xffffff, DOOR); this.box(1.5, 0.16, 0.8, a + bw / 2, 0, z1 + 0.5, 0xb5b0a4); }
+      this.quad([b, y0, -z1], [a, y0, -z1], [a, h, -z1], [b, h, -z1], [lo, t], W0[i % 3 ? 4 : 1]);
+    }
+    [-1, 1].forEach(function (s) {
+      self.quad([s * w / 2, y0, s * z1], [s * w / 2, y0, 0], [s * w / 2, h, 0], [s * w / 2, h, s * z1], [lo, t], W0[1]); self.quad([s * w / 2, y0, 0], [s * w / 2, y0, -s * z1], [s * w / 2, h, -s * z1], [s * w / 2, h, 0], [lo, t], W0[4]);
+      self.quad([s * w / 2, h, s * z1], [s * w / 2, h, -s * z1], [s * w / 2, h + rise - 0.1, -0.01 * s], [s * w / 2, h + rise - 0.1, 0.01 * s], [t, litC(t, 1.05)]);
+      var ez = s * (z1 + ov), ey = h - rise * ov / (z1) + 0.1;
+      for (i = 0; i < ns; i++) { var p = -(w + 1) / 2 + i * sw, q = p + sw, c = litC(R, i % 2 ? 1.06 : 0.9), cl = o.snow ? 0xdfe8f0 : litC(c, 0.86), ch = o.snow ? 0xf8fbfd : litC(c, 1.14); if (s > 0) self.quad([p, ey, ez], [q, ey, ez], [q, h + rise + 0.1, 0], [p, h + rise + 0.1, 0], [cl, ch]); else self.quad([q, ey, ez], [p, ey, ez], [p, h + rise + 0.1, 0], [q, h + rise + 0.1, 0], [cl, ch]); }
+      if (s > 0) self.quad([-(w + 1) / 2, ey - 0.02, ez], [-(w + 1) / 2, h + rise + 0.02, 0], [(w + 1) / 2, h + rise + 0.02, 0], [(w + 1) / 2, ey - 0.02, ez], 0x5a5148); else self.quad([(w + 1) / 2, ey - 0.02, ez], [(w + 1) / 2, h + rise + 0.02, 0], [-(w + 1) / 2, h + rise + 0.02, 0], [-(w + 1) / 2, ey - 0.02, ez], 0x5a5148);
+      self.box(w + 1.04, 0.16, 0.08, 0, ey - 0.1, ez, o.snow ? 0xf4f8fb : litC(R, 0.7));
+    });
+    this.box(w + 1.1, 0.16, 0.3, 0, h + rise + 0.02, 0, o.snow ? 0xffffff : litC(R, 0.78)); return this;
+  };
+  function jars(k, x, z, n) { for (var i = 0; i < n; i++) { var s = 0.7 + 0.5 * hash3(i, n, 2); k.lathe([[0.2 * s, 0, 0x4a2c1c], [0.34 * s, 0.3 * s, 0x7a4a2e], [0.3 * s, 0.62 * s, 0x8f5a38], [0.22 * s, 0.7 * s, 0x5a3724], [0.24 * s, 0.76 * s, 0x6b432b], [0, 0.82 * s, 0x6b432b]], 10, x + (i % 3) * 0.72, 0, z + ((i / 3) | 0) * 0.72, 0x7a4a2e, { soft: true }); } }   /* 장독: soy-sauce jars in the yard */
+  var ROOFS = [0x3f73a8, 0xc8643a, 0x4a5058, 0x4f8a68, 0x9a4a3c], WALLC = [0xf6eedc, 0xe8dcc6, 0xf2f0ea, 0xe4d2bc];
   /* far ridges are flat silhouettes that fade into the haze with distance */
   function mount(key, x, z, r, h, hex) {
     var m = new T.Mesh(new T.ConeGeometry(r, h, 6 + ((Math.random() * 3) | 0), 1), new T.MeshBasicMaterial({ color: C(hex), fog: false, toneMapped: false }));
@@ -92,9 +114,17 @@
     return scn(key, m, x, z, h / 2 - 3, { mount: true, base: C(hex), period: 900, wrapZ: 150 });
   }
 
+  /* --- 한울 도심: an avenue of ginkgos in gold, each in its own pit in the pavement --- */
+  (function () {
+    var av = along(22, 308, [[-13.7, 3, 0], [13.7, 3, 0]]); woods('city', av.map(function (q) { return [q[0] + rnd(-0.15, 0.15), q[1] + rnd(-0.5, 0.5), rnd(0.86, 1.06)]; }), true);
+    stand('city', part(function (b) { b.box(1.4, 0.07, 1.4, 0, 0.02, 0, 0x9a958a); b.box(1.12, 0.02, 1.12, 0, 0.085, 0, 0x6a5844); }), av, { flat: true, drop: true });
+    /* paving from the pavement to the shop fronts and round the backs of the buildings */
+    stand('city', part(function (b) { b.quad([0, 0, 2.75], [6, 0, 2.75], [6, 0, -2.75], [0, 0, -2.75], 0xc6c2b8); b.quad([6, 0, 2.75], [32, 0, 2.75], [32, 0, -2.75], [6, 0, -2.75], 0xaeaca4); b.quad([0.9, 0.004, 2.75], [1.02, 0.004, 2.75], [1.02, 0.004, -2.75], [0.9, 0.004, -2.75], 0xa9a59b); b.quad([0.9, 0.004, -2.69], [6, 0.004, -2.69], [6, 0.004, -2.75], [0.9, 0.004, -2.75], 0xb4b0a6); }), along(5.5, 308, [[15.2, 0, 0, 1, 0.01], [-15.2, 0, Math.PI, 1, 0.01]]), { flat: true, drop: true, shear: true });
+  })();
+
   /* --- 들녘 시골길: rice paddies, farmhouses with coloured metal roofs, vinyl greenhouses, utility poles, silage bales --- */
   (function () {
-    var i, s, g, k = 'country', roofs = [RM.roofB, RM.roofO, RM.roofG, RM.roofR];
+    var i, j, s, g, k = 'country';
     for (i = 0; i < 14; i++) [-1, 1].forEach(function (sd) {
       [[34.5, 38], [73.5, 38]].forEach(function (row, ri) {
         g = new T.Group();
@@ -107,81 +137,54 @@
     for (i = 0; i < 6; i++) {
       s = i % 2 ? 1 : -1; g = new T.Group();
       var yard = new T.Mesh(new T.PlaneGeometry(15, 13), RM.yard); yard.rotation.x = -Math.PI / 2; yard.position.y = 0.04; yard.receiveShadow = true; g.add(yard);
-      var hs = house(rnd(6.5, 8.5), rnd(4.5, 5.5), rnd(2.6, 3.1), Math.random() < 0.5 ? RM.wall : RM.wall2, pick(roofs)); hs.rotation.y = -s * Math.PI / 2; hs.position.set(s * 1.5, 0, 0); g.add(hs);
-      var shed = house(3, 3, 2, RM.wall2, pick(roofs)); shed.position.set(-s * 3.5, 0, -4); g.add(shed);
-      var tr = roundTree(1.5); tr.position.set(-s * 4.5, 0, 4.5); g.add(tr);
-      scn(k, g, s * rnd(24, 30), zAt(i, 6, 8), 0.02);
+      var hk = new Kit(true), rf = pick(ROOFS); hk.at(s * 1.5, 0, 0, -s * Math.PI / 2).house(rnd(7.5, 9), rnd(5, 6), rnd(2.8, 3.1), { wall: pick(WALLC), roof: rf }); hk.at(-s * 3.6, 0, -4.4, -s * Math.PI / 2).house(3.4, 3, 2.2, { wall: 0xd8cbb4, roof: pick(ROOFS) });
+      hk.at(-s * 4.6, 0, 4.2, rnd(0, 6), 0.9).add(treeGeo('persimmon', i % 2), 0, 0, 0, null); hk.at(); jars(hk, -s * 3 - 0.7, 0.2, 5); for (j = 0; j < 7; j++) if (j !== 3) { hk.box(0.24, 0.95, 1.7, -s * 7.2, 0, -5.4 + j * 1.8, [0xa39a88, 0xd9cfba]); hk.box(0.4, 0.1, 1.8, -s * 7.2, 0.95, -5.4 + j * 1.8, 0x5c6066); }
+      g.add(hk.mesh()); scn(k, g, s * rnd(24, 30), zAt(i, 6, 8), 0.02);
     }
-    for (i = 0; i < 4; i++) {
-      s = i % 2 ? -1 : 1; g = new T.Group();
-      for (var j = 0; j < 3; j++) {
-        var geo = new T.CylinderGeometry(3, 3, 26, 10, 1, true, 0, Math.PI); geo.rotateX(Math.PI / 2); geo.rotateZ(Math.PI / 2);
-        var vh = new T.Mesh(geo, RM.vinyl); vh.material.side = T.DoubleSide; vh.position.set(j * 6.6, 0, 0); vh.castShadow = true; g.add(vh);
-        [-13, 13].forEach(function (zz) { var cap = new T.Mesh(new T.CircleGeometry(3, 10, 0, Math.PI), RM.vinyl); cap.position.set(j * 6.6, 0, zz); if (zz < 0) cap.rotation.y = Math.PI; g.add(cap); });
-      }
-      scn(k, g, s * 42 - 6.6, zAt(i, 4, 14) + 30, 0.02);
-    }
-    for (i = 0; i < 7; i++) {
-      g = new T.Group();
-      g.add(cyl(0.12, 0.16, 8.4, 6, RM.woodD, 0, 4.2, 0)); g.add(bx(1.9, 0.1, 0.1, RM.woodD, 0, 7.6, 0));
-      [-0.75, 0.75].forEach(function (x) { var w = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 44), M.dark); w.position.set(x, 7.68, -22); g.add(w); });
-      scn(k, g, 12.7, -250 + i * 44, 0);
-    }
-    for (i = 0; i < 16; i++) scn(k, roundTree(), (i % 2 ? 1 : -1) * rnd(13.2, 15), zAt(i, 16, 6), 0);
-    for (i = 0; i < 6; i++) {
-      g = new T.Group();
-      for (j = 0; j < 4; j++) g.add(cyl(0.65, 0.65, 1.25, 10, RM.bale, rnd(-3, 3), 0.65, rnd(-3, 3), 'x'));
-      scn(k, g, (i % 2 ? -1 : 1) * rnd(19, 30), zAt(i, 6, 16) + 15, 0.03);
-    }
-    for (i = 0; i < 2; i++) {
-      g = new T.Group();
-      g.add(bx(0.1, 2.2, 0.1, RM.wood, 0, 1.1, 0)); g.add(bx(1.5, 0.1, 0.1, RM.wood, 0, 1.6, 0)); g.add(bx(0.7, 0.7, 0.2, std(0xc5221f, 0.9), 0, 1.5, 0));
-      var hd = new T.Mesh(new T.SphereGeometry(0.2, 8, 6), RM.hay); hd.position.y = 2.2; g.add(hd); g.add(cyl(0.38, 0.38, 0.05, 10, RM.hay, 0, 2.38, 0));
-      scn(k, g, (i ? 1 : -1) * 18, zAt(i, 2, 30), 0);
-    }
+    /* vinyl greenhouses: ribbed, milky tunnels with a door at each end */
+    stand(k, part(function (b) {
+      for (var j = 0; j < 3; j++) { for (var q = 0; q < 13; q++) for (var a = 0; a < 9; a++) { var a0 = a / 9 * Math.PI, a1 = (a + 1) / 9 * Math.PI, z0 = 13 - q * 2, x = j * 6.6 - 6.6, c0 = mixC(0xb9cfc8, 0xf4f8f5, Math.sin(a0)), c1 = mixC(0xb9cfc8, 0xf4f8f5, Math.sin(a1)); b.quad([x + Math.cos(a0) * 3, Math.sin(a0) * 2.7, z0], [x + Math.cos(a0) * 3, Math.sin(a0) * 2.7, z0 - 1.86], [x + Math.cos(a1) * 3, Math.sin(a1) * 2.7, z0 - 1.86], [x + Math.cos(a1) * 3, Math.sin(a1) * 2.7, z0], [c0, c1]); b.quad([x + Math.cos(a0) * 3.05, Math.sin(a0) * 2.75, z0 - 1.86], [x + Math.cos(a0) * 3.05, Math.sin(a0) * 2.75, z0 - 2], [x + Math.cos(a1) * 3.05, Math.sin(a1) * 2.75, z0 - 2], [x + Math.cos(a1) * 3.05, Math.sin(a1) * 2.75, z0 - 1.86], 0x9fb4b2); }
+        [1, -1].forEach(function (s) { for (var a = 0; a < 9; a++) { var a0 = a / 9 * Math.PI, a1 = (a + 1) / 9 * Math.PI, A = [j * 6.6 - 6.6 + Math.cos(a0) * 3, Math.sin(a0) * 2.7, s * 13], B = [j * 6.6 - 6.6 + Math.cos(a1) * 3, Math.sin(a1) * 2.7, s * 13], O = [j * 6.6 - 6.6, 0, s * 13], M2 = [j * 6.6 - 6.6, 0.01, s * 13]; if (s > 0) b.quad(O, A, B, M2, 0xdfeae5); else b.quad(O, B, A, M2, 0xdfeae5); } b.box(1.3, 2, 0.1, j * 6.6 - 6.6, 0, s * 13.02, [0x9ab4ae, 0xc4d6d0]); }); }
+    }), [0, 1, 2, 3].map(function (i) { return [(i % 2 ? -1 : 1) * 42, zAt(i, 4, 14) + 30, 0, 1, 0.02]; }), { flat: true });
+    /* concrete utility poles: cross-arms, insulators, a transformer on every other one, wires sagging to the next */
+    stand(k, part(function (b) {
+      b.tube([[0, -0.1, 0, 0.19], [0, 4, 0, 0.16], [0, 9, 0, 0.12]], 8, 0x9a9b96, 0xc9cac4); [[8.4, 1.1], [7.6, 0.8]].forEach(function (q) { b.box(q[1] * 2, 0.1, 0.1, 0, q[0], 0, 0x7d868c); [-1, 1].forEach(function (s) { b.cyl(0.06, 0.05, 0.2, 6, s * (q[1] - 0.08), q[0] + 0.1, 0, 0xe6e2d8); for (var z = 0; z < 4; z++) { var y0 = q[0] + 0.3 - 0.9 * (1 - Math.pow(z / 2 - 1, 2)), y1 = q[0] + 0.3 - 0.9 * (1 - Math.pow((z + 1) / 2 - 1, 2)); b.rod(s * (q[1] - 0.08), y0, -z * 11, s * (q[1] - 0.08), y1, -(z + 1) * 11, 0.022, 0x3a3f44, 3); } }); });
+      b.cyl(0.27, 0.27, 0.8, 10, 0.42, 6.3, 0, [0x7d888f, 0xb4bdc2]); b.box(0.4, 0.08, 0.1, 0.25, 6.5, 0, 0x6d777e);
+    }), along(44, 308, [[12.9, 0, 0]]), { flat: true });
+    woods(k, along(38.5, 308, [[-14.2, 0, 1], [14.6, 19, 1]]).map(function (q) { return [q[0] + rnd(-0.6, 0.6), q[1] + rnd(-5, 5), rnd(0.85, 1.15)]; }));
+    /* silage bales in white wrap, in loose groups on the stubble */
+    var bl = []; for (i = 0; i < 6; i++) { var bx0 = (i % 2 ? -1 : 1) * rnd(20, 30), bz = zAt(i, 6, 16) + 15; for (j = 0; j < 4; j++) bl.push([bx0 + (j % 2) * 2.4 + rnd(-0.4, 0.4), bz + ((j / 2) | 0) * 2.2 + rnd(-0.4, 0.4), rnd(-0.4, 0.4), 1, 0.03]); }
+    stand(k, baleGeo(), bl);
+    stand(k, part(function (b) {   /* 허수아비 */
+      b.rod(0, 0, 0, 0, 2.2, 0, 0.05, 0x8a5f3a, 5); b.rod(-0.85, 1.62, 0, 0.85, 1.62, 0, 0.04, 0x8a5f3a, 5); b.cbox(0.62, 0.8, 0.24, 0.08, 0, 1.05, 0, [0xa8402e, 0xd9604a]); [-1, 1].forEach(function (s) { b.cbox(0.5, 0.24, 0.2, 0.06, s * 0.5, 1.5, 0, [0xb84a36, 0xd9604a]); }); b.lathe([[0, 1.86], [0.16, 1.92], [0.2, 2.08], [0.14, 2.24], [0, 2.3]], 10, 0, 0, 0, 0xe9d3a4, { soft: true }); b.lathe([[0.42, 2.2, 0xc9a24c], [0.18, 2.3, 0xdcb860], [0.1, 2.52, 0xe6c673], [0, 2.55, 0xe6c673]], 12, 0, 0, 0, 0xdcb860, { soft: true });
+    }), [[-18, zAt(0, 2, 30), 0.3], [18, zAt(1, 2, 30), -0.3]]);
     for (i = 0; i < 8; i++) mount(k, (i % 2 ? 1 : -1) * rnd(150, 270), -700 + i * 112 + rnd(-30, 30), rnd(70, 115), rnd(38, 72), i % 3 ? 0x4f8a5c : 0x3f7a6c);
   })();
 
   /* --- 산속 임도: a forest track; trees crowd the road, boulders and log piles line it --- */
   (function () {
-    var i, g, k = 'offroad';
-    for (i = 0; i < 70; i++) {
-      var sd = i % 2 ? 1 : -1, near = i % 3 === 0;
-      scn(k, Math.random() < 0.6 ? pineTree() : roundTree(rnd(1.1, 1.8)), sd * (near ? rnd(12, 14.5) : rnd(15, 40)), zAt(i, 70, 3), 0);
-    }
-    for (i = 0; i < 16; i++) scn(k, boulder(rnd(0.9, 2.3), i % 3 ? RM.rock : RM.rockB), (i % 2 ? 1 : -1) * rnd(11.9, 20), zAt(i, 16, 7), 0.5);
-    for (i = 0; i < 4; i++) {
-      g = new T.Group();
-      [[0, 0.35], [0.72, 0.35], [0.36, 0.95]].forEach(function (p) { g.add(cyl(0.34, 0.34, 4.2, 8, RM.wood, p[0], p[1], 0, 'z')); });
-      scn(k, g, (i % 2 ? 1 : -1) * 12.6, zAt(i, 4, 20) + 20, 0);
-    }
-    for (i = 0; i < 3; i++) {
-      g = new T.Group(); g.add(bx(0.14, 2.0, 0.14, RM.woodD, 0, 1.0, 0)); g.add(bx(1.3, 0.4, 0.08, RM.wood, 0, 1.7, 0.1));
-      scn(k, g, (i % 2 ? -1 : 1) * 11.9, zAt(i, 3, 30), 0);
-    }
+    var i, k = 'offroad';
+    woods(k, Array.from({ length: 92 }, function (q, i) { var sd = i % 2 ? 1 : -1; return [sd * (i % 3 === 0 ? rnd(12.6, 15) : rnd(16, 40)), zAt(i, 92, 3), rnd(0.95, 1.45)]; }));
+    rocks(k, 'grey', 'moss', 0.8, Array.from({ length: 18 }, function (q, i) { return [(i % 2 ? 1 : -1) * rnd(12.2, 20), zAt(i, 18, 7), rnd(0.8, 2.1)]; }));
+    stand(k, part(function (b) { [[-0.4, 0.3], [0.32, 0.3], [-0.04, 0.9]].forEach(function (p, i) { logShape(b, p[0], p[1], 0, 4.2, 0.33, Math.PI / 2, i); }); [-1.4, 1.4].forEach(function (z) { b.rod(0.75, 0, z, 0.75, 0.9, z, 0.06, 0x6b4a30, 5); b.rod(-0.82, 0, z, -0.82, 0.9, z, 0.06, 0x6b4a30, 5); }); }), [0, 1, 2, 3].map(function (i) { return [(i % 2 ? 1 : -1) * 12.9, zAt(i, 4, 20) + 20, 0]; }));
+    stand(k, part(function (b) { b.rod(0, 0, 0, 0, 2.1, 0, 0.09, 0x7a5638, 6); b.prism([[-0.75, 0], [0.6, 0], [0.88, 0.2], [0.6, 0.4], [-0.75, 0.4]], 0.1, 0.05, 1.45, 0.1, [0x9a6b42, 0xc4935e]); b.box(0.9, 0.06, 0.02, -0.05, 1.62, 0.16, 0xf4ecd8); }), [0, 1, 2].map(function (i) { return [(i % 2 ? -1 : 1) * 12, zAt(i, 3, 30), 0]; }));
     for (i = 0; i < 9; i++) mount(k, (i % 2 ? 1 : -1) * rnd(95, 210), -700 + i * 100 + rnd(-30, 30), rnd(60, 105), rnd(46, 88), i % 3 ? 0x356a44 : 0x42765a);
   })();
 
   /* --- 눈 덮인 고갯길: snow-capped pines, snowbanks beyond the guardrail, cabins with lit windows, white ridges --- */
-  var snowStakes = loopGroup(22, true);
+  var snowStakes = new T.Group(); scene.add(snowStakes);
   (function () {
-    var i, g, k = 'snow', red = std(0xd9362a, 0.7);
-    for (i = 0; i < 44; i++) scn(k, pineTree(0, true), (i % 2 ? 1 : -1) * (i % 3 === 0 ? rnd(15.6, 17) : rnd(17, 38)), zAt(i, 44, 3), 0);
-    for (i = 0; i < 20; i++) [-1, 1].forEach(function (sd) {
-      g = new T.Group();
-      for (var j = 0; j < 3; j++) { var lump = new T.Mesh(rockGeo, RM.snow); lump.scale.set(rnd(1.2, 1.8), rnd(0.7, 1.2), rnd(2.6, 3.4)); lump.position.set(rnd(-0.4, 0.4), 0.2, -5 + j * 5); g.add(lump); }
-      scn(k, g, sd * 13.4, -250 + i * 15.4, 0);
-    });
-    for (i = 0; i < 3; i++) {
-      var sd2 = i % 2 ? 1 : -1; g = house(7, 5, 2.8, RM.wood, RM.snow); g.rotation.y = -sd2 * Math.PI / 2;
-      var wg = glowSprite(0xffc46a, 5, 0); wg.position.set(1.6, 1.5, 3.2); g.add(wg); nightGlows.push(wg);
-      scn(k, g, sd2 * rnd(22, 28), zAt(i, 3, 30), 0);
-    }
-    for (var sz = -286; sz <= 44; sz += 22) [-11.95, 11.95].forEach(function (x) {
-      var p = new T.Group(); p.add(bx(0.09, 1.9, 0.09, M.white, 0, 0.95, 0)); p.add(bx(0.1, 0.36, 0.1, red, 0, 1.72, 0)); p.add(bx(0.1, 0.3, 0.1, red, 0, 1.0, 0));
-      p.position.set(x, 0, sz); p.userData.baseY = 0; snowStakes.add(p);
-    });
-    snowStakes.visible = false;
+    var i, k = 'snow';
+    woods(k, Array.from({ length: 48 }, function (q, i) { return [(i % 2 ? 1 : -1) * (i % 3 === 0 ? rnd(16.4, 18) : rnd(18.5, 38)), zAt(i, 48, 3), rnd(0.8, 1.2)]; }));
+    /* ploughed snow: one unbroken ridge along each side, the same 22 m shape end to end */
+    stand(k, part(function (b) {
+      var N = 14, R = [[1.75, -0.1], [1.35, 0.34], [0.75, 0.78], [0.1, 0.95], [-0.6, 0.72], [-1.2, 0.3], [-1.6, -0.1]], id = b.p.length / 3, i, j;
+      for (i = 0; i <= N; i++) R.forEach(function (q, j) { var a = i / N * TAU, w = vnoise(Math.cos(a) * 2 + 5, j * 0.5, Math.sin(a) * 2 + 5), h = q[1] > 0 ? q[1] * (0.72 + 0.6 * w) : q[1]; b.v(q[0] * (0.88 + 0.26 * w), h, 11 - i / N * 22, q[0] * 0.6 + (w - 0.5), 1.0, (vnoise(Math.cos(a) * 2 + 9, j, Math.sin(a) * 2) - 0.5) * 0.9, mixC(0xc3d3e3, 0xfdfeff, sat(h * 1.3 + 0.1))); });
+      for (i = 0; i < N; i++) for (j = 0; j < 6; j++) { var a = id + i * 7 + j; b.i.push(a, a + 7, a + 1, a + 1, a + 7, a + 8); }
+    }), along(22, 308, [[-14, 0, Math.PI], [14, 7, 0]]), { flat: true });
+    rocks(k, 'grey', 'snow', 1, Array.from({ length: 12 }, function (q, i) { return [(i % 2 ? 1 : -1) * rnd(17, 26), zAt(i, 12, 9), rnd(0.9, 2)]; }));
+    stand(k, part(function (b) { b.house(7.4, 5.4, 2.9, { wall: 0xb98a5e, roof: 0xf4f8fb, snow: true }); b.box(0.7, 1.7, 0.7, 2.2, 3.7, -0.9, [0x7a5a4a, 0xa07a64]); b.box(0.84, 0.16, 0.84, 2.2, 5.4, -0.9, 0xf6fafc); }, true), [0, 1, 2].map(function (i) { var s = i % 2 ? 1 : -1; return [s * rnd(23, 28), zAt(i, 3, 30), -s * Math.PI / 2]; }), { mat: wallMat });
+    snowStakes.add(flock(part(function (b) { b.lathe([[0.055, 0, WH], [0.055, 0.8, WH], [0.06, 0.8, 0xe2482f], [0.06, 1.15, 0xe2482f], [0.055, 1.15, WH], [0.055, 1.5, WH], [0.06, 1.5, 0xe2482f], [0.05, 1.9, 0xe2482f], [0, 1.92, 0xe2482f]], 7, 0, 0, 0, WH); }), kitMat, along(22, 308, [[-11.95, 0, 0], [11.95, 0, 0]]), { drop: true })); snowStakes.visible = false;
     for (i = 0; i < 9; i++) mount(k, (i % 2 ? 1 : -1) * rnd(120, 250), -700 + i * 100 + rnd(-30, 30), rnd(70, 120), rnd(62, 115), i % 3 ? 0xdfe8f0 : 0xc3d2e0);
   })();
 
@@ -190,92 +193,119 @@
   var seaTex = noiseTex(0.9); seaTex.repeat.set(44, 30);
   var seaMat = new T.MeshStandardMaterial({ map: seaTex, color: C(0x2f86b0), roughness: 0.22, metalness: 0.35 }), seaC = C(0x2f86b0);
   var seaStrip = strip(-316, 600, -0.03, seaMat, true); seaStrip.visible = false;
-  var coastTet = new T.TetrahedronGeometry(1.25, 0), coastRed = std(0xd9362a, 0.6);
+  /* after dark: one halo picture for every light that is not a street lamp (lighthouses, cafés) */
+  var haloMat = nightOnly(new T.MeshBasicMaterial({ map: texGlow, color: C(0xffe2a0), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false, side: T.DoubleSide })); nightGlows.push({ material: haloMat });
+  function tetraShape(v) {   /* 테트라포드: four tapering legs from one centre, each with a rounded foot; three of them tumbled together */
+    return replay(40 + v, function () { return part(function (b) { [[-0.9, 0.55, -0.5], [0.9, 0.6, 0.4], [0, 1.35, 0]].forEach(function (p) {
+      var e = new T.Euler(rnd(0, 6), rnd(0, 6), rnd(0, 6)); [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]].forEach(function (d) { kW.set(d[0], d[1], d[2]).normalize().applyEuler(e); var x = kW.x, y = kW.y, z = kW.z; b.tube([[p[0], p[1], p[2], 0.42], [p[0] + x * 0.95, p[1] + y * 0.95, p[2] + z * 0.95, 0.27], [p[0] + x * 1.02, p[1] + y * 1.02, p[2] + z * 1.02, 0.18], [p[0] + x * 1.03, p[1] + y * 1.03, p[2] + z * 1.03, 0.01]], 7, y < 0 ? 0x9a9d9c : 0xb4b6b2, y < -0.3 ? 0x7f8485 : 0xdcdcd5); });
+    }); }); });
+  }
+  function boat(b, c) {   /* a small fishing boat: a hull with a rising bow, a white wheelhouse, a mast with its lamp */
+    var S = [[-3.2, 0.95, 0.85, 0.2], [-1.5, 1.12, 0.82, 0.05], [0.5, 1.15, 0.86, 0], [2.2, 0.9, 1.05, 0.05], [3.4, 0.45, 1.3, 0.3], [4.1, 0.03, 1.5, 0.8]], i, W = 0xf6f5ef, lo = litC(c, 0.72);
+    for (i = 0; i < 5; i++) [-1, 1].forEach(function (s) { var p = S[i], q = S[i + 1], A = [s * p[1] * 0.62, p[3], -p[0]], B = [s * q[1] * 0.62, q[3], -q[0]], D = [s * p[1], p[2], -p[0]], E = [s * q[1], q[2], -q[0]], D2 = [s * p[1] * 1.03, p[2] + 0.16, -p[0]], E2 = [s * q[1] * 1.03, q[2] + 0.16, -q[0]], F = [s * p[1] * 0.85, p[2] - 0.05, -p[0]], G = [s * q[1] * 0.85, q[2] - 0.05, -q[0]]; if (s > 0) { b.quad(A, B, E, D, [lo, c]); b.quad(D, E, E2, D2, W); b.quad(D2, E2, G, F, 0xc9b48e); b.quad(F, G, [0, q[2] - 0.05, -q[0]], [0, p[2] - 0.05, -p[0]], 0xb89a6c); } else { b.quad(B, A, D, E, [lo, c]); b.quad(E, D, D2, E2, W); b.quad(E2, D2, F, G, 0xc9b48e); b.quad(G, F, [0, p[2] - 0.05, -p[0]], [0, q[2] - 0.05, -q[0]], 0xb89a6c); } });
+    b.quad([-0.59, 0.2, 3.2], [0.59, 0.2, 3.2], [0.95, 0.99, 3.2], [-0.95, 0.99, 3.2], [lo, c]);
+    b.cbox(1.35, 1.25, 1.7, 0.08, 0, 0.78, 1.3, [0xd9d8d0, W]); b.box(1.38, 0.42, 1.2, 0, 1.4, 1.22, [0x3f5a6c, 0x7f9fb2]); b.cbox(1.6, 0.12, 2.1, 0.05, 0, 2.02, 1.25, c); b.rod(0, 2, 1.4, 0, 3.9, 1.4, 0.05, 0xc9ced1, 5); b.rod(0, 3.6, 1.4, 0, 1.5, -2.9, 0.015, 0x5a6167, 3); b.box(0.5, 0.05, 0.05, 0, 3.4, 1.4, 0xc9ced1); b.lathe([[0.12, 0], [0.16, 0.12], [0, 0.25]], 7, 0, 3.86, 1.4, 0xff8a2a, { soft: true }); [-1, 1].forEach(function (s) { for (i = 0; i < 3; i++) b.lathe([[0.1, 0], [0.16, 0.12], [0.1, 0.26], [0, 0.28]], 7, s * 1.14, 0.45, -1.4 + i * 1.3, 0xf08a3a, { soft: true }); });
+  }
   [['coast', -1], ['coastE', 1]].forEach(function (cs) {
-    var i, g, k = cs[0], sd = cs[1], land = -sd, tet = coastTet, red = coastRed;
-    for (i = 0; i < 30; i++) { var tp = shadowed(new T.Mesh(tet, M.concrete)); tp.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); scn(k, tp, sd * rnd(15.9, 19), zAt(i, 30, 3), 0.35); }
-    for (i = 0; i < 5; i++) {
-      g = new T.Group();
-      g.add(prof([[-3, 0], [3.4, 0], [4.2, 0.9], [-3.2, 0.9]], 2.2, pick(RM.hull), 0.05)); g.add(bx(1.5, 1.1, 1.6, M.white, 0, 1.45, -1.2)); g.add(bx(0.08, 1.8, 0.08, M.pole, 0, 2.4, 0.6));
-      g.rotation.y = rnd(-0.6, 0.6) + (sd > 0 ? Math.PI : 0);
-      scn(k, g, sd * rnd(32, 110), zAt(i, 5, 20), -0.25, { bob: rnd(0, 6) });
-    }
-    for (i = 0; i < 2; i++) {
-      g = new T.Group();
-      g.add(bx(26, 0.9, 3.4, M.concrete, sd * 13, 0.3, 0)); g.add(cyl(1.0, 1.4, 9, 10, M.white, sd * 24, 5.2, 0)); g.add(cyl(1.25, 1.3, 1.0, 10, red, sd * 24, 6.2, 0));
-      g.add(cyl(0.8, 0.8, 1.2, 8, M.glass, sd * 24, 10.3, 0)); var cp = new T.Mesh(new T.ConeGeometry(1.1, 0.9, 8), red); cp.position.set(sd * 24, 11.35, 0); g.add(cp);
-      var lg = glowSprite(0xfff0b0, 9, 0); lg.position.set(sd * 24, 10.3, 0); g.add(lg); nightGlows.push(lg);
-      scn(k, g, sd * 16.4, zAt(i, 2, 30), 0);
-    }
+    var i, g, k = cs[0], sd = cs[1], land = -sd;
+    [0, 1].forEach(function (v) { stand(k, tetraShape(v), Array.from({ length: 11 }, function (q, i) { return [sd * rnd(16.6, 19.2), zAt(i, 11, 3) + v * 14, rnd(0, 6), rnd(0.9, 1.15), -0.15]; }), { drop: true }); });
+    for (i = 0; i < 5; i++) { var bk = new Kit(); boat(bk, [0x2f74b0, 0xc9402f, 0xf0eee6, 0x2f8f88, 0xe09a2e][i]); g = bk.mesh(null, true); g.rotation.y = rnd(-0.6, 0.6) + (sd > 0 ? Math.PI : 0); g.scale.setScalar(rnd(1, 1.35)); scn(k, g, sd * rnd(32, 110), zAt(i, 5, 20), -0.3, { bob: rnd(0, 6) }); }
+    /* a breakwater with a lighthouse at its end */
+    var lz2 = [0, 1].map(function (i) { return zAt(i, 2, 30); });
+    stand(k, part(function (b) {
+      b.prism([[-2.2, -0.4], [2.2, -0.4], [1.6, 0.85], [-1.6, 0.85]], 27, sd * 13.5, 0, 0, [0x7f8483, 0xcfd0c9], { ry: Math.PI / 2 }); b.box(27, 0.5, 0.35, sd * 13.5, 0.85, -1.3, 0xdcdcd4); b.lathe([[2.4, 0.85, 0xb4b5af], [2.2, 1.3, 0xdcdcd4], [0, 1.3, 0xdcdcd4]], 16, sd * 25, 0, 0, 0xcfd0c9);
+      b.lathe([[1.35, 1.3, 0xd9d6cc], [1.18, 3.6, WH], [1.18, 3.6, 0xd8402e], [1.04, 5.6, 0xe0503a], [1.04, 5.6, WH], [0.88, 8.2, WH], [1.35, 8.5, 0xe4e1d8], [1.35, 8.75, 0xe4e1d8], [0.62, 8.75, 0x4a5a64], [0.62, 9.9, 0xffe9b0], [0.95, 9.95, 0xd8402e], [0.5, 10.5, 0xe0503a], [0.08, 10.8, 0xe0503a], [0, 11.3, 0xe0503a]], 16, sd * 25, 0, 0, WH);
+      for (var q = 0; q < 10; q++) { var a = q / 10 * 6.283; b.box(0.05, 0.5, 0.05, sd * 25 + Math.cos(a) * 1.28, 8.75, Math.sin(a) * 1.28, 0xe8e6de); } b.box(0.62, 1.5, 0.2, sd * 25, 1.3, 1.24, [0x2f5f86, 0x4a86b4]);
+    }), lz2.map(function (z) { return [sd * 16.4, z, 0]; }), { drop: true });
     for (i = 0; i < 5; i++) mount(k, sd * rnd(190, 360), -700 + i * 180 + rnd(-40, 40), rnd(28, 60), rnd(14, 30), 0x3f7a56);
-    for (i = 0; i < 12; i++) { var rk = boulder(rnd(2.2, 4.6), i % 2 ? RM.rockB : RM.rock); rk.scale.y *= 1.5; scn(k, rk, land * rnd(17.5, 30), zAt(i, 12, 8), 1.2); }
-    for (i = 0; i < 16; i++) scn(k, pickTree('coast'), land * rnd(16.2, 36), zAt(i, 16, 6), 0);   /* 해송: black pines by the sea */
-    for (i = 0; i < 5; i++) {   /* cafés: the glass front and the neon sign face the road */
-      var w = rnd(8, 12), h = rnd(4, 7), fx = -land * w / 2; g = new T.Group();
-      g.add(bx(w, h, 8, pick(RM.cafe), 0, h / 2, 0)); g.add(bx(0.1, h * 0.45, 6, M.glass, fx - land * 0.03, h * 0.5, 0)); g.add(bx(w + 0.6, 0.3, 8.6, M.white, 0, h + 0.15, 0));
-      var col = pick(neonColors), sign = new T.Mesh(new T.BoxGeometry(0.2, 0.9, 3.6), new T.MeshBasicMaterial({ color: C(col) })); sign.position.set(fx - land * 0.2, h - 0.8, 0); g.add(sign);
-      var ng = glowSprite(col, 8, 0); ng.position.set(fx - land * 0.8, h - 0.8, 0); g.add(ng); nightGlows.push(ng);
-      scn(k, g, land * (18 + w / 2 + rnd(0, 6)), zAt(i, 5, 14), 0);
-    }
+    rocks(k, 'warm', 'moss', 1.15, Array.from({ length: 12 }, function (q, i) { return [land * rnd(19, 32), zAt(i, 12, 8), rnd(1.1, 2.3)]; }), true);
+    woods(k, Array.from({ length: 22 }, function (q, i) { return [land * rnd(16.6, 36), zAt(i, 22, 6), rnd(0.9, 1.3)]; }), true);   /* 해송: black pines by the sea */
+    /* cafés: a lit glass front with a terrace, parasols and a sign that face the road */
+    var CV = [[], [], []]; for (i = 0; i < 5; i++) CV[i % 3].push([land * (17.6 + rnd(0, 3)), zAt(i, 5, 10), land > 0 ? 0 : Math.PI]);
+    CV.forEach(function (l, v) {
+      stand(k, part(function (b) {
+        var w = 8 + v, h = 3.9, d = 9, t = [0xf4ecdc, 0xdfe9ec, 0xf3dcd2][v], u = lin(t), ac = [0x2f7a5a, 0x33659c, 0xc8503c][v], n = v === 1 ? 2 : 1, y = 0;
+        for (; y < n; y++) { var y0 = y * h, o = y * 1.6; if (y) for (var q = 0; q < 3; q++) b.quad([o, y0, (q - 1.5) * 3], [o, y0, (q - 0.5) * 3], [o, y0 + 3.05, (q - 0.5) * 3], [o, y0 + 3.05, (q - 1.5) * 3], 0xffffff, W1[q % 2]); else b.quad([o, y0, -d / 2], [o, y0, d / 2], [o, y0 + 3.05, d / 2], [o, y0 + 3.05, -d / 2], 0xffffff, SHOPS[1]); b.quad([o, y0 + 3.05, -d / 2], [o, y0 + 3.05, d / 2], [o, y0 + h, d / 2], [o, y0 + h, -d / 2], t); [1, -1].forEach(function (s) { var a = s > 0 ? o : w, c = s > 0 ? w : o; b.quad([a, y0, s * d / 2], [c, y0, s * d / 2], [c, y0 + h, s * d / 2], [a, y0 + h, s * d / 2], [litC(u, 0.8), u], W0[4]); }); b.box(w - o + 0.7, 0.24, d + 0.7, (w + o) / 2 - 0.1, y0 + h, 0, [0xe2ded4, 0xfbfaf4]); }
+        signBox(b, FASCIA[10], 4, 0, 3.02, 0); b.box(3.4, 0.16, d + 1, -1.6, 0.02, 0, [0x8a5f3a, 0xc39a68]); for (y = -2; y < 3; y++) b.box(0.06, 0.8, 0.06, -3.2, 0.18, y * 2.3, 0xf4f2ea); b.box(0.08, 0.08, d + 0.4, -3.2, 0.98, 0, 0xf4f2ea);
+        [-2.7, 2.7].forEach(function (z) { b.rod(-1.9, 0.18, z, -1.9, 2.5, z, 0.04, 0xf0eee6, 5); b.lathe([[1.25, 2.15, ac], [0.6, 2.5, litC(ac, 1.3)], [0, 2.72, 0xf6f4ee]], 8, -1.9, 0, z, ac); b.lathe([[0.42, 0.86], [0.42, 0.92], [0, 0.92]], 10, -1.9, 0, z, 0xf6f4ee); [-0.7, 0.7].forEach(function (x) { b.box(0.36, 0.42, 0.36, -1.9 + x, 0.18, z, 0xb98a5a); }); });
+      }, true), l, { mat: wallMat, drop: true });
+    });
+    /* only lit after dark */
+    var hq = new T.PlaneGeometry(1, 1); stand(k, hq, lz2.map(function (z) { return [sd * 41.4, z + 1, 0, 9, 9.4]; }), { mat: haloMat, flat: true, glow: true, drop: true });
     for (i = 0; i < 4; i++) mount(k, land * rnd(150, 260), -700 + i * 225 + rnd(-40, 40), rnd(70, 110), rnd(36, 64), 0x4f8a5c);
   });
 
   /* --- 한울 고속도로: median barrier with the opposite carriageway beyond it, a sound wall on the right, gantry signs, toll gates --- */
   var hwParts = [];
   (function () {
-    var i, g, k = 'highway', wallLow = std(0x9aa3ad, 0.8), wallUp = new T.MeshStandardMaterial({ color: C(0x9fd6c8), roughness: 0.3, transparent: true, opacity: 0.38, depthWrite: false });
-    function longBox(w, h, x, y, mat) { var m = new T.Mesh(new T.BoxGeometry(w, h, 440, 1, 1, STRIP_ROWS), mat); m.position.set(x, y, -170); m.frustumCulled = false; m.visible = false; scene.add(m); hwParts.push(m); return m; }
-    longBox(0.55, 0.95, -8.8, 0.47, M.concrete).castShadow = true;   /* median barrier */
-    longBox(0.3, 1.3, 15.9, 0.65, wallLow); longBox(0.12, 2.9, 15.9, 2.75, wallUp);   /* sound wall */
+    var i, k = 'highway';
+    /* the median: a concrete barrier with a joint every 11 m and green anti-glare slats; the sound wall: posts, a concrete foot, tinted panels */
+    hwParts.push(flock(part(function (b) { b.prism([[-0.3, 0], [0.3, 0], [0.3, 0.12], [0.14, 0.42], [0.1, 0.95], [-0.1, 0.95], [-0.14, 0.42], [-0.3, 0.12]], 10.94, 0, 0, 0, [0x8f918e, 0xd8d9d2]); for (var z = -5; z < 6; z += 1.1) b.box(0.24, 0.42, 0.05, 0, 0.95, z, [0x3f7a62, 0x6fae90], { ry: 0.5 }); b.box(0.23, 0.12, 0.1, 0, 0.62, 0, 0xffa030); }), kitMat, along(11, 308, [[-8.8, 0, 0]])));
+    hwParts.push(flock(part(function (b) {
+      b.box(0.36, 1.25, 11, 0, 0, 0, [0x8b8e8c, 0xc9cac4]); for (var j = 0; j < 3; j++) { var z = -5.5 + j * 3.667; b.box(0.2, 4.3, 0.2, 0, 0, z, [0x6f7c84, 0xa9b6bd]); b.box(0.08, 1.35, 3.5, 0, 1.25, z + 1.83, [0x5c988c, 0x86bdb0]); b.box(0.06, 1.35, 3.5, 0, 2.62, z + 1.83, [0x9ac8cd, 0xbfe0e4]); b.box(0.12, 0.08, 3.6, 0, 2.58, z + 1.83, 0xdfe6e8); } b.box(0.24, 0.12, 11, 0, 4.0, 0, 0xdfe6e8);
+    }), kitMat, along(11, 308, [[15.9, 0, 0]]), { drop: true, shear: true, flat: true }));
+    hwParts.forEach(function (m) { m.visible = false; if (!m.parent) scene.add(m); });
     var opp = strip(-23.6, 16.2, -0.02, roadMat, true); opp.visible = false; hwParts.push(opp);   /* the opposite carriageway */
     (function (uv) { for (var q = 0; q < uv.count; q++) uv.setX(q, uv.getX(q) * 4); })(opp.geometry.attributes.uv);   /* four lanes: one asphalt tile each */
     var od = loopGroup(9, false); for (var z = -297; z <= 45; z += 9) [-19.6, -23.6, -27.6].forEach(function (x) { var d = new T.Mesh(dashGeo, M.white); d.position.set(x, 0.0, z); od.add(d); }); od.visible = false; hwParts.push(od);
-    for (i = 0; i < 14; i++) scn(k, Math.random() < 0.5 ? pineTree() : roundTree(rnd(1.1, 1.7)), rnd(18.5, 36), zAt(i, 14, 6), 0);
-    for (i = 0; i < 10; i++) scn(k, roundTree(rnd(1.2, 1.8)), -rnd(34, 50), zAt(i, 10, 8), 0);
-    for (i = 0; i < 7; i++) {   /* marker posts with reflectors along the right edge */
-      g = new T.Group(); g.add(bx(0.1, 1.0, 0.1, M.white, 0, 0.5, 0)); g.add(bx(0.11, 0.16, 0.11, M.cone, 0, 0.85, 0)); scn(k, g, 11.9, -250 + i * 44, 0);
-    }
+    woods(k, Array.from({ length: 16 }, function (q, i) { return [rnd(19, 36), zAt(i, 16, 6), rnd(0.95, 1.3)]; }).concat(Array.from({ length: 12 }, function (q, i) { return [-rnd(35, 50), zAt(i, 12, 8), rnd(1, 1.35)]; })), true);
+    stand(k, part(function (b) { b.cbox(0.12, 1.0, 0.1, 0.02, 0, 0, 0, [0xcfcec8, 0xf8f7f2]); b.box(0.13, 0.14, 0.11, 0, 0.78, 0, 0xff8a2a); b.box(0.14, 0.05, 0.12, 0, 0.97, 0, 0x3a4046); }), along(22, 308, [[11.9, 0, 0]]), { drop: true });   /* marker posts with reflectors */
     for (i = 0; i < 8; i++) mount(k, (i % 2 ? 1 : -1) * rnd(140, 260), -700 + i * 112 + rnd(-30, 30), rnd(70, 115), rnd(30, 60), i % 3 ? 0x4f8a5c : 0x3f7a6c);
   })();
   /* traffic on the other side of the median; built the first time the expressway is shown, because the vehicle models are defined later in the file */
-  var hwCarsMade = false;
+  var hwCarsMade = false, shellMat = vcMat('E/0.45/0.15/0/1/0.55');
+  function isLamp(c) { return c.material === M.head || c.material === M.tail || c.material === M.drl; }
+  function lampsOf(g) { var l = []; g.traverse(function (c) { if (c.isSprite || (c.isMesh && isLamp(c))) l.push(c); }); return l; }
   function hwCars() {
     if (hwCarsMade) return; hwCarsMade = true;
     for (var i = 0; i < 7; i++) {
-      var oc = buildEnemy(i % 3 === 2 ? 'cbus' : 'civ').g; oc.rotation.y = Math.PI;
+      /* they never turn or stop, so each is melted into one shape; only its lamps stay apart, for the night */
+      var e = buildEnemy(i % 3 === 2 ? 'cbus' : 'civ'), src = e.g, body = carShape(e, CARC[i % 6], isLamp).mesh(shellMat), oc = new T.Group(); src.updateMatrixWorld(true); oc.add(body); lampsOf(src).forEach(function (c) { oc.attach(c); }); bake(oc); oc.rotation.y = Math.PI;
       scn('highway', oc, -19.6 - (i % 3) * 4, -250 + i * 44 + rnd(-10, 10), 0, { onc: 27 + (i % 3) * 3 });
     }
   }
   /* --- 산악 험로: a rock wall on the left, guard stones and a drop on the right, big ridges close by --- */
-  var guardStones = loopGroup(11, false);
+  var guardStones = new T.Group(); scene.add(guardStones);
   (function () {
-    var i, g, k = 'mountain', j;
-    for (i = 0; i < 20; i++) {
-      g = new T.Group();
-      for (j = 0; j < 3; j++) { var rr0 = rnd(3.2, 5.2), rk = boulder(rr0, j % 2 ? RM.rockB : RM.rock); rk.scale.y *= rnd(1.6, 2.6); rk.position.set(-(rr0 - 3.2) - rnd(0, 4) - j * 3, 3 + j * 3.5, rnd(-6, 6)); g.add(rk); }
-      scn(k, g, -17.2, -250 + i * 15.4, 0);
-    }
-    for (i = 0; i < 12; i++) scn(k, boulder(rnd(1.0, 2.4), i % 2 ? RM.rock : RM.rockB), rnd(13.5, 24), zAt(i, 12, 8), 0.5);
-    for (i = 0; i < 14; i++) scn(k, pineTree(rnd(0.9, 1.5)), rnd(14, 34), zAt(i, 14, 7), 0);
-    for (var z = -297; z <= 45; z += 11) { var st = shadowed(new T.Mesh(new T.BoxGeometry(0.5, 0.7, 1.4), RM.rock)); st.position.set(11.8, 0.35, z); guardStones.add(st); }
-    guardStones.visible = false;
+    var i, k = 'mountain';
+    /* the rock wall: one 77 m length whose two ends match. Buttresses and clefts, ledge above ledge, grass on the shelves and along the top;
+       each block keeps some of its own flat face, so it reads as split stone, but no edge is hard */
+    stand(k, part(function (b) {
+      var N = 42, M = 13, i, j, P = [], a, w, G = ROCK.grey;
+      function at(i, j) { return P[((i % N) + N) % N][clamp(j, 0, M)]; }
+      for (i = 0; i < N; i++) {
+        a = i / N * TAU; var cx = Math.cos(a), cz = Math.sin(a), h = 9 + 10 * vnoise(cx * 2.2 + 4, 0, cz * 2.2 + 4), cleft = Math.abs(vnoise(cx * 4.2 + 7, 0, cz * 4.2) - 0.5) * 2; P.push([]);
+        for (j = 0; j <= M; j++) { w = j / M; var l5 = w * 4.6 + 0.5 * vnoise(cx * 3, 2, cz * 3), st = Math.floor(l5) + smooth((l5 % 1) * 3.2 - 2.1); P[i].push([Math.min(-12.9, -12.6 - 1.5 * st - 3.2 * (1 - Math.min(1, cleft * 1.7)) * (0.4 + w) + 1.7 * (vnoise(cx * 7, j * 0.9, cz * 7) - 0.5) - (j > 11 ? (j - 11) * 7 : 0)), j ? Math.min(h, w * 1.12 * h) + 0.8 * (vnoise(cx * 8, j, cz * 8 + 3) - 0.5) : -0.4]); }
+      }
+      function nrm(i, j) { var A = at(i + 1, j), B = at(i - 1, j), u = at(i, j + 1), d = at(i, j - 1), tx = A[0] - B[0], ty = A[1] - B[1], tz = -3.67, vx = u[0] - d[0], vy = u[1] - d[1]; kV.set(-tz * vy, tz * vx, tx * vy - ty * vx).normalize(); if (kV.x < 0) kV.negate(); return [kV.x, kV.y, kV.z]; }
+      for (i = 0; i < N; i++) for (j = 0; j < M; j++) {
+        var c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(function (q) { var p = at(q[0], q[1]); return [p[0], p[1], 38.5 - q[0] * 77 / N]; }), f, id = b.p.length / 3, bed = vnoise(i * 0.21, j * 0.8, 5); kW.set(c[1][0] - c[0][0], c[1][1] - c[0][1], c[1][2] - c[0][2]); kP.set(c[3][0] - c[0][0], c[3][1] - c[0][1], c[3][2] - c[0][2]); kW.cross(kP).normalize(); if (kW.x < 0) kW.negate(); f = [kW.x, kW.y, kW.z];
+        c.forEach(function (p, q) {
+          var n = nrm(i + (q === 1 || q === 2 ? 1 : 0), j + (q > 1 ? 1 : 0)), ny = lerp(n[1], f[1], 0.22), up = (j + (q > 1 ? 1 : 0)) / M, col = mixC(G[0], G[1], sat(0.2 + up * 1.3 + 0.3 * bed)); col = mixC(col, G[2], sat(ny * 0.9 + 0.2 * Math.sin(p[1] * 2.1))); col = mixC(col, 0x94806a, 0.3 * bed); if (ny > 0.5 || j > 11) col = mixC(col, 0x6f9146, j > 11 ? 0.95 : sat((ny - 0.5) * 4)); if (j === 11) col = mixC(col, 0x6f9146, q > 1 ? 0.95 : 0.2);
+          b.v(p[0], p[1], p[2], lerp(n[0], f[0], 0.22), ny, lerp(n[2], f[2], 0.22), col);
+        });
+        b.i.push(id, id + 1, id + 2, id, id + 2, id + 3);
+      }
+      for (i = 0; i < 4; i++) { a = at(i * 10 + 4, 12); b.at(a[0] - 1.5, a[1] - 0.3, 38.5 - (i * 10 + 4) * 77 / N, i, 0.65 + 0.3 * hash3(i, 1, 1)).add(treeGeo(i % 3 === 1 ? 'maple' : 'pine', i % 2, true), 0, 0, 0, null); }
+      b.at();
+    }), along(77, 308, [[0, 0, 0]]), { flat: true });
+    rocks(k, 'grey', 'moss', 0.9, Array.from({ length: 12 }, function (q, i) { return [rnd(14, 24), zAt(i, 12, 8), rnd(0.9, 2)]; }));
+    woods(k, Array.from({ length: 24 }, function (q, i) { return [rnd(14.5, 36), zAt(i, 24, 7), rnd(0.8, 1.25)]; }));
+    guardStones.add(flock(part(function (b) { b.cbox(0.52, 0.72, 1.5, 0.12, 0, -0.04, 0, [0x5f5d57, 0x99968c]); b.quad([-0.27, 0.36, -0.2], [-0.27, 0.36, 0.2], [-0.27, 0.52, 0.2], [-0.27, 0.52, -0.2], 0xffb040); }), kitMat, along(5.5, 308, [[11.8, 0, 0]]))); guardStones.visible = false;
     for (i = 0; i < 10; i++) mount(k, i % 3 === 0 ? -rnd(70, 120) : rnd(80, 190), -700 + i * 90 + rnd(-30, 30), rnd(70, 120), rnd(70, 130), i % 2 ? 0x5d6f5a : 0x6f7f76);
   })();
   /* --- 개울길: a stream runs along the right of the track; willows, reeds and stepping stones --- */
   var streamStrip = loopGroup(120, false); streamStrip.visible = false;   /* filled the first time the creek region is shown: winding tiles of running water */
   (function () {
-    var i, g, k = 'creek', reed = std(0x8fb04a, 0.9), j;
-    for (i = 0; i < 26; i++) scn(k, roundTree(rnd(1.2, 2.0)), (i % 3 === 0 ? 1 : -1) * (i % 3 === 0 ? rnd(26, 40) : rnd(12.5, 34)), zAt(i, 26, 5), 0);
-    for (i = 0; i < 16; i++) {
-      g = new T.Group();
-      for (j = 0; j < 6; j++) { var rd = new T.Mesh(new T.ConeGeometry(0.09, rnd(1.2, 1.9), 4), reed); rd.position.set(rnd(-0.8, 0.8), 0.7, rnd(-0.8, 0.8)); g.add(rd); }
-      scn(k, g, rnd(13.6, 14.6) + (i % 2) * 10.5, zAt(i, 16, 6), 0);
-    }
-    for (i = 0; i < 14; i++) scn(k, boulder(rnd(0.4, 1.0), RM.rockB), rnd(15, 24), zAt(i, 14, 8), 0.15);
-    for (i = 0; i < 2; i++) {   /* a plank footbridge over the stream */
-      g = new T.Group(); g.add(bx(11, 0.16, 1.6, RM.wood, 0, 0.5, 0)); [-1, 1].forEach(function (sd) { g.add(bx(11, 0.08, 0.08, RM.woodD, 0, 1.2, sd * 0.75)); [-5, 0, 5].forEach(function (x) { g.add(bx(0.1, 0.8, 0.1, RM.woodD, x, 0.85, sd * 0.75)); }); });
-      scn(k, g, 19.5, zAt(i, 2, 40), 0);
-    }
+    var i, k = 'creek';
+    woods(k, Array.from({ length: 28 }, function (q, i) { var r = i % 3 === 0; return [(r ? 1 : -1) * (r ? rnd(27, 40) : rnd(13.2, 34)), zAt(i, 28, 5), rnd(0.85, 1.2)]; }));
+    [0, 1].forEach(function (v) {   /* reeds: a clump of leaning blades with brown heads */
+      stand(k, replay(60 + v, function () { return part(function (b) { for (var j = 0; j < 13; j++) { var x = rnd(-0.7, 0.7), z = rnd(-0.7, 0.7), h = rnd(1.0, 1.9), lx = rnd(-0.35, 0.35), lz = rnd(-0.35, 0.35); b.tube([[x, -0.05, z, 0.05], [x + lx * 0.4, h * 0.6, z + lz * 0.4, 0.035], [x + lx, h, z + lz, 0.008]], 3, 0x5a7a34, 0xb4c864); if (j % 4 === 0) b.tube([[x + lx * 0.7, h * 0.86, z + lz * 0.7, 0.05], [x + lx, h * 1.1, z + lz, 0.045]], 5, 0x7a4e2c, 0x9a6a3e); } }); }), Array.from({ length: 11 }, function (q, i) { return [rnd(13.6, 14.6) + (i % 2) * 10.5, zAt(i, 11, 6) + v * 14, rnd(0, 6), rnd(0.85, 1.2)]; }), { flat: true });
+    });
+    rocks(k, 'brown', 'moss', 0.75, Array.from({ length: 16 }, function (q, i) { return [rnd(15, 24.5), zAt(i, 16, 8), rnd(0.4, 1.0)]; }));
+    stand(k, part(function (b) {   /* a plank footbridge over the stream */
+      for (var j = 0; j < 22; j++) b.box(0.46, 0.09, 1.7, -5.25 + j * 0.5, 0.5 + 0.35 * Math.sin((j + 0.5) / 22 * Math.PI), 0, j % 3 ? 0xb48858 : 0x9a7044); [-1, 1].forEach(function (s) { b.tube([[-5.6, 0.3, s * 0.7, 0.12], [-2.8, 0.62, s * 0.7, 0.12], [0, 0.74, s * 0.7, 0.12], [2.8, 0.62, s * 0.7, 0.12], [5.6, 0.3, s * 0.7, 0.12]], 6, 0x7a5638, 0x7a5638); b.tube([[-5.2, 1.35, s * 0.82, 0.05], [0, 1.72, s * 0.82, 0.05], [5.2, 1.35, s * 0.82, 0.05]], 5, 0x8a6242, 0x8a6242); [-5.1, -2.6, 0, 2.6, 5.1].forEach(function (x) { b.box(0.1, 1.05, 0.1, x, 0.42 + 0.35 * Math.cos(x / 5.6 * 1.57), s * 0.82, 0x8a6242); }); });
+    }), [[19.5, zAt(0, 2, 40), 0], [19.5, zAt(1, 2, 40), 0]]);
     for (i = 0; i < 8; i++) mount(k, (i % 2 ? 1 : -1) * rnd(130, 240), -700 + i * 112 + rnd(-30, 30), rnd(70, 110), rnd(40, 70), i % 3 ? 0x4f8a5c : 0x5a8468);
   })();
 
@@ -298,35 +328,21 @@
   var skyLin = new T.Color(), ZLOSS = { mud: 0.22, water: 0.14 }, snowTrackC = C(0x3f444c), mudC = C(0x4a3a28), iceC = C(0x86bfe0);
 
   /* --- what the road itself looks like up close: cracks, patches and skid marks on asphalt; humps, loose stones and damp patches on dirt and gravel; lumps of packed snow. One merged mesh per material, looping with the road --- */
-  var detMat = {
-    crack: new T.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    patch: new T.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0.14, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    light: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    solid: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }),
-    solidOut: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true })
-  }, roadDetail = {}, DET_P = 120;
+  var detMat = {}, roadDetail = {}, DET_P = 120;
+  [['crack', 0x000000, 0.34, -2], ['patch', 0x000000, 0.14, -1], ['light', 0xffffff, 0.1, -1]].forEach(function (d) { detMat[d[0]] = new T.MeshStandardMaterial({ color: d[1], roughness: 1, transparent: true, opacity: d[2], vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: d[3], polygonOffsetUnits: d[3] }); });
+  detMat.solid = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }); detMat.solidOut = detMat.solid.clone();
   function buildDetail(key) {
-    var R = REGIONS[key], A = { crack: [], patch: [], light: [], solid: [], solidOut: [] }, CL = { solid: [], solidOut: [] }, lg = loopGroup(DET_P, false), k, i, copies = [-480, -360, -240, -120, 0];
-    function flat(name, cx, cz, w, l, ang) {
-      var c = Math.cos(ang), s = Math.sin(ang), hx = w / 2, hz = l / 2, q = [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].map(function (p) { return [cx + p[0] * c - p[1] * s, cz + p[0] * s + p[1] * c]; });
-      A[name].push(q[0][0], 0.012, q[0][1], q[2][0], 0.012, q[2][1], q[1][0], 0.012, q[1][1], q[1][0], 0.012, q[1][1], q[2][0], 0.012, q[2][1], q[3][0], 0.012, q[3][1]);
+    var R = REGIONS[key], A = {}, lg = loopGroup(DET_P, false), k, copies = [-480, -360, -240, -120, 0];
+    /* a corner of a named layer: place, normal, shade, and how much of it shows (the flat layers fade out towards their edges) */
+    function vt(n, x, y, z, nx, ny, nz, sh, al) { var L = A[n] || (A[n] = { p: [], n: [], c: [], i: [], a: n !== 'solid' && n !== 'solidOut' }), l = Math.sqrt(nx * nx + ny * ny + nz * nz); L.p.push(x, y, z); L.n.push(nx / l, ny / l, nz / l); if (L.a) L.c.push(1, 1, 1, al); else L.c.push(sh, sh, sh); return L.p.length / 3 - 1; }
+    /* rings of corners round a centre: a soft stain (flat), a swell in the ground or a stone. rs: [share of the radius, height, how much shows] */
+    function round(n, cx, cz, rx, rz, ang, rs, seg, sh, bump, wob) {
+      var c = Math.cos(ang), s = Math.sin(ang), o = vt(n, cx, rs[0][1], cz, 0, 1, 0, sh, rs[0][2]), I = A[n].i, j, q, m = rs.length - 1;
+      for (q = 1; q <= m; q++) for (j = 0; j < seg; j++) { var a = j / seg * TAU, w = wob ? 1 + wob * Math.sin(a * 2 + ang * 7) + wob * 0.7 * Math.sin(a * 3 + cx) : 1, x = Math.cos(a) * rx * rs[q][0] * w, z = Math.sin(a) * rz * rs[q][0] * w, px = x * c - z * s, pz = x * s + z * c; vt(n, cx + px, rs[q][1], cz + pz, bump * px / rx, 1, bump * pz / rz, sh, rs[q][2]); }
+      for (j = 0; j < seg; j++) { var b = (j + 1) % seg; I.push(o, o + 1 + b, o + 1 + j); for (q = 0; q < m - 1; q++) { var u = o + 1 + q * seg; I.push(u + j, u + b, u + seg + j, u + b, u + seg + b, u + seg + j); } }
     }
-    function tri(name, ax, ay, az, bx0, by, bz, cx, cy, cz, sh) { A[name].push(ax, ay, az, bx0, by, bz, cx, cy, cz); for (var q = 0; q < 3; q++) CL[name].push(sh, sh, sh); }
-    function dome(name, cx, cz, rx, rz, h, sh) {
-      var n = 7, j, a0, a1, m = 0.55;
-      for (j = 0; j < n; j++) {
-        a0 = j / n * 6.283; a1 = (j + 1) / n * 6.283;
-        var x0 = Math.cos(a0), z0 = Math.sin(a0), x1 = Math.cos(a1), z1 = Math.sin(a1), lit = sh * (0.84 + 0.2 * Math.cos((a0 + a1) / 2 - 0.9));   /* one side in light, the other in shade: that is what makes it read as a hump */
-        tri(name, cx, h, cz, cx + x1 * rx * m, h * 0.72, cz + z1 * rz * m, cx + x0 * rx * m, h * 0.72, cz + z0 * rz * m, sh * 0.99);
-        tri(name, cx + x0 * rx * m, h * 0.72, cz + z0 * rz * m, cx + x1 * rx * m, h * 0.72, cz + z1 * rz * m, cx + x1 * rx, 0, cz + z1 * rz, lit);
-        tri(name, cx + x0 * rx * m, h * 0.72, cz + z0 * rz * m, cx + x1 * rx, 0, cz + z1 * rz, cx + x0 * rx, 0, cz + z0 * rz, lit);
-      }
-    }
-    function pebble(name, cx, cz, s, sh) {
-      var a = rnd(0, 6.28), j, p = [];
-      for (j = 0; j < 4; j++) p.push([cx + Math.cos(a + j * 1.571) * s * rnd(0.7, 1.2), cz + Math.sin(a + j * 1.571) * s * rnd(0.7, 1.2)]);
-      for (j = 0; j < 4; j++) tri(name, cx, s * 0.75, cz, p[(j + 1) % 4][0], 0, p[(j + 1) % 4][1], p[j][0], 0, p[j][1], sh * (0.85 + 0.1 * j));
-    }
+    function stain(n, cx, cz, rx, rz, ang) { round(n, cx, cz, rx, rz, ang, [[0, 0.012, 1], [0.55, 0.012, 0.85], [1, 0.012, 0]], 10, 1, 0, 0.09); }
+    function line(n, cx, cz, w, l, ang) { var c = Math.cos(ang), s = Math.sin(ang), I, o = -1; [-0.5, -0.3, 0.3, 0.5].forEach(function (t, q) { [-1, 1].forEach(function (e) { var x = e * w / 2, z = t * l, v = vt(n, cx + x * c - z * s, 0.012, cz + x * s + z * c, 0, 1, 0, 1, q === 0 || q === 3 ? 0 : 1); if (o < 0) o = v; }); }); I = A[n].i; for (var q = 0; q < 3; q++) { var u = o + q * 2; I.push(u, u + 2, u + 1, u + 1, u + 2, u + 3); } }
     /* which lanes are what: [x from, x to, surface] */
     var bands = R.base ? [[-7.9, 7.9, R.base]] : (key === 'country' ? [[-3.9, 3.9, 'asphalt'], [-7.9, -4.4, 'dirt'], [4.4, 7.9, 'dirt']] : [[-7.9, 7.9, key === 'snow' ? 'snow' : 'asphalt']]);
     copies.forEach(function (z0) {
@@ -334,35 +350,26 @@
       var seed = 9173 + key.length * 131, rn = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, R2 = function (a, b) { return a + (b - a) * rn(); };
       bands.forEach(function (bd) {
         var x0 = bd[0], x1 = bd[1], wd = (x1 - x0) / 15.8, kind = bd[2], out = key === 'country' && kind === 'dirt' ? 'solidOut' : 'solid', n, j, cx, cz, a, l, s;
-        if (kind === 'asphalt') {
-          for (n = 0; n < Math.round(16 * wd); n++) { cx = R2(x0, x1); cz = z0 + R2(0, DET_P); a = R2(-0.5, 0.5) + (rn() < 0.3 ? 1.57 : 0); for (j = 0; j < 3; j++) { l = R2(0.6, 1.7); flat('crack', cx, cz, R2(0.035, 0.06), l, a); cx += -Math.sin(a) * l * 0.9 + R2(-0.05, 0.05); cz += Math.cos(a) * l * 0.9; a += R2(-0.7, 0.7); } }
-          for (n = 0; n < Math.round(6 * wd); n++) flat('patch', R2(x0 + 0.9, x1 - 0.9), z0 + R2(0, DET_P), R2(1.0, 2.2), R2(1.6, 4.2), R2(-0.06, 0.06));
-          for (n = 0; n < Math.round(7 * wd); n++) flat('light', R2(x0 + 0.5, x1 - 0.5), z0 + R2(0, DET_P), R2(0.5, 1.3), R2(4, 11), R2(-0.03, 0.03));
-          for (n = 0; n < Math.round(3 * wd); n++) { cx = R2(x0 + 1.2, x1 - 1.2); cz = z0 + R2(0, DET_P); l = R2(6, 15); a = R2(-0.08, 0.08); flat('patch', cx - 0.72, cz, 0.2, l, a); flat('patch', cx + 0.72, cz, 0.2, l, a); flat('patch', cx - 0.72, cz, 0.12, l * 0.8, a); flat('patch', cx + 0.72, cz, 0.12, l * 0.8, a); }
-          if (key === 'city') for (n = 0; n < 3; n++) { cx = [-6, -2, 2, 6][(rn() * 4) | 0] + R2(-0.5, 0.5); cz = z0 + R2(0, DET_P); for (j = 0; j < 8; j++) { a = j / 8 * 6.283; flat('crack', cx + Math.cos(a) * 0.36, cz + Math.sin(a) * 0.36, 0.05, 0.3, -a); } flat('patch', cx, cz, 0.62, 0.62, 0.78); flat('patch', cx, cz, 0.62, 0.62, 0); }
+        if (kind === 'asphalt') {   /* kept sparse: the answers up ahead are what the eye should rest on */
+          for (n = 0; n < Math.round(4 * wd); n++) { cx = R2(x0, x1); cz = z0 + R2(0, DET_P); a = R2(-0.3, 0.3); for (j = 0; j < 4; j++) { l = R2(0.8, 1.6); line('crack', cx, cz, 0.04, l * 1.25, a); cx += -Math.sin(a) * l * 0.95; cz += Math.cos(a) * l * 0.95; a += R2(-0.4, 0.4); } }
+          for (n = 0; n < Math.round(5 * wd); n++) stain('patch', R2(x0 + 0.9, x1 - 0.9), z0 + R2(0, DET_P), R2(0.5, 1.1), R2(1.4, 3.4), 0);
+          for (n = 0; n < Math.round(5 * wd); n++) stain('light', R2(x0 + 0.8, x1 - 0.8), z0 + R2(0, DET_P), R2(0.5, 0.9), R2(5, 10), 0);
+          for (n = 0; n < Math.round(2 * wd); n++) { cx = R2(x0 + 1.2, x1 - 1.2); cz = z0 + R2(0, DET_P); l = R2(7, 15); a = R2(-0.05, 0.05); line('patch', cx - 0.72, cz, 0.2, l, a); line('patch', cx + 0.72, cz, 0.2, l, a); }
+          if (key === 'city') for (n = 0; n < 2; n++) { cx = [-6, -2, 2, 6][(rn() * 4) | 0] + R2(-0.4, 0.4); cz = z0 + R2(0, DET_P); round('crack', cx, cz, 0.4, 0.4, 0, [[0, 0.012, 0.5], [0.82, 0.012, 0.5], [0.83, 0.012, 1], [1, 0.012, 1]], 16, 1, 0); }   /* manhole covers */
         } else if (kind === 'snow') {
-          for (n = 0; n < Math.round(34 * wd); n++) dome(out, R2(x0, x1), z0 + R2(0, DET_P), R2(0.25, 0.8), R2(0.3, 1.0), R2(0.04, 0.1), R2(1.0, 1.12));
-          for (n = 0; n < Math.round(7 * wd); n++) flat('patch', R2(x0 + 0.6, x1 - 0.6), z0 + R2(0, DET_P), R2(0.5, 1.2), R2(3, 9), R2(-0.04, 0.04));
+          for (n = 0; n < Math.round(14 * wd); n++) stain('light', R2(x0, x1), z0 + R2(0, DET_P), R2(0.4, 1.0), R2(0.8, 3), R2(-0.3, 0.3));
+          for (n = 0; n < Math.round(6 * wd); n++) stain('patch', R2(x0 + 0.6, x1 - 0.6), z0 + R2(0, DET_P), R2(0.3, 0.7), R2(2, 5), 0);
         } else {
           var gravel = kind === 'gravel';
-          for (n = 0; n < Math.round((gravel ? 30 : 40) * wd); n++) { cx = R2(x0, x1); cz = z0 + R2(0, DET_P); l = R2(0.4, 1.3); s = R2(0.5, 1.7); dome(out, cx, cz, l, s, R2(0.07, 0.16), R2(0.84, 1.0)); flat('patch', cx - l * 0.75, cz + s * 0.2, l * 0.9, s * 1.5, 0.3); }   /* each hump has its shaded hollow beside it */
-          for (n = 0; n < Math.round((gravel ? 190 : 80) * wd); n++) { s = gravel ? (rn() < 0.12 ? R2(0.16, 0.26) : R2(0.05, 0.13)) : R2(0.05, 0.16); pebble(out, R2(x0, x1), z0 + R2(0, DET_P), s, gravel ? R2(0.7, 1.35) : R2(0.6, 1.0)); }
-          for (n = 0; n < Math.round(7 * wd); n++) flat('patch', R2(x0 + 0.8, x1 - 0.8), z0 + R2(0, DET_P), R2(1.2, 2.6), R2(1.6, 4.5), R2(-0.5, 0.5));
-          if (!gravel) for (n = 0; n < Math.round(10 * wd); n++) flat('patch', R2(x0 + 0.6, x1 - 0.6), z0 + R2(0, DET_P), R2(0.3, 0.6), R2(0.4, 0.9), R2(0, 3));   /* small hollows */
+          for (n = 0; n < Math.round((gravel ? 150 : 46) * wd); n++) { s = gravel ? (rn() < 0.12 ? R2(0.14, 0.22) : R2(0.05, 0.12)) : R2(0.05, 0.13); round(out, R2(x0, x1), z0 + R2(0, DET_P), s, s * R2(0.7, 1.2), R2(0, 3), [[0, s * 0.6], [0.95, -0.01]], 6, gravel ? R2(0.55, 0.95) : R2(0.5, 0.75), 1.1, 0.1); }
+          for (n = 0; n < Math.round(16 * wd); n++) stain('patch', R2(x0 + 0.8, x1 - 0.8), z0 + R2(0, DET_P), R2(0.5, 1.3), R2(1.0, 3.2), R2(-0.4, 0.4));
+          for (n = 0; n < Math.round(6 * wd); n++) stain('light', R2(x0 + 0.8, x1 - 0.8), z0 + R2(0, DET_P), R2(0.6, 1.4), R2(1.6, 4), R2(-0.3, 0.3));
         }
       });
     });
     for (k in A) {
-      if (!A[k].length) continue;
-      var g = new T.BufferGeometry(), pos = new Float32Array(A[k]), nor = new Float32Array(pos.length), v = 0, ax, ay, az, bx1, by1, bz1, nx, ny, nz, ln;
-      for (i = 0; i < pos.length; i += 9) {   /* flat-shaded normals: the facets are what make a hump read as a hump */
-        ax = pos[i + 3] - pos[i]; ay = pos[i + 4] - pos[i + 1]; az = pos[i + 5] - pos[i + 2]; bx1 = pos[i + 6] - pos[i]; by1 = pos[i + 7] - pos[i + 1]; bz1 = pos[i + 8] - pos[i + 2];
-        nx = ay * bz1 - az * by1; ny = az * bx1 - ax * bz1; nz = ax * by1 - ay * bx1; ln = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
-        for (v = 0; v < 3; v++) { nor[i + v * 3] = nx / ln; nor[i + v * 3 + 1] = ny / ln; nor[i + v * 3 + 2] = nz / ln; }
-      }
-      g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3));
-      if (CL[k]) g.setAttribute('color', new T.BufferAttribute(new Float32Array(CL[k]), 3));
-      var mesh = new T.Mesh(g, detMat[k]); mesh.receiveShadow = true; mesh.frustumCulled = false; if (CL[k]) mesh.material.side = T.DoubleSide; lg.add(mesh);
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A[k].p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(A[k].n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(A[k].c, A[k].a ? 4 : 3)); g.setIndex(A[k].i);
+      var mesh = new T.Mesh(g, detMat[k]); mesh.receiveShadow = true; mesh.frustumCulled = false; lg.add(mesh);
     }
     lg.visible = false; return lg;
   }
@@ -422,7 +429,7 @@
     /* road detail takes the colour of the road it lies on, so it follows the hour, the rain and the snow; in a tunnel and at the lowest graphics setting it is left out */
     detMat.solid.color.copy(roadMat.color); detMat.solidOut.color.copy(roadOutMat.color);
     if (roadDetail[R.key]) roadDetail[R.key].visible = gfxNow !== 'low' && tunK < 0.5;
-    detMat.crack.opacity = 0.42 * (1 - cover); detMat.patch.opacity = 0.14 * (1 - 0.5 * cover); detMat.light.opacity = 0.1 * (1 - cover) * (1 - 0.7 * wetK);
+    detMat.crack.opacity = 0.34 * (1 - cover); detMat.patch.opacity = 0.14 * (1 - 0.5 * cover); detMat.light.opacity = 0.1 * (1 - cover) * (1 - 0.7 * wetK);
     flowTex.offset.y = (time * 0.55) % 1; RM.stream.color.copy(skyLin).lerp(streamC, 0.55).multiply(tintC); RM.bank.color.copy(roadMat.color).multiplyScalar(0.6); RM.foam.color.copy(foamC).multiply(tintC);
     /* standing water mirrors the sky, mud and ice take the light of the hour */
     RM.water.color.copy(skyLin).lerp(roadMat.color, 0.45); RM.mud.color.copy(mudC).multiply(tintC); RM.ice.color.copy(iceC).multiply(tintC);
@@ -482,11 +489,6 @@
   }
 
   /* --- road objects of the new regions --- */
-  var humpMat = (function () {
-    var c = document.createElement('canvas'); c.width = 256; c.height = 16; var x = c.getContext('2d');
-    for (var i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#1c1d20' : '#f2c230'; x.fillRect(i * 16, 0, 16, 16); }
-    var tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return new T.MeshStandardMaterial({ map: tx, roughness: 0.8 });
-  })();
   /* a patch lying on the road; round ones are pinched into an ellipse row by row so they still bend with the hills */
   function flatPatch(w, l, mat, rows, round) {
     var geo = new T.PlaneGeometry(w, l, 2, rows), pos = geo.attributes.position, i, t;
@@ -496,10 +498,15 @@
     }
     var m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; m.receiveShadow = true; return m;
   }
-  BUILD.rock = function () { var g = new T.Group(); var a = boulder(0.95); a.position.y = 0.5; g.add(a); var b = boulder(0.5, RM.rockB); b.position.set(0.7, 0.25, 0.5); g.add(b); g.userData.baseY = 0; g.userData.body = RM.rock; return g; };
-  BUILD.log = function () { var g = new T.Group(); g.add(cyl(0.32, 0.36, 3.3, 8, RM.wood, 0, 0.34, 0, 'x')); g.add(cyl(0.08, 0.08, 0.7, 5, RM.woodD, 0.6, 0.7, 0)); g.userData.baseY = 0; g.userData.body = RM.wood; return g; };
-  BUILD.bale = function () { var g = new T.Group(); g.add(cyl(0.68, 0.68, 1.25, 12, RM.bale, 0, 0.68, 0, 'x')); g.userData.baseY = 0; g.userData.body = RM.bale; return g; };
-  BUILD.snowpile = function () { var g = new T.Group(); var m = shadowed(new T.Mesh(rockGeo, RM.snow)); m.scale.set(1.25, 0.7, 1.3); m.position.y = 0.3; g.add(m); g.userData.baseY = 0; g.userData.body = RM.snow; return g; };
+  function logShape(b, x, y, z, len, r, ry, seed) {   /* a felled trunk: dark bark, pale rings on the sawn ends */
+    b.lathe([[0.001, -len / 2, 0xc9a26c], [r * 0.45, -len / 2, 0xe0bd88], [r * 0.45, -len / 2, 0xb98f5c], [r * 0.9, -len / 2, 0xdcb884], [r, -len / 2, 0x5a4030], [r * 1.04, -len * 0.2, 0x7a5840], [r * 0.96, len * 0.2, 0x6b4c36], [r, len / 2, 0x5a4030], [r * 0.9, len / 2, 0xdcb884], [r * 0.45, len / 2, 0xb98f5c], [0.001, len / 2, 0xe0bd88]], 11, x, y, z, 0x6b4c36, { rz: Math.PI / 2, ry: ry, turn: seed || 0 });
+  }
+  function baleGeo() { return part(function (b) { b.lathe([[0.001, -0.62, 0xd3dad6], [0.3, -0.62, 0xe4e9e5], [0.58, -0.6, 0xd9dfdb], [0.68, -0.5, 0xe6eae6], [0.68, 0.5, 0xf4f6f2], [0.58, 0.6, 0xd9dfdb], [0.3, 0.62, 0xe4e9e5], [0.001, 0.62, 0xd3dad6]], 16, 0, 0.67, 0, 0xf0f3ef, { rz: Math.PI / 2, soft: true }); [-0.3, 0, 0.3].forEach(function (x) { b.lathe([[0.688, -0.02], [0.688, 0.02]], 16, x, 0.67, 0, 0xcfd6d1, { rz: Math.PI / 2 }); }); }); }
+  propSet('rock', 40, 3, function (v) { return [[rockShape('grey', 'moss', 0.8, v)]]; }, RM.rock);
+  propSet('log', 24, 1, function () { return [[part(function (b) { logShape(b, 0, 0.35, 0, 3.3, 0.35, 0, 1); b.tube([[0.6, 0.5, 0, 0.09], [0.75, 0.95, 0.12, 0.05]], 6, 0x6b4c36, 0xc9a26c); b.crown(-0.7, 0.68, 0.06, [0.4, 0.1, 0.24], puffs(5, 0.55, 0.4, 0.5), 1, LEAF.green); })]]; }, RM.wood);
+  propSet('bale', 30, 1, function () { return [[baleGeo()]]; }, RM.bale);
+  propSet('snowpile', 30, 2, function (v) { return [[replay(15 + v, function () { return part(function (b) { heap(b, 1.35, 0.85, [0xb4c6d8, 0xe2ebf3, 0xffffff]); heap(b.at(0.7, 0, 0.5), 0.75, 0.5, [0xb4c6d8, 0xe2ebf3, 0xffffff]); }); })]]; }, RM.snow);
+  propSet('rockpile', 14, 2, function (v) { return [[replay(21 + v, function () { return part(function (b) { heap(b, 1.7, 0.7, [0x5f5342, 0x86765e, 0xa39274]); for (var i = 0; i < 7; i++) { var a = i * 0.9, q = i < 5 ? 1.15 : 0.35, r = rnd(0.5, 0.95); b.rock(Math.cos(a) * q, i < 5 ? 0.3 : 0.95, Math.sin(a) * q, r, r * 0.8, r, i % 2 ? 'grey' : 'brown', '', 2, a); } }); })]]; });
   BUILD.mud = function () { var g = new T.Group(); g.add(flatPatch(3.6, 14.5, RM.mud, 10, true)); g.userData.baseY = 0; return g; };
   BUILD.puddle = function () { var g = new T.Group(); g.add(flatPatch(3.2, 9.5, RM.water, 8, true)); g.userData.baseY = 0; return g; };
   BUILD.ice = function () { var g = new T.Group(); g.add(flatPatch(3.7, 16.5, RM.ice, 10, true)); g.userData.baseY = 0; return g; };
@@ -508,49 +515,63 @@
     for (var i = 0; i < 10; i++) { var st = boulder(rnd(0.25, 0.5), RM.rockB); st.position.set(-10.5 + i * 2.3 + rnd(-0.5, 0.5), 0.1, (i % 2 ? 1 : -1) * rnd(4.4, 5)); g.add(st); }
     g.userData.baseY = 0; return g;
   };
-  /* a crate of parts to collect: bright, with a beacon so it can be seen from far off */
+  /* a speed hump: a low rounded ramp, yellow and white */
+  propSet('hump', 8, 1, function () {
+    return [[part(function (b) { var N = 14, w = 8.3 / N, P = [[0.65, 0.005], [0.42, 0.085], [0.16, 0.135], [-0.16, 0.135], [-0.42, 0.085], [-0.65, 0.005]], i, j; for (i = 0; i < N; i++) for (j = 0; j < 5; j++) { var x = -4.15 + i * w, lean = 0.22, p = P[j], q = P[j + 1], sh = [1, 1.04, 1.05, 0.98, 0.9][j], c = litC(i % 2 ? 0xf6f4ec : 0xffc21e, sh); b.quad([x - p[0] * lean, p[1], p[0]], [x + w - p[0] * lean, p[1], p[0]], [x + w - q[0] * lean, q[1], q[0]], [x - q[0] * lean, q[1], q[0]], c); } }), 0, { flat: true }]];
+  });
+  /* pothole: a broken bowl in the asphalt with a crumbling pale rim, and the ring of orange paint the road crew has sprayed round it */
+  var holeMat = kitMat.clone(); holeMat.userData = {}; holeMat.polygonOffset = true; holeMat.polygonOffsetFactor = holeMat.polygonOffsetUnits = -2;
+  propSet('pothole', 30, 3, function (v) {
+    return [[replay(50 + v * 7, function () { return part(function (b) {
+      var n = 18, i, j, sd = v * 3.7 + 1, R = [[0.001, 0x101114], [0.5, 0x191a1e], [0.72, 0x2a2b2f], [0.8, 0x54565a], [0.93, 0x8b8a84]], id = 0;
+      R.forEach(function (q, j) { for (i = 0; i <= n; i++) { var a = (i % n) / n * TAU, w = 0.82 + 0.34 * vnoise(Math.cos(a) * 2 + sd, 0, Math.sin(a) * 2 + sd) + (j > 3 ? 0.1 * hash3(i % n, v, 5) : 0); b.v(Math.cos(a) * 1.0 * q[0] * w, 0.022, Math.sin(a) * 1.25 * q[0] * w, 0, 1, 0, lin(q[1])); } });
+      for (j = 0; j < 4; j++) for (i = 0; i < n; i++) { var a = id + j * (n + 1) + i; b.i.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); }
+      for (i = 0; i < n; i++) if (i % 3 !== 2) { var a0 = i / n * TAU, a1 = (i + 1) / n * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1); b.quad([c0 * 1.12, 0.02, s0 * 1.4], [c1 * 1.12, 0.02, s1 * 1.4], [c1 * 1.25, 0.02, s1 * 1.53], [c0 * 1.25, 0.02, s0 * 1.53], OR); }
+      for (i = 0; i < 7; i++) { var a2 = rnd(0, 6.28); b.rock(Math.cos(a2) * rnd(0.7, 1.05), 0.05, Math.sin(a2) * rnd(0.9, 1.25), 0.1, 0.07, 0.1, 'grey', '', 1, a2); }
+    }); }), holeMat, { flat: true }]];
+  });
+  /* a crate of parts to collect: bright yellow with a white star, under a soft beam that can be seen from far off */
+  function star(b, r, z, col, o) { var p = [], i; for (i = 0; i < 10; i++) { var a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; p.push([Math.cos(a) * q, Math.sin(a) * q]); } b.prism(p, 0.05, o.x || 0, o.y, o.z || 0, col, { ry: o.ry || 0 }); }
   BUILD.cargo = function () {
-    var g = new T.Group(), ym = std(0xffc21a, 0.5), beam = new T.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.35, depthWrite: false, fog: false });
-    g.add(bx(1.1, 0.9, 1.1, ym, 0, 0.6, 0)); g.add(bx(1.14, 0.2, 1.14, M.dark, 0, 0.6, 0)); g.add(bx(0.3, 0.3, 0.3, M.coil, 0, 1.2, 0));
-    var col = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 9, 6), beam); col.position.y = 5.6; g.add(col);
-    var gl = glowSprite(0xffd23d, 5, 0.7); gl.position.y = 0.9; g.add(gl);
-    g.userData.baseY = 0; return g;
+    var b = new Kit(), beam = new T.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.28, depthWrite: false, fog: false }), gl = glowSprite(0xffd23d, 4, 0.5), Y = [0xe89a12, 0xffcb2e], i;
+    b.cbox(1.2, 0.98, 1.2, 0.1, 0, 0.14, 0, Y); b.cbox(1.28, 0.16, 1.28, 0.05, 0, 0.98, 0, 0xffdc62); b.cbox(1.28, 0.14, 1.28, 0.05, 0, 0.1, 0, 0xd98a0c); for (i = 0; i < 4; i++) star(b, 0.34, 0, 0xffffff, { x: Math.sin(i * Math.PI / 2) * 0.61, z: Math.cos(i * Math.PI / 2) * 0.61, y: 0.6, ry: i * Math.PI / 2 });
+    var col = new T.Mesh(new T.CylinderGeometry(0.1, 0.2, 9, 8, 1, true), beam); col.position.y = 5.6; gl.position.y = 0.8; return single([b.mesh(), col, gl]);
   };
-  BUILD.hump = function () { var g = new T.Group(); var m = new T.Mesh(new T.BoxGeometry(8.3, 0.14, 1.3), humpMat); m.position.y = 0.07; m.receiveShadow = true; g.add(m); g.userData.baseY = 0; return g; };
-  BUILD.cottage = function () {
-    var g = new T.Group(), hs = house(rnd(6, 7.5), 4.6, 2.7, Math.random() < 0.5 ? RM.wall : RM.wall2, pick([RM.roofB, RM.roofO, RM.roofG, RM.roofR])); g.add(hs);
-    g.add(bx(8.5, 0.9, 0.3, M.concrete, 0, 0.45, 3.6));
-    g.userData.baseY = 0; return g;
+  propSet('cottage', 12, 4, function (v) {
+    return [[replay(80 + v * 13, function () { return part(function (b) {
+      b.house(7 + v * 0.4, 5, 2.8, { wall: WALLC[v], roof: ROOFS[v] }); jars(b, 2.3, 3.0, 4);
+      [[-4.4, -1.35], [0.45, 4.4]].forEach(function (q) { var w = q[1] - q[0], x = (q[0] + q[1]) / 2; b.box(w, 0.9, 0.24, x, 0, 4.3, [0xa39a88, 0xddd3be]); b.box(w + 0.12, 0.1, 0.42, x, 0.9, 4.3, 0x5c6066); b.box(w + 0.12, 0.08, 0.2, x, 1.0, 4.3, 0x4a4e54); }); [-1.45, 0.55].forEach(function (x) { b.box(0.26, 1.25, 0.32, x, 0, 4.3, [0xa39a88, 0xe4dac6]); });
+      b.at(3.7, 0, 3.2, v, 0.5).add(treeGeo('persimmon', v % 2, true), 0, 0, 0, null); b.at();
+    }, true); }), wallMat]];
+  });
+  /* a green direction sign: rounded white frame, the place and an arrow */
+  var ROAD_SIGNS = {};
+  function roadSign(text) {
+    if (ROAD_SIGNS[text]) return ROAD_SIGNS[text];
+    var c = document.createElement('canvas'), g = c.getContext('2d'), tx = new T.CanvasTexture(c); c.width = 512; c.height = 164; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
+    canvasFont('400 72px "Black Han Sans"', text, function () {
+      g.fillStyle = '#1c7348'; g.fillRect(0, 0, 512, 164); g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.beginPath(); g.roundRect(9, 9, 494, 146, 18); g.stroke(); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var fs = 74; do g.font = '400 ' + fs + 'px "Black Han Sans", "Noto Sans KR", system-ui, sans-serif'; while (g.measureText(text).width > 380 && --fs > 40); g.fillText(text, 226, 86);
+      g.beginPath(); g.moveTo(458, 40); g.lineTo(484, 78); g.lineTo(467, 78); g.lineTo(467, 124); g.lineTo(449, 124); g.lineTo(449, 78); g.lineTo(432, 78); g.fill();
+    }, tx);
+    return (ROAD_SIGNS[text] = new T.MeshBasicMaterial({ map: tx }));
+  }
+  BUILD.gantry = function () {   /* a sign gantry over the expressway: tapered masts, a braced beam, green direction signs */
+    var mat = fadeMat(), k = new Kit(), names = ['한울 12 km', '휴게소 2 km', '톨게이트 1 km', '출구 500 m'], i, P = [0x7f8b93, 0xc9d1d5];
+    [-8.8, 12.0].forEach(function (x) { k.box(0.9, 0.5, 0.9, x, 0, 0, [0x8f918d, 0xc9cac3]); k.lathe([[0.26, 0.5], [0.17, 7.9], [0, 7.95]], 10, x, 0, 0, P); }); [7.75, 7.05].forEach(function (y) { [-0.28, 0.28].forEach(function (z) { k.box(20.8, 0.12, 0.12, 1.6, y, z, 0xaab4ba); }); });
+    for (i = 0; i < 14; i++) k.rod(-8.6 + i * 1.47, i % 2 ? 7.1 : 7.8, 0.28, -7.13 + i * 1.47, i % 2 ? 7.8 : 7.1, 0.28, 0.035, 0x98a3aa, 4);
+    var l = [k.mesh(mat)]; [-4, 4].forEach(function (x) { k = 0; l.push(signPlane(5.6, 1.8, x, 6.45, 0.42, roadSign(names[(Math.random() * names.length) | 0]))); }); return single(l, mat);
   };
-
-  /* pothole: a broken patch of asphalt; a wheel drops into it */
-  BUILD.pothole = function () {
-    var g = new T.Group(), dark = new T.MeshStandardMaterial({ color: C(0x15161a), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    var rim = new T.MeshStandardMaterial({ color: C(0xa3a7ad), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    var a = flatPatch(2.0, 2.5, rim, 4, true); a.rotation.z = rnd(-0.5, 0.5); g.add(a);
-    var b = flatPatch(1.35, 1.75, dark, 4, true); b.rotation.z = rnd(-0.5, 0.5); b.position.y = 0.03; g.add(b);
-    for (var i = 0; i < 7; i++) { var bit = new T.Mesh(rockGeo, M.gravel); bit.scale.set(0.1, 0.06, 0.1); bit.position.set(rnd(-0.85, 0.85), 0.05, rnd(-1.1, 1.1)); g.add(bit); }
-    g.userData.baseY = 0; return g;
-  };
-  BUILD.gantry = function () {
-    var g = new T.Group(), mat = new T.MeshStandardMaterial({ color: C(0x8a9098), roughness: 0.6, metalness: 0.4, transparent: true }), names = ['한울 12 km', '휴게소 2 km', '톨게이트 1 km', '출구 500 m'];
-    [-8.8, 12.0].forEach(function (x) { var p = new T.Mesh(new T.BoxGeometry(0.4, 7.6, 0.4), mat); p.position.set(x, 3.8, 0); p.castShadow = true; g.add(p); });
-    var beam = new T.Mesh(new T.BoxGeometry(21.2, 0.5, 0.5), mat); beam.position.set(1.6, 7.4, 0); g.add(beam);
-    [-4, 4].forEach(function (x, i) { var sg = new T.Mesh(new T.PlaneGeometry(5.6, 1.8), textMat(names[(Math.random() * names.length) | 0], '#ffffff', '#1f7a4a', 512, 164)); sg.position.set(x, 6.4, 0.3); g.add(sg); });
-    g.userData.mat = mat; g.userData.baseY = 0; return g;
-  };
+  /* a toll gate: a white canopy with a blue edge on round columns, booths with lit windows on kerbed islands, striped noses */
   BUILD.tollgate = function () {
-    var g = new T.Group(), mat = new T.MeshStandardMaterial({ color: C(0xd9dde2), roughness: 0.7, transparent: true }), blue = new T.MeshBasicMaterial({ color: C(0x1a5fb4) });
-    var roof = new T.Mesh(new T.BoxGeometry(22, 0.8, 11), mat); roof.position.y = 6.6; roof.castShadow = true; g.add(roof);
-    var sign = new T.Mesh(new T.PlaneGeometry(9, 1.3), textMat('한울 톨게이트', '#ffffff', '#1a5fb4', 512, 74)); sign.position.set(0, 6.6, 5.52); g.add(sign);
+    var mat = fadeMat(), k = new Kit(), b = new Kit(), i; k.cbox(23, 0.7, 11, 0.12, 0, 6.35, 0, [0xc4c7c6, 0xf6f6f1]); k.box(23.1, 0.16, 11.1, 0, 6.32, 0, 0x2f6fae); k.box(20, 0.06, 8, 0, 6.29, 0, 0xdfe3e2); for (i = -2; i < 3; i++) k.box(0.5, 0.05, 7.4, i * 4.05 + (i < 0 ? 2 : i > 0 ? -2 : 2), 6.24, 0, 0xfff4d8); k.box(9.8, 1.7, 0.3, 0, 5.75, 5.4, 0xf2f2ec);
     [-8.1, -4, 0, 4, 8.1].forEach(function (x) {
-      g.add(bx(1.0, 0.3, 9, M.concrete, x, 0.15, 0)); g.add(bx(0.9, 2.2, 2.2, M.white, x, 1.4, 0)); g.add(bx(0.92, 0.7, 1.6, M.glass, x, 1.9, 0));
-      g.add(bx(0.3, 5.0, 0.3, M.pole, x, 3.7, -1.6)); g.add(bx(0.5, 1.0, 0.5, M.cone, x, 0.8, 4.2));
+      b.cbox(1.05, 0.3, 9, 0.06, x, 0, 0, [0x9a9b96, 0xd6d7d0]); b.cbox(0.94, 1.15, 2.3, 0.05, x, 0.28, 0, [0xc9ccca, 0xf4f4ee]); b.box(0.86, 0.85, 2.1, x, 1.4, 0, [0x5f7f92, 0xb4d2de]); [-1.05, 0, 1.05].forEach(function (z) { b.box(0.9, 0.86, 0.09, x, 1.4, z, 0xf4f4ee); }); b.cbox(1.1, 0.2, 2.6, 0.05, x, 2.24, 0, [0x24588f, 0x3f82c2]); b.lathe([[0.2, 0.3], [0.2, 6.35]], 10, x, 0, -2.1, [0xb4b9ba, 0xe8e9e4][1]);
+      for (i = 0; i < 4; i++) b.lathe([[0.3, 0.3 + i * 0.22], [0.3, 0.52 + i * 0.22]], 10, x, 0, 4.0, i % 2 ? WH : OR); b.lathe([[0.3, 1.18], [0.18, 1.32], [0, 1.36]], 10, x, 0, 4.0, OR);
     });
-    [-6, -2, 2, 6].forEach(function (x, i) { var ln = new T.Mesh(new T.PlaneGeometry(2.6, 26), blue); ln.rotation.x = -Math.PI / 2; ln.position.set(x, 0.02, 4); if (i === 1 || i === 2) g.add(ln); });
-    g.userData.mat = mat; g.userData.baseY = 0; return g;
+    [-2, 2].forEach(function (x) { b.quad([x - 1.3, 0.02, 17], [x + 1.3, 0.02, 17], [x + 1.3, 0.02, -9], [x - 1.3, 0.02, -9], 0x2f6fae); });
+    return single([k.mesh(mat), b.mesh(), signPlane(9, 1.3, 0, 6.6, 5.57, textMat('한울 톨게이트', '#ffffff', '#1a5fb4', 512, 74))], mat);
   };
-  BUILD.rockpile = function () { var g = new T.Group(); for (var i = 0; i < 7; i++) { var r = boulder(rnd(0.6, 1.3), i % 2 ? RM.rock : RM.rockB); r.position.set(rnd(-1.4, 1.4), rnd(0.3, 1.2), rnd(-1.4, 1.4)); g.add(r); } g.userData.baseY = 0; return g; };
   /* running water: a ribbon with wandering banks. Its ends are pinned (same width, same place, no slope), so any two pieces join without a seam; `dx` is how far it moves sideways over its length */
   var flowTex = (function () {
     var c = document.createElement('canvas'), g, i; c.width = 64; c.height = 256; g = c.getContext('2d');
