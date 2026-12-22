@@ -251,7 +251,7 @@
     var b = bombPool.pop() || makeBomb();
     b.t = 0; b.T = T2; b.fromY = fromY; b.dmg = dmg; b.fixed = false; b.R = 0; b.napalm = false; b.owner = null;
     b.g.position.set(x, 0, z); b.g.visible = true; b.g.scale.set(1, 1, 1); b.shell.visible = true; b.shell.position.y = fromY; b.disc.scale.set(0.01, 1, 0.01);
-    bombs.push(b); if (fromY > 8 && live()) sfx('drop');
+    bombs.push(b); if (fromY > 8 && live()) sfx('drop', 1, x - player.x, z);
     return b;
   }
   var plane = new T.Group();
