@@ -2,11 +2,11 @@
   var M_BEFORE = Object.keys(M).map(function (k) { return M[k]; });   /* the material objects themselves: a paint redefined below under an old name still counts as new */
   M.mint = std(0x74c6b0, 0.4, 0.1); M.carWhite = std(0xdde2e6, 0.35, 0.1); M.sea = std(0x3f6591, 0.3, 0.35);
   M.sage = std(0x7d9c74, 0.5, 0.15); M.ivory = std(0xcabd9f, 0.35, 0.2); M.nocturne = std(0x465364, 0.35, 0.3); M.arctic = std(0x4b9fcb, 0.35, 0.2);
-  M.coral = std(0xe67a8f, 0.4, 0.1); M.deepBlue = std(0x264a9e, 0.3, 0.3); M.obsidian = std(0x23272f, 0.28, 0.4); M.busGreen = std(0x3aa655, 0.5, 0.1);
-  M.fireRed = std(0xe01f1f, 0.4, 0.15); M.towYellow = std(0xf4b400, 0.45, 0.1); M.waterBlue = std(0x2f8fe0, 0.4, 0.3);
+  M.coral = std(0xe67a8f, 0.4, 0.1); M.deepBlue = std(0x264a9e, 0.3, 0.3); M.obsidian = std(0x23272f, 0.28, 0.4);
+ 
   M.forest = std(0x2f4a3a, 0.45, 0.2); M.latte = std(0xa89880, 0.4, 0.2); M.pearl = std(0xe0e1dc, 0.3, 0.15); M.marble = std(0x66727f, 0.4, 0.25);
   M.blaze = std(0xc96f22, 0.4, 0.25); M.dandy = std(0x3a72bd, 0.4, 0.2); M.gloss = std(0x0c0d10, 0.18, 0.5);
-  M.rim = std(0xc9ccd1, 0.3, 0.8); M.rimDark = std(0x2a2c30, 0.4, 0.6); M.chrome = std(0xdfe3e8, 0.15, 0.9);
+  M.chrome = std(0xdfe3e8, 0.15, 0.9);
   M.drl = new T.MeshBasicMaterial({ color: 0xffffff }); M.amber = new T.MeshBasicMaterial({ color: 0xffa21a }); M.tailHot = new T.MeshBasicMaterial({ color: 0xff9a8a });
   M.avRed = std(0xb3242c, 0.35, 0.25); M.g80Green = std(0x1f3a33, 0.25, 0.45); M.nBlue = std(0x5e98d8, 0.55, 0.05); M.terra = std(0xb0573a, 0.45, 0.15);
   M.iceberg = std(0x8bb0a5, 0.4, 0.2); M.khaki = std(0x6d6d46, 0.6, 0.1);
@@ -14,7 +14,7 @@
   M.nOrange = new T.MeshBasicMaterial({ color: C(0xff4a1a) }); M.sosRed = new T.MeshBasicMaterial({ color: C(0xd81e1e) });
   M.barRed = new T.MeshBasicMaterial({ color: 0xff2a2a }); M.barBlue = new T.MeshBasicMaterial({ color: 0x3a6cff });
   M.sandBrown = std(0x84664a, 0.4, 0.3); M.navy = std(0x26344d, 0.3, 0.4); M.sienna = std(0xdd7430, 0.45, 0.1); M.silverGrey = std(0x8794a2, 0.3, 0.55);
-  M.burgundy = std(0x6e1f28, 0.3, 0.4); M.tan = std(0xb0986c, 0.5, 0.1); M.parcel = std(0xe6bb28, 0.5, 0.1); M.racing = std(0xefb70c, 0.3, 0.2); M.boxOrange = new T.MeshBasicMaterial({ color: C(0xe8862a) });
+  M.burgundy = std(0x6e1f28, 0.3, 0.4); M.tan = std(0xb0986c, 0.5, 0.1); M.parcel = std(0xe6bb28, 0.5, 0.1); M.racing = std(0xefb70c, 0.3, 0.2);
   M.advGreen = std(0x5f8f3e, 0.45, 0.15); M.carib = std(0x1b9cc0, 0.4, 0.2); M.butter = std(0xecd17c, 0.5, 0.05); M.smokeBlue = std(0x55789c, 0.4, 0.25);
   M.graphite = std(0x3b4048, 0.35, 0.35); M.flame = std(0xd9361e, 0.35, 0.2); M.wolfGrey = std(0x62707d, 0.55, 0.05); M.jungle = std(0x4f5d49, 0.5, 0.15); M.teal = std(0x2f7f86, 0.4, 0.25);
   M.yacht = std(0x24566f, 0.3, 0.4); M.orchid = std(0x7a6aa8, 0.35, 0.25); M.copper = std(0x9a4f2e, 0.35, 0.4); M.grabber = std(0x1f7fe0, 0.35, 0.2);
@@ -22,7 +22,7 @@
   /* paint, glass and metal (graphics upgrade, after the mockup): every paint above becomes a clearcoat paint with smooth-shaded,
      rounded edges; glass and chrome turn reflective. All of them reflect the sky's environment map (js_fx2.js) */
   (function () {
-    var METAL = { rim: 1, rimDark: 1, chrome: 1, gloss: 1 };
+    var METAL = { chrome: 1, gloss: 1 };
     Object.keys(M).forEach(function (k) {
       var m = M[k];
       if (M_BEFORE.indexOf(m) >= 0 || !m || !m.isMeshStandardMaterial) return;
@@ -215,9 +215,9 @@
     return (m.userData.fin = f);
   }
   var VF = {   /* the finishes every vehicle shares */
-    paint: vfin(0xffffff, 0.36, 0.15, 0.72, 1), satin: vfin(0xffffff, 0.55, 0.1, 0.35, 1), glass: vfin(0x1a2a3c, 0.06, 0.25, 1), gloss: vfin(0x0d0f13, 0.12, 0.2, 1), blk: vfin(0x23262b, 0.62, 0.05, 0.22),
+    paint: vfin(0xffffff, 0.36, 0.15, 0.72, 1), glass: vfin(0x1a2a3c, 0.06, 0.25, 1), gloss: vfin(0x0d0f13, 0.12, 0.2, 1), blk: vfin(0x23262b, 0.62, 0.05, 0.22),
     under: vfin(0x0b0c0e, 0.95, 0, 0), tread: vfin(0x1b1c1f, 0.9, 0, 0.1), wall: vfin(0x2a2c30, 0.75, 0, 0.18), silver: vfin(0xc4cad2, 0.28, 0.75, 0.9), chrome: vfin(0xdfe4ea, 0.12, 0.9, 1), rimD: vfin(0x33373e, 0.32, 0.6, 0.9), well: vfin(0x15171a, 0.7, 0.2, 0.15),
-    tail: vfin(0xff2a18, 0.2, 0, 0.5, 3), tailH: vfin(0xff7a5c, 0.2, 0, 0.5, 3), lens: vfin(0x4a0a0d, 0.08, 0.1, 1), lensW: vfin(0x3a424c, 0.08, 0.4, 1), white: vfin(0xf4f4f0, 0.4, 0, 0.5), ink: vfin(0x1b2430, 0.6, 0, 0.1), mir: vfin(0x9db4c8, 0.06, 0.85, 1), skid: vfin(0xa9b0b8, 0.35, 0.65, 0.7)
+    tail: vfin(0xff2a18, 0.2, 0, 0.5, 3), tailH: vfin(0xff7a5c, 0.2, 0, 0.5, 3), lens: vfin(0x4a0a0d, 0.08, 0.1, 1), lensW: vfin(0x3a424c, 0.08, 0.4, 1), white: vfin(0xf4f4f0, 0.4, 0, 0.5), mir: vfin(0x9db4c8, 0.06, 0.85, 1), skid: vfin(0xa9b0b8, 0.35, 0.65, 0.7)
   };
   /* piecewise-linear table look-up */
   function lin(t, x) { var i = 1, n = t.length, a, b; if (x <= t[0][0]) return t[0][1]; while (i < n && x > t[i][0]) i++; if (i >= n) return t[n - 1][1]; a = t[i - 1]; b = t[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0] || 1e-6); }
@@ -411,13 +411,6 @@
   /* ---------- model helpers ---------- */
   var playerRoot = new T.Group(); scene.add(playerRoot);
   var headGlows = [];
-  function pane(w, f1, y1, f2, y2, mat, lift) {
-    var len = Math.sqrt((f2 - f1) * (f2 - f1) + (y2 - y1) * (y2 - y1));
-    var m = new T.Mesh(new T.BoxGeometry(w, 0.035, len), mat);
-    m.position.set(0, (y1 + y2) / 2 + (lift === undefined ? 0.025 : lift), -(f1 + f2) / 2);
-    m.rotation.x = Math.atan2(-(y2 - y1), -(f2 - f1));
-    return m;
-  }
   function finishCar(key, g, wheels, lights) {
     if (CARS[key] && CARS[key].paint) NOMERGE.add(CARS[key].paint);   /* traffic copies of the car repaint it */
     var car = CARS[key], k;
@@ -574,7 +567,7 @@
     function endA(y, u, corner, nose) { var F0 = nose ? fF(y) : rF(y), dir = nose ? 1 : -1, bow = nose ? bowF : bowR, cr = nose ? crF : crR, rx = nose ? rxF : rxR, hw = side(F0 - dir * (bow + cr), y), A0 = hw - rx; return corner ? A0 + (rx + cr) / 2 * 1.5708 * u : A0 * u; }
     var pts = st.map(function (q) {
       var col = [], kd = q[0], yb = q[2], yt, yc, l, fe, nose = kd[0] === 'f', end = nose || kd[0] === 'r', c = kd.length > 1, fx;
-      if (end) { fe = nose ? fT - o.nose : rT + tailIn; if (c) fe += (nose ? -1 : 1) * (1 - Math.cos(q[1] * 1.5708)) * (nose ? crF : crR); yt = Y(fe); yc = crease(fe); }
+      if (end) { fe = nose ? fT - o.nose : rT + tailIn; if (c) fe += (nose ? -1 : 1) * (1 - Math.cos(q[1] * 1.5708)) * (nose ? crF : crR); yt = Y(fe); if (nose) yt = Math.min(yt, o.noseY + 0.012); yc = Math.min(crease(fe), yt - 0.085); }   /* a wing humped over the wheel must not pull the corner back past the arch: the bonnet would fold over itself */
       else { yt = Y(q[1]); yc = crease(q[1]); }
       if (bed && !end && q[1] < o.rearBaseF - 0.01) yt = bed.wallY;
       l = levels(yb, yc, yt);
@@ -604,13 +597,15 @@
       var a = st[i], b = st[i + 1], f = (pts[i][8][2] + pts[i + 1][8][2]) / 2;
       if (j < 8) { if (j === 0 || (clad && j === 1)) return a[0][0] === 'r' || a[0][0] === 'f' || clad || (a[0] === 's' && !a[3]) ? low : P; return P; }
       if (bed && f < o.rearBaseF - 0.015) return j === 8 ? P : (j === 9 ? P : VF.blk);
-      if (j > 9 && f < o.cowlF - 0.16 && f > o.rearBaseF + 0.16) return null;   /* under the cabin */
+      var q = [pts[i][j][2], pts[i + 1][j][2], pts[i][j + 1][2], pts[i + 1][j + 1][2]];
+      if (j > 8 && Math.max.apply(null, q) < o.cowlF - 0.2 && Math.min.apply(null, q) > o.rearBaseF + 0.2) return null;   /* under the cabin */
       return P;
     }, { c: [0, 0.6, 0], mid: true });
     /* wheel arches: the lip turned inward and the dark well behind it; plastic-clad cars wear a moulding round it */
     [ff, fr].forEach(function (fw) {
       var ring = [[1, gc + (fw === fr ? 0 : lift)]].concat(A.map(function (c) { return [c, archY(ra * c)]; }), [[-1, gc + (fw === fr ? lift * 2.4 : 0)]]), n = ring.length;
-      k.grid(n, 4, function (i, j) { var q = ring[i], f = fw + ra * q[0], x = side(f, q[1]), sq = j === 3 ? 0.94 : 1; return [x - [0, 0.03, 0.05, 0.34][j], r + (q[1] - r) * (q[1] > r ? sq : 1) + (j === 1 ? 0.0 : 0), fw + ra * q[0] * sq]; }, function (i, j) { return j === 0 ? (clad ? VF.blk : P) : VF.under; }, { c: [w - 0.1, 9, fw] });
+      k.grid(n, 5, function (i, j) { var q = ring[i], f = fw + ra * q[0], x = side(f, q[1]), sq = [1, 1, 1, 0.94, 0.6][j]; x -= [0, 0.03, 0.05, 0.34, 0.35][j];   /* the last row hangs down at the back of the well, so daylight does not show over the belly box */
+        f = fw + ra * q[0] * sq; return [x, Math.min(r + (q[1] - r) * (q[1] > r ? sq : 1), j ? deckY(x, f) - 0.04 : 9), f]; }, function (i, j) { return j === 0 ? (clad ? VF.blk : P) : VF.under; }, { c: [w - 0.1, 9, fw] });
       if (clad) k.grid(n, 4, function (i, j) {
         var q = ring[i], e = [0, 0.012, 0.05, 0.062][j] * (o.lipW || (trap ? 1.25 : 1)), dx = q[0], dy = Math.max(0, (q[1] - r) / ra), l = Math.sqrt(dx * dx + dy * dy) || 1, f = fw + ra * dx + e * dx / l, y = q[1] + e * dy / l;
         return [side(f, y) + [0.002, 0.016, 0.014, -0.006][j], y, f];
@@ -618,7 +613,7 @@
     });
     k.mirror(m);
     /* the dark belly between the wheels: what shows through the arches and under the bumpers */
-    k.box(W - 0.6, 0.34, L - 0.5, VF.under, 0, gc + 0.23, 0, { b: 0.04 }); [ff, fr].forEach(function (f) { var h = Math.min(archT, Y0(f + (f > 0 ? ra + 0.1 : -ra)) - 0.13) - gc; k.box(W - 0.62, h, ra * 2 + 0.2, VF.under, 0, gc + h / 2 - 0.01, f, { b: 0.04 }); });
+    k.box(W - 0.6, 0.3, L - 0.5 - o.nose, VF.under, 0, gc + 0.21, -o.nose / 2, { b: 0.04 }); [ff, fr].forEach(function (f) { var h = Math.min(archT, Y0(f + (f > 0 ? ra + 0.1 : -ra)) - 0.13) - gc; var a = Math.min(f + ra + 0.1, fT - o.nose - 0.12), b = Math.max(f - ra - 0.1, rT + tailIn + 0.12); k.box(W - 0.62, h, a - b, VF.under, 0, gc + h / 2 - 0.01, (a + b) / 2, { b: 0.04 }); });
 
     /* ---- cabin ---- */
     var Wg = W - (o.tumble || 0.3), g0 = w - Math.max(0.1, (o.tumble || 0.3) / 2 - 0.025), g1 = Wg / 2 * (bed ? 0.92 : (o.top || 0.875)), bwA = Math.min(o.bowA || 0.13, 0.2), bwC = bed ? 0.03 : 0.07, len = o.roofF1 - o.roofF2, crown = 0.036;
@@ -657,7 +652,7 @@
       if (j >= 5) { if (o.glassRoof && j > 5) { f = (cab[i][7][2] + cab[i + 1][7][2]) / 2; if (f < o.glassRoof[0] && f > o.glassRoof[1]) return VF.gloss; } return R; }
       if (blank && a[0] !== 'a' && a[0] !== 'c') { f = (cabF(a, 0.5) + cabF(b, 0.5)) / 2; if (f < blank[0] && f > blank[1]) gl = false; if (!gl && f < blank[0]) return P; }
       if (!gl) return a[0] === 'p' ? PM : (a[0] === 'h' || a[0] === 'c' ? (o.cFin || R) : (o.aFin || R));
-      if (j === 0) return a[0] === 'a' ? VF.blk : (a[0] === 'c' ? VF.gloss : VF.gloss);
+      if (j === 0) return a[0] === 'a' && i < 2 ? VF.blk : VF.gloss;
       return j === 4 ? (a[0] === 'a' || a[0] === 'c' ? R : R) : VF.glass;
     }, { c: [0, H * 0.7, (o.roofF1 + o.roofF2) / 2], mid: true, sh: function (i, j, f) { return f === VF.glass ? [1, 2.3, 1.5, 0.95, 0.7, 1][j] : 1; } });   /* the glass is lighter at the foot, where it mirrors the horizon */
     k.mirror(m);
@@ -682,7 +677,7 @@
       if (front && low.top && y + h / 2 > low.top) y = low.top - h / 2;   /* nothing on the nose reaches over its edge onto the bonnet */
       var f = finOf(mat), lamp = f.k === 64 || f.k === 96, dark = mat === M.dark || mat === M.gloss, z = 0.009 + Math.max(0, (d || 0.05) - 0.05) * 0.6, i, n, mn = Math.min(wd, h), tall = h > wd * 1.3, H0;
       var over = panels.some(function (p) { return Math.abs(x - p[0]) + wd / 2 < p[2] / 2 + 0.03 && Math.abs(y - p[1]) + h / 2 < p[3] / 2 + 0.03; });
-      if (dark && !front && y < gc + 0.34 && wd > 0.9) { low.h = Math.max(low.h, h); return; }
+      if (dark && !front && y < gc + 0.34 && wd > 0.9) return;   /* the valance is built by mkCar */
       if (dark) {
         k.plate(S, x, y, wd, h, mat === M.dark && front ? VF.gloss : f, z, Object.assign({ r: Math.min(0.06, h * 0.35), tz: front && y < gc + 0.3 && wd > 0.8 ? -0.1 : 0 }, op)); panels.push([x, y, wd, h]);
         if (front && mat === M.dark && h > 0.11 && wd > 0.6) for (n = Math.round(h / 0.055), i = 1; i < n; i++) { H0 = y - h / 2 + h * i / n; k.seam(S, [[x - wd * 0.44, H0], [x + wd * 0.44, H0]], 0.014, VF.rimD, z + 0.004); }
@@ -704,13 +699,13 @@
     var car = CARS[key], s = car.spec, L = s.L, W = s.W, H = o.H || s.H, g = new T.Group(), wh = [], skin = skinMat(o.mat.color), ev = o.plate === M.plateEV, gc = o.gc, r = o.r;
     o.paintFin = VF.paint; if (o.roofMat && o.roofMat !== o.mat) o.roofFin = o.roofMat === M.gloss ? VF.gloss : paintFin(o.roofMat);
     if (o.pillarMat === M.gloss || !o.pillarMat) o.pillarFin = VF.gloss;
-    var c = carShell(o, L, W, H, s.wb), k = c.k, S = c.S, low = { h: 0, top: o.keepF ? o.noseY - 0.012 : 0 }, trimF = ev ? VF.gloss : VF.chrome, w = c.w, bed = o.bed, ff = c.ff, fr = c.fr;
+    var c = carShell(o, L, W, H, s.wb), k = c.k, S = c.S, low = { top: o.keepF ? o.noseY - 0.05 : 0 }, trimF = ev ? VF.gloss : VF.chrome, w = c.w, bed = o.bed, ff = c.ff, fr = c.fr;
     Object.assign(c, {
       g: g, W: W, L: L, H: H, B: VF.paint, R: c.Ro, gc: gc, r: r, fTip: L / 2, rTip: -L / 2, o: o, skin: skin, beltY: c.Y, roofY: c.roofC, F: onFace(k, S.F, true, gc, low), Rr: onFace(k, S.R, false, gc, low),
       /* on the flanks and on the glass-house: length, height, side, forward, up */
       Sd: function (l, h, sd, f, y, mat, rot, d, op) {
         if (mat === M.gloss && h <= 0.02) { var ca = Math.cos(rot || 0) * l / 2, sa = Math.sin(rot || 0) * l / 2; k.seam(S.S(sd), [[f - ca, y - sa], [f + ca, y + sa]], 0.02, creaseF, 0.006); return; }   /* a crease pressed into the panel: a soft shadow, not a drawn line */
-        k.plate(S.S(sd), f, y, l, h, finOf(mat), d || (l > 1 ? 0.011 : 0.007), Object.assign({ rot: rot || 0, seg: l > 1 && h > 0.08 ? 0.08 : 0.17 }, op)); },
+        k.plate(S.S(sd), f, y, l, h, finOf(mat), d || (l > 1 ? 0.017 : 0.007), Object.assign({ rot: rot || 0, seg: l > 1 && h > 0.08 ? 0.08 : 0.17 }, op)); },
       Gl: function (l, h, sd, f, y, mat, rot, d, op) {
         var y0 = c.Y(f), lo = c.cabF(['c', 1], clamp((y - y0) / (c.roofC(f) - y0), 0, 1)) + 0.02, a = Math.max(lo, f - l / 2), b = f + l / 2; if (b - a < 0.06) return; l = b - a; f = (a + b) / 2;
         k.plate(S.G(sd), f, y, l, h, finOf(mat), d || 0.007, Object.assign({ rot: rot || 0 }, op)); },
@@ -724,7 +719,7 @@
     var vy = gc + (o.clad ? 0.16 : 0.13), vh = o.clad ? 0.2 : 0.16, vw = W * 0.62, i;
     k.plate(S.R, 0, vy, vw, vh, VF.blk, 0.008, { r: 0.045, tz: -0.16 });
     for (i = -1; i <= 1; i++) k.box(0.02, vh * 0.62, 0.07, VF.gloss, i * vw * 0.2, vy - 0.03, c.rF(vy) + 0.012, { b: 0.008 });
-    if (!bed) { var by = gc + (o.clad ? 0.36 : 0.33), bx0 = w * 0.8, bt = o.tailY - 0.05; k.seam(S.R, [[-bx0, bt], [-bx0, by + 0.02], [-bx0 + 0.05, by], [bx0 - 0.05, by], [bx0, by + 0.02], [bx0, bt]], 0.012, VF.under, 0.007); }
+    if (!bed) { var by = gc + (o.clad ? 0.36 : 0.33), bx0 = w * 0.8, bt = o.tailY - 0.05; k.seam(S.R, [[-bx0, bt], [-bx0, by + 0.02], [-bx0 + 0.05, by], [bx0 - 0.05, by], [bx0, by + 0.02], [bx0, bt]], 0.013, SHUT, 0.007); }
     k.plate(S.R, 0, (o.plateRY || gc + 0.42) + 0.004, 0.74, 0.19, VF.paint, 0.0035, { r: 0.05, sh: 0.5 }); k.box(0.34, 0.016, 0.02, VF.gloss, 0, (o.plateRY || gc + 0.42) + 0.088, c.rF((o.plateRY || gc + 0.42) + 0.088) - 0.01, { b: 0.005 });
     both(function (sd) {
       k.plate(S.R, sd * (w - 0.27), gc + (o.clad ? 0.31 : 0.27), 0.16, 0.028, VF.lens, 0.007, { r: 0.012 });
@@ -732,10 +727,10 @@
       /* shut lines, handles, the line under the side glass */
       var dr = o.doors || [], Q = S.S(sd), q = S.G(sd);
       dr.forEach(function (f, di) {
-        k.seam(Q, [[f, Math.max(gc + 0.17, c.over(f))], [f, c.Y(f) - 0.03]], 0.012, VF.under, 0.007);
+        k.seam(Q, [[f, Math.max(gc + 0.17, c.over(f))], [f, c.Y(f) - 0.03]], 0.013, SHUT, 0.007);
         if (di + 1 < dr.length) { var hf = dr[di + 1] + 0.17, hy = c.crease(hf) - 0.05; k.plate(Q, hf, hy, 0.19, 0.05, VF.gloss, 0.0015, { r: 0.022 }); k.plate(Q, hf, hy + 0.006, 0.165, 0.024, o.handle ? finOf(o.handle) : (ev ? VF.paint : VF.chrome), 0.017, { r: 0.012 }); }
       });
-      if (dr.length > 1) k.seam(Q, [[Math.min(dr[0], ff - c.ra - 0.03), gc + 0.17], [Math.max(dr[dr.length - 1], fr + c.ra + 0.03), gc + 0.17]], 0.012, VF.under, 0.007);
+      if (dr.length > 1) k.seam(Q, [[Math.min(dr[0], ff - c.ra - 0.03), gc + 0.17], [Math.max(dr[dr.length - 1], fr + c.ra + 0.03), gc + 0.17]], 0.013, SHUT, 0.007);
       if (!o.blank) { var a0 = c.cabF(['g'], 0.03), a1 = c.cabF(['h'], 0.03), n = 5, line = []; for (i = 0; i <= n; i++) { var f = lerp(a0 + 0.03, a1 - 0.02, i / n); line.push([f, c.Y(f) + 0.012]); } k.seam(q, line, 0.02, trimF, 0.011); }
       /* mirrors: a rounded shell on an arm, black below, the glass facing back */
       var mf = c.cabF(['g'], 0.12) - 0.09, my = c.Y(mf) + (o.mirY || 0.085), mx = sd * (c.gwid(0.1, mf) + 0.165);
@@ -743,11 +738,11 @@
       k.plate(flatS(mx, my, mf - 0.056, -1), 0, 0, 0.17, 0.1, VF.mir, 0.004, { r: 0.035, seg: 0.3 });
       k.box(0.13, 0.03, 0.05, VF.gloss, mx - sd * 0.1, my - 0.052, mf + 0.005, { rz: sd * 0.25 });
       /* bonnet shut line, wipers */
-      if (!o.noHood) k.seam(S.T, [[sd * w * 0.74, L / 2 - o.nose - 0.12], [sd * w * 0.79, o.cowlF + 0.02]], 0.011, VF.under, 0.004);
+      if (!o.noHood) k.seam(S.T, [[sd * w * 0.74, L / 2 - o.nose - 0.12], [sd * w * 0.79, o.cowlF + 0.02]], 0.012, SHUT, 0.004);
       if (o.rails) { var rx = sd * c.g1 * 0.86, path = []; for (i = 0; i <= 6; i++) { var f0 = lerp(o.rails[0], o.rails[1], i / 6); path.push([rx, c.roofPt(rx, f0) + (i === 0 || i === 6 ? 0.03 : 0.055), f0]); } k.sweep(path, 0.022, 0.017, finOf(o.railMat || M.gloss), { seg: 7 }); [0.02, 0.5, 0.98].forEach(function (t) { var f = lerp(o.rails[0], o.rails[1], t); k.box(0.042, 0.06, 0.12, finOf(o.railMat || M.gloss), rx, c.roofPt(rx, f) + 0.024, f, { tl: 0.7 }); }); }
     });
-    if (!o.noHood) k.seam(S.T, [[-w * 0.74, L / 2 - o.nose - 0.12], [w * 0.74, L / 2 - o.nose - 0.12]], 0.011, VF.under, 0.004);
-    [[-0.52, 0.1], [0.08, 0.7]].forEach(function (a) { k.seam(S.W, [[a[0] * w, 0.05], [a[1] * w, 0.1]], 0.022, VF.blk, 0.014); });
+    if (!o.noHood) k.seam(S.T, [[-w * 0.74, L / 2 - o.nose - 0.12], [w * 0.74, L / 2 - o.nose - 0.12]], 0.012, SHUT, 0.004);
+    if (o.cowlF > 0.9) [[-0.52, 0.1], [0.08, 0.7]].forEach(function (a) { k.seam(S.W, [[a[0] * w, 0.05], [a[1] * w, 0.1]], 0.022, VF.blk, 0.014); });
     /* what shows through the rear glass: the head rests */
     if (!o.blankRear && !bed && o.roofF2 - o.rearBaseF < 0.75) { both(function (sd) { k.plate(S.B, sd * c.gwid(0.4, o.rearBaseF) * 0.5, 0.27, 0.27, 0.4, HEADR, 0.0012, { r: 0.09, seg: 0.3 }); }); }
     if (o.fin !== undefined || !(o.rails || bed || o.glassRoof)) { var ff0 = o.fin === undefined ? o.roofF2 + 0.32 : o.fin; k.box(0.05, 0.075, 0.2, VF.gloss, 0, c.roofPt(0, ff0) + 0.03, ff0, { tl: 0.35, tw: 0.5, tf: -0.06, b: 0.01 }); }
@@ -770,12 +765,12 @@
     finishCar(key, g, wh, { head: [[-hx, ly, hp[2]], [hx, ly, hp[2]]],
       tail: o.tailBar ? [[-W * 0.3, ty, c.rF(ty), 1.25], [W * 0.3, ty, c.rF(ty), 1.25], [0, ty, c.rF(ty), 1.25]] : [[-tp[0], ty, tp[2]], [tp[0], ty, tp[2]]] });
   }
-  var creaseF = vfin(0xcfcfcf, 0.4, 0.15, 0.4, 1), HEADR = vfin(0x0c1420, 0.08, 0.25, 0.9);
+  var creaseF = vfin(0xcfcfcf, 0.4, 0.15, 0.4, 1), SHUT = vfin(0x6e6e6e, 0.7, 0, 0.08, 1), HEADR = vfin(0x0c1420, 0.08, 0.25, 0.9);
   /* rims, one per kind of wheel */
   var RIM_AERO = { rim: VF.silver, spoke: VF.silver, hub: VF.rimD, n: 5, kind: 'aero' }, RIM_DARK = { rim: VF.rimD, spoke: VF.rimD, hub: VF.rimD, n: 5, kind: 'twin', low: 1 }, RIM_STEEL = { rim: VF.silver, spoke: VF.silver, n: 6, kind: 'steel' }, RIM_ALLOY = { rim: VF.silver, spoke: VF.silver, n: 5, kind: 'twin' }, RIM_TRUCK = { rim: VF.silver, spoke: VF.silver, n: 8, kind: 'steel' };
 
   /* 레이저: upright kei box. Vertical lamps at the corners joined by a centre band; vertical tail lamps; sliding-door rail on the kerb side */
-  mkCar('laser', { mat: M.mint, gc: 0.16, fo: 0.62, r: 0.277, nose: 0.08, noseY: 0.95, hoodY: 1.05, cowlF: 1.25, roofF1: 0.72, roofF2: -1.62, roofY2: 1.68, rearBaseF: -1.74, deckY: 1.05, tailIn: 0.03, tailY: 1.05, tumble: 0.14, cT: 0.16,
+  mkCar('laser', { keepF: true, mat: M.mint, gc: 0.16, fo: 0.62, r: 0.277, nose: 0.08, noseY: 0.95, hoodY: 1.05, cowlF: 1.25, roofF1: 0.72, roofF2: -1.62, roofY2: 1.68, rearBaseF: -1.74, deckY: 1.05, tailIn: 0.03, tailY: 1.05, tumble: 0.14, cT: 0.16,
     pillars: [0.15, -0.85], doors: [0.2, -0.82], wheel: RIM_STEEL, slots: ['front', 'roof'], lampY: 0.78, tailLampY: 1.0,
     detail: function (c) {
       c.F(1.02, 0.1, 0, 0.8, M.gloss); c.F(1.0, 0.16, 0, 0.44, M.dark); c.F(0.8, 0.05, 0, 0.3, M.metal);
@@ -783,7 +778,7 @@
         c.F(0.13, 0.4, s * 0.66, 0.76, M.head); c.F(0.22, 0.04, s * 0.5, 0.95, M.drl);
         c.Rr(0.09, 0.5, s * 0.7, 1.0, M.tail); c.Rr(0.17, 0.05, s * 0.62, 1.22, M.tail); c.Rr(0.17, 0.05, s * 0.62, 0.78, M.tail);
       });
-      c.Rr(1.2, 0.045, 0, 0.88, M.gloss); c.Rr(1.3, 0.14, 0, 0.36, M.dark);
+      c.Rr(1.2, 0.045, 0, 0.88, M.gloss);
       c.Sd(1.0, 0.03, 1, -1.15, 1.0, M.gloss);
     } });
   /* 돌고래: short one-box hatch, two-tone roof, U-shaped running lamps, full-width tail lamp */
@@ -792,7 +787,7 @@
     detail: function (c) {
       c.F(1.1, 0.1, 0, 0.78, M.gloss); c.F(1.0, 0.14, 0, 0.42, M.dark);
       both(function (s) { c.F(0.34, 0.045, s * 0.6, 0.84, M.drl); c.F(0.045, 0.14, s * 0.77, 0.79, M.drl); c.F(0.2, 0.07, s * 0.58, 0.77, M.head); c.Rr(0.1, 0.13, s * 0.68, 0.96, M.tail); });
-      c.Rr(1.5, 0.06, 0, 1.0, M.tail); c.Rr(1.3, 0.14, 0, 0.38, M.dark);
+      c.Rr(1.5, 0.06, 0, 1.0, M.tail);
     } });
   /* 그랜절: five-metre three-box sedan. One thin running lamp across the whole nose over a full-width grille; thin full-width tail lamp; opera window */
   mkCar('grand', { mat: M.nocturne, gc: 0.16, fo: 0.93, r: 0.35, nose: 0.1, noseY: 0.82, hoodY: 0.98, cowlF: 1.15, roofF1: 0.25, roofF2: -1.0, roofY2: 1.42, rearBaseF: -1.85, deckY: 1.02, tailIn: 0.08, tailY: 0.98, cT: 0.34,
@@ -801,7 +796,7 @@
       c.F(1.74, 0.04, 0, 0.8, M.drl); c.F(1.5, 0.3, 0, 0.56, M.dark);
       [0.48, 0.56, 0.64].forEach(function (y) { c.F(1.36, 0.014, 0, y, M.chrome, 0.06); });
       both(function (s) { c.F(0.15, 0.2, s * 0.8, 0.58, M.head); c.Gl(0.2, 0.13, s, -1.38, 1.2, M.glass); });
-      c.Rr(1.76, 0.04, 0, 0.93, M.tail); c.Rr(1.5, 0.018, 0, 0.985, M.chrome); c.Rr(1.5, 0.14, 0, 0.36, M.dark);
+      c.Rr(1.76, 0.04, 0, 0.93, M.tail); c.Rr(1.5, 0.018, 0, 0.985, M.chrome);
     } });
   /* 이클래식: long bonnet, cabin set back. Gloss panel joining slim lamps to a rounded grille with a round badge; tail lamps with bright star points */
   mkCar('eclass', { mat: M.obsidian, gc: 0.16, fo: 0.84, r: 0.35, nose: 0.15, noseY: 0.8, hoodY: 0.98, cowlF: 0.95, roofF1: 0.1, roofF2: -1.05, roofY2: 1.43, rearBaseF: -1.85, deckY: 1.02, tailIn: 0.1, tailY: 0.97, cT: 0.3,
@@ -815,7 +810,7 @@
         c.Rr(0.52, 0.12, s * 0.58, 0.9, M.tail); c.Rr(0.07, 0.07, s * 0.48, 0.9, M.tailHot, 0.06); c.Rr(0.07, 0.07, s * 0.68, 0.9, M.tailHot, 0.06);
         c.Gl(3.4, 0.02, s, -0.45, c.beltY(-0.4) + 0.02, M.chrome);
       });
-      c.Rr(0.6, 0.02, 0, 0.9, M.chrome); c.Rr(1.4, 0.13, 0, 0.36, M.dark);
+      c.Rr(0.6, 0.02, 0, 0.9, M.chrome);
     } });
   /* 아또 3: rounded compact SUV. Silver bar joining slim lamps, scale-pattern D-pillar garnish, roof rails, full-width tail lamp */
   mkCar('atto', { mat: M.carWhite, plate: M.plateEV, gc: 0.18, fo: 0.88, r: 0.347, nose: 0.2, noseY: 0.9, hoodY: 1.06, cowlF: 1.2, roofF1: 0.4, roofF2: -1.4, roofY2: 1.58, rearBaseF: -2.05, deckY: 1.12, tailIn: 0.12, tailY: 1.05, clad: true,
@@ -823,7 +818,7 @@
     detail: function (c) {
       c.F(1.3, 0.055, 0, 0.86, M.chrome); c.F(0.8, 0.02, 0, 0.79, M.drl); c.F(1.3, 0.26, 0, 0.46, M.dark);
       both(function (s) { c.F(0.4, 0.09, s * 0.66, 0.86, M.head); c.Gl(0.36, 0.3, s, -1.72, 1.34, M.metal); });
-      c.Rr(1.62, 0.07, 0, 1.0, M.tail); c.Rr(1.5, 0.2, 0, 0.4, M.dark);
+      c.Rr(1.62, 0.07, 0, 1.0, M.tail);
     } });
   /* 아이고닉: sharp-edged hatch on a three-metre wheelbase. Square pixel lamps, clamshell bonnet, diagonal door crease, pixel tail band */
   mkCar('ionic', { mat: M.sage, plate: M.plateEV, gc: 0.16, fo: 0.845, r: 0.37, nose: 0.1, noseY: 0.88, hoodY: 1.04, cowlF: 1.3, roofF1: 0.5, roofF2: -1.5, roofY2: 1.57, rearBaseF: -2.12, deckY: 1.12, tailIn: 0.1, tailY: 1.02, clad: true, cT: 0.34,
@@ -832,10 +827,8 @@
       var i;
       c.F(1.62, 0.14, 0, 0.84, M.gloss); c.F(1.3, 0.2, 0, 0.44, M.dark); c.F(1.0, 0.05, 0, 0.3, M.metal);
       both(function (s) { for (i = 0; i < 4; i++) c.F(0.085, 0.085, s * (0.44 + i * 0.105), 0.84, M.head, 0.06); });
-      
       c.Rr(1.66, 0.2, 0, 0.98, M.gloss);
       for (i = 0; i < 12; i++) { c.Rr(0.075, 0.055, -0.715 + i * 0.13, 1.025, M.tail, 0.06); c.Rr(0.075, 0.055, -0.715 + i * 0.13, 0.94, M.tail, 0.06); }
-      c.Rr(1.4, 0.18, 0, 0.4, M.dark);
       both(function (s) { c.Sd(2.3, 0.016, s, 0, 0.8, M.gloss, -0.14); });
     } });
   /* 물개: low four-door fastback. Wedge nose with double-U lamps and ripple lines, glass roof, ducktail, dotted full-width tail lamp */
@@ -848,7 +841,7 @@
         [0.5, 0.45, 0.4].forEach(function (y, i) { c.F(0.18 - i * 0.03, 0.018, s * 0.74, y, M.drl, 0.06); });
         [0.62, 0.7, 0.78].forEach(function (x) { c.Rr(0.045, 0.045, s * x, 0.87, M.tail, 0.06); });
       });
-      c.Rr(1.62, 0.045, 0, 0.95, M.tail); c.Rr(1.3, 0.16, 0, 0.34, M.dark);
+      c.Rr(1.62, 0.045, 0, 0.95, M.tail);
     } });
   /* 바다사자 7: coupe-SUV. C-shaped lamps, roofline falling to a ducktail under a roof spoiler, full-width tail lamp */
   mkCar('sealion', { mat: M.sea, plate: M.plateEV, gc: 0.18, fo: 0.92, r: 0.36, nose: 0.22, noseY: 0.9, hoodY: 1.06, cowlF: 1.22, roofF1: 0.3, roofF2: -0.75, roofY2: 1.58, rearBaseF: -2.1, deckY: 1.22, tailIn: 0.12, tailY: 1.12, clad: true, cT: 0.45,
@@ -856,7 +849,7 @@
     detail: function (c) {
       c.F(1.3, 0.24, 0, 0.44, M.dark);
       both(function (s) { c.F(0.42, 0.045, s * 0.62, 0.88, M.drl); c.F(0.045, 0.17, s * 0.82, 0.81, M.drl); c.F(0.3, 0.06, s * 0.66, 0.78, M.head); });
-      c.Rr(1.72, 0.055, 0, 1.08, M.tail); c.Rr(1.5, 0.22, 0, 0.42, M.dark);
+      c.Rr(1.72, 0.055, 0, 1.08, M.tail);
     } });
   /* 모델 왜: smooth grille-less nose with one thin light bar and split lamps below, black glass roof, recessed full-width tail bar */
   mkCar('modely', { mat: M.deepBlue, plate: M.plateEV, gc: 0.17, fo: 0.9, r: 0.356, nose: 0.28, noseY: 0.88, hoodY: 1.05, cowlF: 1.2, roofF1: 0.3, roofF2: -0.6, roofY2: 1.6, rearBaseF: -2.0, deckY: 1.25, tailIn: 0.12, tailY: 1.15, clad: true, cT: 0.4,
@@ -864,7 +857,7 @@
     detail: function (c) {
       c.F(1.62, 0.032, 0, 0.86, M.drl); c.F(1.0, 0.12, 0, 0.34, M.dark);
       both(function (s) { c.F(0.26, 0.07, s * 0.72, 0.62, M.head); });
-      c.Rr(1.62, 0.12, 0, 1.12, M.gloss); c.Rr(1.5, 0.03, 0, 1.12, M.tail, 0.07); c.Rr(1.4, 0.2, 0, 0.4, M.dark);
+      c.Rr(1.62, 0.12, 0, 1.12, M.gloss); c.Rr(1.5, 0.03, 0, 1.12, M.tail, 0.07);
     } });
   /* 티볼링: short, upright small SUV. Blade garnish between the lamps, two-tone floating roof, thick C-pillar */
   mkCar('tivoli', { mat: M.dandy, roofMat: M.carWhite, gc: 0.18, fo: 0.87, r: 0.334, nose: 0.12, noseY: 0.95, hoodY: 1.06, cowlF: 1.15, roofF1: 0.45, roofF2: -1.45, roofY2: 1.58, rearBaseF: -1.95, deckY: 1.12, tailIn: 0.08, tailY: 1.05, clad: true, cT: 0.36,
@@ -872,7 +865,7 @@
     detail: function (c) {
       c.F(0.9, 0.045, 0, 0.88, M.gloss); c.F(1.0, 0.22, 0, 0.56, M.dark); c.F(0.9, 0.05, 0, 0.32, M.metal);
       both(function (s) { c.F(0.36, 0.12, s * 0.6, 0.86, M.head); c.F(0.3, 0.02, s * 0.6, 0.94, M.drl, 0.06); c.Rr(0.4, 0.14, s * 0.6, 1.0, M.tail); });
-      c.Rr(0.3, 0.05, 0, 0.5, M.gloss); c.Rr(1.4, 0.2, 0, 0.4, M.dark);
+      c.Rr(0.3, 0.05, 0, 0.5, M.gloss);
     } });
   /* 도로스: boxy mid-size SUV. Six vertical grille slots, grab-handle garnishes on the bonnet, thick C-pillar garnish, roof rack, hexagonal spare-wheel garnish on the tailgate, split vertical tail lamps */
   function torresBody(key, ev) {
@@ -911,7 +904,7 @@
         c.F(0.12, 0.03, s * 0.66, 0.94, M.drl); c.F(0.07, 0.03, s * 0.8, 0.94, M.drl); c.F(0.24, 0.12, s * 0.74, 0.74, M.head);
         c.Tp(0.07, 0.3, s * 0.66, 1.62, M.gloss, 0.03);
       });
-      c.Rr(1.72, 0.035, 0, 1.12, M.tail); c.Rr(1.6, 0.22, 0, 0.44, M.dark); c.Rr(1.0, 0.06, 0, 0.32, M.metal);
+      c.Rr(1.72, 0.035, 0, 1.12, M.tail); c.Rr(1.0, 0.06, 0, 0.32, M.metal);
     } });
   /* 렉스톤: tall three-row body-on-frame SUV. Large diamond-pattern grille, four-beam lamps, T-shaped tail lamps, twin exhaust garnishes */
   mkCar('rexton', { noPipe: true, mat: M.obsidian, gc: 0.22, fo: 0.9, r: 0.385, nose: 0.08, noseY: 1.1, hoodY: 1.2, cowlF: 1.2, roofF1: 0.5, roofF2: -2.0, roofY2: 1.8, rearBaseF: -2.3, deckY: 1.22, tailIn: 0.05, tailY: 1.15, clad: true, cT: 0.3, tumble: 0.26,
@@ -973,7 +966,7 @@
         c.Gl(0.2, 0.36, s, -1.42, 1.46, M.chrome);
         c.Sd(1.2, 0.03, s, -1.7, 1.1, M.gloss);
       });
-      c.Rr(1.72, 0.04, 0, 1.22, M.tail); c.Rr(1.7, 0.2, 0, 0.42, M.dark); c.Rr(1.1, 0.06, 0, 0.3, M.metal);
+      c.Rr(1.72, 0.04, 0, 1.22, M.tail); c.Rr(1.1, 0.06, 0, 0.3, M.metal);
     } });
 
   /* text on a car's flank, readable from both sides: a sheet that follows the bodywork */
@@ -1022,7 +1015,7 @@
         c.Rr(0.36, 0.035, s * 0.52, 0.34, M.chrome);
         c.Gl(3.3, 0.02, s, -0.55, c.beltY(-0.5) + 0.02, M.chrome);
       });
-      c.F(1.3, 0.12, 0, 0.36, M.dark); c.Rr(1.4, 0.13, 0, 0.36, M.dark);
+      c.F(1.3, 0.12, 0, 0.36, M.dark);
     } });
   /* 아이고닉 N: the pixel-lamp hatch made low and wide. Black bumpers with an orange line round the bottom, widened arches, big roof wing, rear diffuser */
   mkCar('ionicn', { mat: M.nBlue, plate: M.plateEV, gc: 0.14, fo: 0.875, r: 0.375, nose: 0.1, noseY: 0.86, hoodY: 1.02, cowlF: 1.33, roofF1: 0.52, roofF2: -1.5, roofY2: 1.55, rearBaseF: -2.14, deckY: 1.1, tailIn: 0.1, tailY: 1.0, clad: true, cT: 0.34,
@@ -1044,7 +1037,7 @@
       [-0.45, -0.15, 0.15, 0.45].forEach(function (x) { c.Rr(0.03, 0.14, x, 0.36, M.dark, 0.08); });
     } });
   /* 이브 3: short boxy SUV. Closed nose with L-shaped running lamps at the outer corners, squared arches, black rear pillar under a floating roof, L-shaped tail lamps beside the glass */
-  mkCar('ev3', { mat: M.terra, plate: M.plateEV, gc: 0.19, fo: 0.85, r: 0.35, nose: 0.08, noseY: 0.95, hoodY: 1.06, cowlF: 1.15, roofF1: 0.4, roofF2: -1.55, roofY2: 1.5, rearBaseF: -1.98, deckY: 1.12, tailIn: 0.08, tailY: 1.08, clad: true, arch: 'trap', cT: 0.3,
+  mkCar('ev3', { keepF: true, mat: M.terra, plate: M.plateEV, gc: 0.19, fo: 0.85, r: 0.35, nose: 0.08, noseY: 0.95, hoodY: 1.06, cowlF: 1.15, roofF1: 0.4, roofF2: -1.55, roofY2: 1.5, rearBaseF: -1.98, deckY: 1.12, tailIn: 0.08, tailY: 1.08, clad: true, arch: 'trap', cT: 0.3,
     pillars: [-0.3], doors: [0.45, -0.35, -1.15], wheel: RIM_AERO, slots: ['front', 'roof', 'rear'], spoiler: true, spoilerMat: M.gloss, lampY: 0.88, tailLampY: 1.1,
     detail: function (c) {
       c.F(1.3, 0.2, 0, 0.44, M.dark); c.F(1.0, 0.06, 0, 0.3, M.metal);
@@ -1053,7 +1046,7 @@
         c.Gl(0.52, 0.36, s, -1.62, 1.3, M.gloss);
         c.Rr(0.05, 0.3, s * 0.86, 0.94, M.tail); c.Rr(0.26, 0.045, s * 0.74, 0.81, M.tail);
       });
-      c.Rr(1.6, 0.22, 0, 0.44, M.dark); c.Rr(1.0, 0.06, 0, 0.31, M.metal);
+      c.Rr(1.0, 0.06, 0, 0.31, M.metal);
     } });
   /* 이브 9: very large upright three-row box. Closed nose with stacked cube lamps and angular running lamps, squared arches, thin vertical tail lamps down the tailgate edges */
   mkCar('ev9', { mat: M.iceberg, plate: M.plateEV, gc: 0.2, fo: 0.87, r: 0.39, nose: 0.07, noseY: 1.08, hoodY: 1.18, cowlF: 1.35, roofF1: 0.65, roofF2: -2.15, roofY2: 1.74, rearBaseF: -2.4, deckY: 1.24, tailIn: 0.05, tailY: 1.18, clad: true, arch: 'trap', cT: 0.25, tumble: 0.26,
@@ -1079,7 +1072,7 @@
         c.Rr(0.035, 0.15, s * 0.56, 0.82, M.tail, 0.07); c.Rr(0.035, 0.15, s * 0.86, 0.82, M.tail, 0.07); c.Rr(0.3, 0.035, s * 0.71, 0.82, M.tail, 0.07);
         c.Gl(0.08, 0.2, s, -1.72, 1.48, M.gloss);
       });
-      c.Rr(1.84, 0.22, 0, 0.82, M.gloss, 0.03); c.Rr(1.6, 0.2, 0, 0.44, M.dark); c.Rr(1.0, 0.06, 0, 0.31, M.metal);
+      c.Rr(1.84, 0.22, 0, 0.82, M.gloss, 0.03); c.Rr(1.0, 0.06, 0, 0.31, M.metal);
     } });
   /* 소나기 순찰차: low fastback sedan in patrol livery. Full-width running lamp over a wide black grille, blue band with a yellow line along the flanks, red and blue light bar */
   mkCar('police', { mat: M.carWhite, gc: 0.15, fo: 0.94, r: 0.33, nose: 0.22, noseY: 0.74, hoodY: 0.94, cowlF: 1.05, roofF1: 0.15, roofF2: -0.95, roofY2: 1.4, rearBaseF: -1.95, deckY: 1.04, tailIn: 0.1, tailY: 1.0, cT: 0.42,
@@ -1094,7 +1087,7 @@
       c.Tp(0.5, 0.26, 0, -2.12, M.polBlue);
       sideText(c, '경찰', '#1a3f9a', '#f1f1ee', 0.62, 0.26, 0.9, -0.1);
       lightBar(c, 'police', -0.12, c.roofY(-0.12), M.barRed, M.barBlue, 1.25);
-      c.Rr(1.7, 0.035, 0, 0.96, M.tail); c.Rr(1.5, 0.16, 0, 0.36, M.dark);
+      c.Rr(1.7, 0.035, 0, 0.96, M.tail);
     } });
   /* 스타리오 구급차: one-box van with a short sloping nose and very large windows. Thin full-width running lamp over a wide low grille, lime band edged in red, red light bar, tall vertical tail lamps */
   mkCar('ambul', { mat: M.carWhite, H: 2.0, gc: 0.18, fo: 0.94, r: 0.36, nose: 0.28, noseY: 0.96, hoodY: 1.14, cowlF: 2.02, roofF1: 0.95, roofF2: -2.53, roofY2: 1.98, rearBaseF: -2.6, deckY: 1.14, tailIn: 0.04, tailY: 1.2, cT: 0.2, tumble: 0.22,
@@ -1110,7 +1103,7 @@
         c.box(0.3, 0.1, 0.16, M.barRed, s * 0.7, c.roofY(-2.3) + 0.05, -2.3);
       });
       sideText(c, '119 구급대', '#d81e1e', '#f1f1ee', 1.3, 0.24, 0.95, -1.3);
-      c.Rr(1.5, 0.24, 0, 0.72, M.lime, 0.03); c.Rr(1.7, 0.2, 0, 0.42, M.dark);
+      c.Rr(1.5, 0.24, 0, 0.72, M.lime, 0.03);
       c.Tp(0.9, 0.2, 0, 2.16, M.sosRed);
       lightBar(c, 'ambul', 0.55, c.roofY(0.55), M.barRed, M.barRed, 1.5);
     } });
@@ -1125,7 +1118,7 @@
         c.Rr(0.08, 0.36, s * 0.86, 0.94, M.tail); c.Rr(0.22, 0.04, s * 0.76, 1.1, M.tail);
         c.Gl(0.14, 0.3, s, -1.3, 1.4, M.chrome);
       });
-      c.Rr(1.6, 0.2, 0, 0.44, M.dark); c.Rr(1.0, 0.06, 0, 0.31, M.metal);
+      c.Rr(1.0, 0.06, 0, 0.31, M.metal);
     } });
   /* 팰리세이브: very large upright SUV. Tall running-lamp columns merged into a wide block-pattern grille, squared arches, layered vertical tail lamps at the outer edges */
   mkCar('palisade', { mat: M.navy, gc: 0.21, fo: 0.9, r: 0.39, nose: 0.05, noseY: 1.12, hoodY: 1.22, cowlF: 1.35, roofF1: 0.65, roofF2: -2.2, roofY2: 1.78, rearBaseF: -2.45, deckY: 1.26, tailIn: 0.04, tailY: 1.2, clad: true, arch: 'trap', cT: 0.3, tumble: 0.24,
@@ -1153,7 +1146,7 @@
         c.ring(s * 0.52, 0.72, true);
         for (i = 0; i < 3; i++) c.Rr(0.05, 0.05, s * (0.36 + i * 0.075), 0.98, M.tail, 0.06);
       });
-      c.Rr(1.2, 0.14, 0, 0.98, M.gloss, 0.03); c.Rr(1.1, 0.18, 0, 0.4, M.dark);
+      c.Rr(1.2, 0.14, 0, 0.98, M.gloss, 0.03);
     } });
   /* 오시리얼: long rear-drive sedan. Twin kidney grille with a lit outline, slim upturned lamps, fastback-like roofline, slim horizontal tail lamps */
   mkCar('bmw5', { noPipe: true, mat: M.silverGrey, gc: 0.16, fo: 0.84, r: 0.35, nose: 0.12, noseY: 0.84, hoodY: 1.0, cowlF: 0.9, roofF1: 0.05, roofF2: -1.1, roofY2: 1.46, rearBaseF: -1.95, deckY: 1.05, tailIn: 0.1, tailY: 1.0, cT: 0.34,
@@ -1167,7 +1160,7 @@
         c.Rr(0.62, 0.05, s * 0.58, 0.94, M.tail); c.Rr(0.2, 0.07, s * 0.5, 0.34, M.chrome);
         c.Gl(3.3, 0.02, s, -0.55, c.beltY(-0.5) + 0.02, M.chrome);
       });
-      c.F(1.4, 0.14, 0, 0.36, M.dark); c.Rr(1.4, 0.13, 0, 0.36, M.dark);
+      c.F(1.4, 0.14, 0, 0.36, M.dark);
     } });
   /* 지브이팔공: large rear-drive-based SUV. Pentagonal crest grille, two-line lamps at the front and tail, long bonnet, roofline falling gently to the rear */
   mkCar('gv80', { noPipe: true, mat: M.burgundy, gc: 0.2, fo: 0.86, r: 0.4, nose: 0.1, noseY: 1.02, hoodY: 1.16, cowlF: 1.0, roofF1: 0.3, roofF2: -1.75, roofY2: 1.62, rearBaseF: -2.3, deckY: 1.22, tailIn: 0.1, tailY: 1.14, cT: 0.42,
@@ -1182,7 +1175,7 @@
         c.Rr(0.6, 0.028, s * 0.62, 1.1, M.tail, 0.06); c.Rr(0.6, 0.028, s * 0.62, 1.02, M.tail, 0.06);
         c.Gl(3.2, 0.02, s, -0.6, c.beltY(-0.5) + 0.02, M.chrome);
       });
-      c.F(1.4, 0.16, 0, 0.4, M.dark); c.Rr(1.5, 0.18, 0, 0.42, M.dark); c.Rr(0.9, 0.05, 0, 0.31, M.chrome);
+      c.F(1.4, 0.16, 0, 0.4, M.dark); c.Rr(0.9, 0.05, 0, 0.31, M.chrome);
     } });
   /* 타스만두: upright double-cab pickup. Slab front with a massive grille, small vertical lamps set into black wing flares, upright windscreen, C-shaped tail lamps, corner steps */
   mkCar('tasman', { lipW: 2.1, mat: M.tan, gc: 0.25, fo: 0.9, r: 0.39, nose: 0.06, noseY: 1.14, hoodY: 1.24, cowlF: 1.5, roofF1: 1.0, roofF2: -0.45, roofY2: 1.84, rearBaseF: -0.6, deckY: 1.27, tailIn: 0, tailY: 1.3, bed: { floorY: 0.88, wallY: 1.3 }, clad: true, arch: 'trap', cT: 0.12, tumble: 0.22,
@@ -1192,7 +1185,6 @@
       c.Tp(1.4, 0.16, 0, c.fTip - 0.28, M.gloss);
       c.F(1.9, 0.26, 0, 0.5, M.dark, 0.1); c.F(0.9, 0.07, 0, 0.36, M.metal, 0.12);
       both(function (s) {
-         
         c.F(0.1, 0.26, s * 0.84, 1.0, M.head); c.F(0.03, 0.3, s * 0.93, 1.0, M.drl, 0.06);
         c.Rr(0.07, 0.3, s * 0.91, 1.05, M.tail); c.Rr(0.14, 0.04, s * 0.85, 1.19, M.tail); c.Rr(0.14, 0.04, s * 0.85, 0.91, M.tail);
         c.Rr(0.3, 0.1, s * 0.8, 0.52, M.dark, 0.16);
@@ -1207,16 +1199,14 @@
       c.F(1.72, 0.14, 0, 1.06, M.gloss); c.F(1.7, 0.36, 0, 0.46, M.dark); c.F(1.1, 0.06, 0, 0.3, M.metal);
       both(function (s) {
         c.F(0.3, 0.03, s * 0.72, 1.06, M.drl, 0.07); c.F(0.03, 0.2, s * 0.9, 0.98, M.drl, 0.07); c.F(0.2, 0.1, s * 0.72, 0.5, M.head, 0.07);
-        
         c.Rr(0.07, 0.5, s * 0.9, 0.9, M.tail);
         c.Sd(1.4, 0.03, s, -0.9, 1.08, M.gloss);
       });
-      
       sideText(c, '전설 택배', '#ffffff', '#e8862a', 1.1, 0.32, 0.9, -0.4);
-      c.k.seam(c.S.R, [[0, 0.5], [0, 1.18]], 0.014, VF.under, 0.007); c.k.seam(c.S.B, [[0, 0.02], [0, 0.93]], 0.014, VF.under, 0.004); both(function (s) { c.k.plate(c.S.B, s * 0.4, 0.55, 0.56, 0.42, VF.glass, 0.006, { r: 0.05 }); c.F && c.Rr(0.05, 0.16, s * 0.07, 1.05, M.gloss); }); c.Rr(1.8, 0.26, 0, 0.42, M.dark);
+      c.k.seam(c.S.R, [[0, 0.5], [0, 1.18]], 0.014, VF.under, 0.007); c.k.seam(c.S.B, [[0, 0.02], [0, 0.93]], 0.014, VF.under, 0.004); both(function (s) { c.k.plate(c.S.B, s * 0.4, 0.55, 0.56, 0.42, VF.glass, 0.006, { r: 0.05 }); c.F && c.Rr(0.05, 0.16, s * 0.07, 1.05, M.gloss); });
     } });
   /* 구일일: low rear-engined coupe. Round lamps on raised wings, long sloping nose, roofline running straight down to the tail, wide rear haunches, full-width light strip */
-  mkCar('p911', { hip: 0.05, noPipe: true, noHood: true, mat: M.racing, gc: 0.12, fo: 1.0, r: 0.34, nose: 0.5, noseY: 0.62, hoodY: 0.86, cowlF: 0.75, roofF1: -0.1, roofF2: -0.6, roofY2: 1.26, rearBaseF: -1.95, deckY: 0.98, tailIn: 0.15, tailY: 0.9, cT: 0.5, tumble: 0.42,
+  mkCar('p911', { hip: 0.05, noPipe: true, noHood: true, mat: M.racing, gc: 0.12, fo: 1.0, r: 0.34, nose: 0.36, noseY: 0.68, hoodY: 0.86, cowlF: 0.75, roofF1: -0.1, roofF2: -0.6, roofY2: 1.26, rearBaseF: -1.95, deckY: 0.98, tailIn: 0.15, tailY: 0.9, cT: 0.5, tumble: 0.42,
     doors: [0.4, -0.55], wheel: RIM_DARK, slots: ['front', 'roof', 'rear'], roofSlot: -0.35, rearSlot: [0, 1.0, -1.85], lampY: 0.54, tailLampY: 0.88, tailBar: true,
     detail: function (c) {
       var i;
@@ -1227,7 +1217,7 @@
         c.Rr(0.14, 0.08, s * 0.3, 0.3, M.chrome);
       });
       for (i = -4; i <= 4; i++) c.k.plate(c.S.B, i * 0.1, 0.17, 0.045, 0.24, VF.gloss, 0.01, { r: 0.015 });
-      c.Rr(1.74, 0.04, 0, 0.88, M.tail); c.Rr(1.5, 0.2, 0, 0.36, M.dark);
+      c.Rr(1.74, 0.04, 0, 0.88, M.tail);
     } });
 
   /* ---- v13: ten more ---- */
@@ -1241,7 +1231,7 @@
         c.Rr(0.035, 0.16, s * 0.85, 0.87, M.tail, 0.06); c.Rr(0.035, 0.07, s * 0.78, 0.86, M.tail, 0.06);
         c.Gl(3.0, 0.02, s, -0.5, c.beltY(-0.5) + 0.02, M.chrome);
       });
-      c.Rr(1.7, 0.035, 0, 0.95, M.tail); c.Rr(1.4, 0.16, 0, 0.36, M.dark);
+      c.Rr(1.7, 0.035, 0, 0.95, M.tail);
     } });
   /* 쏘나티네 N: low wide sedan. One light bar across the whole nose with the lamps hidden beneath it, wide low grille with a red line, H-shaped tail lamp, twin exhausts */
   mkCar('sonata', { noPipe: true, mat: M.flame, gc: 0.15, fo: 0.93, r: 0.345, nose: 0.14, noseY: 0.76, hoodY: 0.95, cowlF: 1.08, roofF1: 0.18, roofF2: -0.85, roofY2: 1.38, rearBaseF: -1.88, deckY: 1.03, tailIn: 0.1, tailY: 0.98, cT: 0.44,
@@ -1254,7 +1244,7 @@
         c.Rr(0.16, 0.07, s * 0.52, 0.3, M.chrome); c.Rr(0.16, 0.07, s * 0.7, 0.3, M.chrome);
         c.Sd(1.9, 0.03, s, 0.1, c.gc + 0.1, M.gloss);
       });
-      c.Rr(1.72, 0.04, 0, 0.93, M.tail); c.Rr(1.5, 0.18, 0, 0.36, M.dark);
+      c.Rr(1.72, 0.04, 0, 0.93, M.tail);
     } });
   /* 무스탕: long bonnet, short deck, fastback. Blunt nose with a big hexagonal grille, three-bar lamps front and rear, twin white stripes nose to tail, four exhausts */
   mkCar('mustang', { hip: 0.035, noPipe: true, mat: M.grabber, gc: 0.14, fo: 0.88, r: 0.36, nose: 0.12, noseY: 0.78, hoodY: 0.98, cowlF: 0.6, roofF1: -0.15, roofF2: -0.75, roofY2: 1.3, rearBaseF: -1.9, deckY: 1.02, tailIn: 0.08, tailY: 0.96, cT: 0.5, tumble: 0.36,
@@ -1262,7 +1252,7 @@
     detail: function (c) {
       var i;
       c.F(1.3, 0.24, 0, 0.6, M.dark); c.F(1.5, 0.13, 0, 0.34, M.dark); c.F(0.16, 0.07, 0, 0.6, M.chrome, 0.07);
-      c.Rr(1.62, 0.26, 0, 0.9, M.gloss); c.Rr(1.4, 0.16, 0, 0.34, M.dark);
+      c.Rr(1.62, 0.26, 0, 0.9, M.gloss);
       both(function (s) {
         c.F(0.3, 0.08, s * 0.74, 0.7, M.head);
         for (i = 0; i < 3; i++) { c.F(0.03, 0.09, s * (0.64 + i * 0.07), 0.7, M.drl, 0.07); c.Rr(0.075, 0.2, s * (0.5 + i * 0.13), 0.9, M.tail, 0.07); }
@@ -1284,14 +1274,14 @@
         c.Sd(0.62, 0.045, s, c.rTip + 0.42, 0.98, M.tail, -0.38);
         c.Sd(1.9, 0.03, s, 0.05, c.gc + 0.2, M.metal);
       });
-      c.Rr(1.78, 0.045, 0, 1.1, M.tail); c.Rr(1.3, 0.035, 0, 0.52, M.chrome); c.Rr(1.5, 0.2, 0, 0.38, M.dark);
+      c.Rr(1.78, 0.045, 0, 1.1, M.tail); c.Rr(1.3, 0.035, 0, 0.52, M.chrome);
     } });
   /* 아이고닉 6: streamliner. One curve from nose to tail, pixel lamps in a low nose, glass roof, pixel bar across a boat tail under a deck wing with its own row of pixels */
   mkCar('ioniq6', { keepF: true, mat: M.orchid, plate: M.plateEV, gc: 0.14, fo: 0.9, r: 0.355, nose: 0.3, noseY: 0.7, hoodY: 0.92, cowlF: 1.2, roofF1: 0.15, roofF2: -0.7, roofY2: 1.44, rearBaseF: -2.1, deckY: 1.04, tailIn: 0.14, tailY: 0.96, cT: 0.46,
     doors: [0.5, -0.38, -1.2], wheel: RIM_AERO, slots: ['front', 'roof'], roofSlot: -0.25, glassRoof: [0.05, -0.6], ducktail: true, lampY: 0.6, tailLampY: 0.92, tailBar: true,
     detail: function (c) {
       var i;
-      c.F(1.5, 0.16, 0, 0.36, M.dark); c.Rr(1.62, 0.1, 0, 0.92, M.gloss); c.Rr(1.4, 0.2, 0, 0.38, M.dark);
+      c.F(1.5, 0.16, 0, 0.36, M.dark); c.Rr(1.62, 0.1, 0, 0.92, M.gloss);
       for (i = -3; i <= 3; i++) c.F(0.05, 0.05, i * 0.17, 0.36, M.drl, 0.07);
       for (i = 0; i < 14; i++) c.Rr(0.07, 0.05, -0.748 + i * 0.115, 0.92, M.tail, 0.07);
       both(function (s) {
@@ -1305,7 +1295,7 @@
   mkCar('model3', { mat: M.carWhite, plate: M.plateEV, gc: 0.14, fo: 0.84, r: 0.345, nose: 0.28, noseY: 0.72, hoodY: 0.93, cowlF: 1.1, roofF1: 0.2, roofF2: -0.75, roofY2: 1.4, rearBaseF: -1.9, deckY: 1.06, tailIn: 0.1, tailY: 1.0, cT: 0.44,
     doors: [0.5, -0.36, -1.15], wheel: RIM_AERO, slots: ['front', 'roof', 'rear'], roofSlot: -0.25, rearSlot: [0, 1.06, -2.1], glassRoof: [0.12, -0.68], ducktail: true, lampY: 0.65, tailLampY: 0.96,
     detail: function (c) {
-      c.F(1.2, 0.12, 0, 0.34, M.dark); c.Rr(1.3, 0.16, 0, 0.36, M.dark);
+      c.F(1.2, 0.12, 0, 0.34, M.dark);
       both(function (s) {
         c.F(0.4, 0.075, s * 0.62, 0.65, M.head); c.F(0.34, 0.018, s * 0.64, 0.69, M.drl, 0.07);
         c.Rr(0.4, 0.035, s * 0.62, 1.0, M.tail, 0.06); c.Rr(0.4, 0.035, s * 0.62, 0.9, M.tail, 0.06); c.Rr(0.035, 0.135, s * 0.805, 0.95, M.tail, 0.06);
@@ -1321,7 +1311,7 @@
         c.F(0.035, 0.34, s * 0.58, 0.81, M.drl, 0.07); c.F(0.24, 0.035, s * 0.69, 0.965, M.drl, 0.07); c.F(0.14, 0.035, s * 0.64, 0.655, M.drl, 0.07); c.F(0.14, 0.2, s * 0.8, 0.8, M.head, 0.06);
         c.Rr(0.3, 0.1, s * 0.72, 1.0, M.tail); c.Gl(0.14, 0.26, s, -1.25, 1.36, M.chrome);
       });
-      c.Rr(1.6, 0.03, 0, 1.08, M.tail); c.Rr(1.6, 0.24, 0, 0.44, M.dark); c.Rr(0.9, 0.06, 0, 0.31, M.metal);
+      c.Rr(1.6, 0.03, 0, 1.08, M.tail); c.Rr(0.9, 0.06, 0, 0.31, M.metal);
     } });
   /* 투싼타: compact SUV. Grille whose outer cells light up as wing-shaped running lamps, creased flanks, tail bar with two fang lamps hanging from each end */
   mkCar('tucson', { mat: M.teal, gc: 0.19, fo: 0.91, r: 0.355, nose: 0.1, noseY: 1.0, hoodY: 1.1, cowlF: 1.24, roofF1: 0.5, roofF2: -1.8, roofY2: 1.58, rearBaseF: -2.18, deckY: 1.17, tailIn: 0.07, tailY: 1.1, clad: true, cT: 0.36, tumble: 0.26,
@@ -1336,7 +1326,7 @@
         c.Rr(0.05, 0.2, s * 0.6, 0.99, M.tail, 0.07); c.Rr(0.05, 0.2, s * 0.74, 0.99, M.tail, 0.07);
         c.Sd(1.5, 0.02, s, -0.2, 0.86, M.gloss, 0.1);
       });
-      c.Rr(1.62, 0.035, 0, 1.1, M.tail); c.Rr(1.6, 0.26, 0, 0.44, M.dark); c.Rr(1.0, 0.07, 0, 0.32, M.metal);
+      c.Rr(1.62, 0.035, 0, 1.1, M.tail); c.Rr(1.0, 0.07, 0, 0.32, M.metal);
     } });
   /* 지브이칠공: sporty luxury SUV. Crest grille and two-line lamps on a long bonnet, arched chrome window line, roof falling to a short tail, two-line tail lamps, oval exhausts */
   mkCar('gv70', { noPipe: true, mat: M.copper, gc: 0.19, fo: 0.82, r: 0.38, nose: 0.1, noseY: 0.98, hoodY: 1.1, cowlF: 0.95, roofF1: 0.2, roofF2: -1.35, roofY2: 1.5, rearBaseF: -2.1, deckY: 1.18, tailIn: 0.12, tailY: 1.1, cT: 0.46,
@@ -1353,7 +1343,7 @@
         c.Gl(2.5, 0.02, s, -0.55, c.beltY(-0.5) + 0.02, M.chrome);
         c.Gl(0.62, 0.02, s, -1.78, 1.33, M.chrome, -0.46);
       });
-      c.F(1.4, 0.15, 0, 0.4, M.dark); c.Rr(1.5, 0.2, 0, 0.42, M.dark);
+      c.F(1.4, 0.15, 0, 0.4, M.dark);
     } });
   /* 카니발레: large minivan. Wide patterned grille running into the lamps, sliding-door rails, full-width tail lamp; roof box and a rolled awning for car camping */
   mkCar('carni', { mat: M.graphite, gc: 0.17, fo: 0.94, r: 0.37, nose: 0.1, noseY: 1.0, hoodY: 1.12, cowlF: 1.55, roofF1: 0.8, roofF2: -2.3, roofY2: 1.75, rearBaseF: -2.5, deckY: 1.15, tailIn: 0.05, tailY: 1.12, clad: true, cT: 0.2, tumble: 0.26,
@@ -1368,10 +1358,9 @@
         c.Gl(0.2, 0.36, s, -1.42, 1.46, M.chrome);
         c.Sd(1.2, 0.03, s, -1.7, 1.1, M.gloss);
       });
-      c.Rr(1.8, 0.05, 0, 1.05, M.tail); c.Rr(1.5, 0.025, 0, 0.98, M.chrome); c.Rr(1.6, 0.2, 0, 0.42, M.dark);
+      c.Rr(1.8, 0.05, 0, 1.05, M.tail); c.Rr(1.5, 0.025, 0, 0.98, M.chrome);
       [-0.35, -1.85].forEach(function (f) { c.box(c.Wg - 0.1, 0.04, 0.07, M.metal, 0, c.roofY(f) + 0.09, f); });
       c.k.ball(0.46, 0.17, 0.98, M.gloss, 0, c.roofY(-1.1) + 0.27, -1.1, { pow: 0.45, nu: 20, nv: 9 });
-      
       c.k.rod(0.075, 0.075, 2.3, 10, M.carWhite, c.g1 + 0.05, c.roofY(-0.9) + 0.03, -0.9, 'z');
     } });
 
@@ -1385,7 +1374,7 @@
         c.F(0.035, 0.24, s * 0.7, 0.72, M.drl, 0.06); c.F(0.14, 0.14, s * 0.58, 0.74, M.head);
         c.Rr(0.04, 0.22, s * 0.68, 0.87, M.tail, 0.06);
       });
-      c.Rr(1.3, 0.035, 0, 0.95, M.tail); c.Rr(1.1, 0.16, 0, 0.36, M.dark);
+      c.Rr(1.3, 0.035, 0, 0.95, M.tail);
     } });
   /* 스파클: low kei hatch with a sloping nose. Two-part grille split by a chrome bar, swept-back lamps, rear door handles hidden in the pillar, tall tail lamps */
   mkCar('spark', { mat: M.carib, gc: 0.15, fo: 0.69, r: 0.28, nose: 0.2, noseY: 0.74, hoodY: 0.9, cowlF: 0.98, roofF1: 0.38, roofF2: -1.25, roofY2: 1.43, rearBaseF: -1.6, deckY: 1.04, tailIn: 0.06, tailY: 1.0, cT: 0.26, tumble: 0.2,
@@ -1397,7 +1386,6 @@
         c.Rr(0.18, 0.24, s * 0.62, 0.96, M.tail);
         c.Gl(0.14, 0.1, s, -1.02, 1.2, M.gloss);
       });
-      c.Rr(1.0, 0.14, 0, 0.36, M.dark);
     } });
   /* 캐스터 터보: upright kei SUV. Round lamps and two round intakes set into a wide grille, separate turn lamps above, roof rails, round tail lamps */
   mkCar('caspert', { mat: M.butter, gc: 0.17, fo: 0.64, r: 0.29, nose: 0.1, noseY: 0.92, hoodY: 1.02, cowlF: 1.05, roofF1: 0.48, roofF2: -1.42, roofY2: 1.55, rearBaseF: -1.62, deckY: 1.05, tailIn: 0.05, tailY: 1.02, clad: true, cT: 0.22, tumble: 0.16,
@@ -1412,10 +1400,9 @@
         c.ring(s * 0.5, 0.72, true);
         for (i = 0; i < 3; i++) c.Rr(0.05, 0.05, s * (0.34 + i * 0.075), 0.98, M.tail, 0.06);
       });
-      c.Rr(1.1, 0.18, 0, 0.4, M.dark);
     } });
   /* 레이저 EV: the kei box with a closed nose. Charge door in the middle of the nose, aero wheels, blue plate */
-  mkCar('rayev', { mat: M.smokeBlue, plate: M.plateEV, gc: 0.16, fo: 0.62, r: 0.277, nose: 0.08, noseY: 0.95, hoodY: 1.05, cowlF: 1.25, roofF1: 0.72, roofF2: -1.62, roofY2: 1.69, rearBaseF: -1.74, deckY: 1.05, tailIn: 0.03, tailY: 1.05, tumble: 0.14, cT: 0.16,
+  mkCar('rayev', { keepF: true, mat: M.smokeBlue, plate: M.plateEV, gc: 0.16, fo: 0.62, r: 0.277, nose: 0.08, noseY: 0.95, hoodY: 1.05, cowlF: 1.25, roofF1: 0.72, roofF2: -1.62, roofY2: 1.69, rearBaseF: -1.74, deckY: 1.05, tailIn: 0.03, tailY: 1.05, tumble: 0.14, cT: 0.16,
     pillars: [0.15, -0.85], doors: [0.2, -0.82], wheel: RIM_AERO, slots: ['front', 'roof'], lampY: 0.78, tailLampY: 1.0,
     detail: function (c) {
       c.F(1.02, 0.1, 0, 0.8, M.gloss); c.F(0.3, 0.2, 0, 0.6, M.gloss, 0.04); c.F(0.24, 0.14, 0, 0.6, c.B, 0.06); c.F(0.9, 0.1, 0, 0.38, M.dark); c.F(0.8, 0.05, 0, 0.3, M.metal);
@@ -1423,7 +1410,7 @@
         c.F(0.13, 0.4, s * 0.66, 0.76, M.head); c.F(0.22, 0.04, s * 0.5, 0.95, M.drl);
         c.Rr(0.09, 0.5, s * 0.7, 1.0, M.tail); c.Rr(0.17, 0.05, s * 0.62, 1.22, M.tail); c.Rr(0.17, 0.05, s * 0.62, 0.78, M.tail);
       });
-      c.Rr(1.2, 0.045, 0, 0.88, M.gloss); c.Rr(1.3, 0.14, 0, 0.36, M.dark); c.Rr(0.4, 0.03, 0, 0.62, M.plateEV, 0.06);
+      c.Rr(1.2, 0.045, 0, 0.88, M.gloss); c.Rr(0.4, 0.03, 0, 0.62, M.plateEV, 0.06);
       c.Sd(1.0, 0.03, 1, -1.15, 1.0, M.gloss);
     } });
 
@@ -1472,7 +1459,7 @@
   /* a big side mirror on a bracket, as trucks and buses carry */
   function truckMirror(k, x, y, f, h) { k.ball(0.06, h / 2, 0.09, VF.blk, x, y, f, { nu: 10, nv: 7, pow: 0.5 }); k.plate(flatS(x, y, f - 0.085, -1), 0, 0, 0.09, h * 0.8, VF.mir, 0.005, { r: 0.02, seg: 0.4 }); k.box(0.2, 0.03, 0.03, VF.blk, x - (x > 0 ? 0.1 : -0.1), y + h * 0.36, f + 0.03, { b: 0.01 }); }
   function wedge(k, a, b, mat, c) { k.grid(2, 2, function (i, j) { return i ? [0, b[j * 3 + 1], b[j * 3 + 2]] : a.slice(j * 3, j * 3 + 3); }, mat, { c: c, mid: true }); }   /* half of a flat sheet: its outer edge a (upper point, lower point) and its middle b */
-  function newCar(key, hex, gc) { var skin = skinMat(hex), k = new Kit(function (x, y, z, nx, ny) { return clamp(0.42 + (y - gc) * 0.9, 0.35, 1) * (ny < -0.2 ? 1 + ny * 0.5 : 1); }); CARS[key].skin = skin; return { g: new T.Group(), w: [], k: k, skin: skin, low: { h: 0 } }; }
+  function newCar(key, hex, gc) { var skin = skinMat(hex), k = new Kit(function (x, y, z, nx, ny) { return clamp(0.42 + (y - gc) * 0.9, 0.35, 1) * (ny < -0.2 ? 1 + ny * 0.5 : 1); }); CARS[key].skin = skin; return { g: new T.Group(), w: [], k: k, skin: skin, low: {} }; }
   function doneCar(key, q, lights) { q.g.add(q.k.mesh(q.skin)); finishCar(key, q.g, q.w, lights); }
 
   (function () { /* 사이다트럭: unpainted stainless wedge, all flat sheets. Apex over the front seats, full-width light bars front and rear, trapezoid black arches, one large wiper, tonneau cover */
@@ -1495,9 +1482,9 @@
     [1.835, -1.8].forEach(function (fw) {
       k.grid(8, 4, function (i, j) { var a = AR[i], e = [1, 1.02, 1.17, 1.2][j]; return [W + [-0.04, 0.03, 0.03, -0.02][j], Math.max(0.4, wy - 0.02 + (ra - 0.02) * a[1] * e), fw + ra * a[0] * e]; }, VF.blk, { dir: [1, 0, 0] });
       k.grid(8, 2, function (i, j) { var a = AR[i]; return [j ? W - 0.42 : W - 0.03, wy - 0.02 + (ra - 0.02) * a[1], fw + ra * a[0]]; }, VF.under, { c: [W, 9, fw] });
-      k.seam(sideS(1, W - 0.002), [[fw - (fw > 0 ? 0.62 : -0.62), 0.5], [fw - (fw > 0 ? 0.7 : -0.7), 1.08]], 0.012, VF.under, 0.007);
+      k.seam(sideS(1, W - 0.002), [[fw - (fw > 0 ? 0.62 : -0.62), 0.5], [fw - (fw > 0 ? 0.7 : -0.7), 1.08]], 0.013, SHUT, 0.007);
     });
-    k.seam(sideS(1, W - 0.002), [[0.12, 0.5], [0.12, 1.09]], 0.012, VF.under, 0.007);
+    k.seam(sideS(1, W - 0.002), [[0.12, 0.5], [0.12, 1.09]], 0.013, SHUT, 0.007);
     /* nose and tail sheets */
     [[[W, 1.04, 2.72, W - 0.03, 0.5, 2.7], [0, 1.04, 2.83, 0, 0.5, 2.8], ST], [[0.94, 1.12, 2.62, W, 1.04, 2.72], [0, 1.12, 2.7, 0, 1.04, 2.83], VF.gloss], [[0.92, 1.42, -2.83, W, 1.16, -2.84], [0, 1.42, -2.83, 0, 1.16, -2.86], VF.gloss], [[W, 1.16, -2.84, W - 0.04, 0.5, -2.8], [0, 1.16, -2.86, 0, 0.5, -2.82], ST]].forEach(function (e) { wedge(k, e[0], e[1], e[2], C0); });
     k.mirror(m);
