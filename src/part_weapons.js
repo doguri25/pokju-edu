@@ -12,43 +12,44 @@
   };
   var SLOT_LABEL = { front: '전면', roof: '지붕', side: '좌우', rear: '후면', rear2: '후면 2' };
   function slotKind(s) { return s === 'rear2' ? 'rear' : s; }
+  /* gadgets, not guns (1.7): white rounded housings with one accent colour each, all in one draw. GEAR is the finish they share with the missiles and mines */
+  var GEAR = null, GF = null;
+  function gearMat() {
+    if (!GEAR) { GEAR = skinMat(0xffffff); GF = { w: vfin(0xe6eaee, 0.34, 0.05, 0.75), g: vfin(0x434b57, 0.4, 0.35, 0.6), y: vfin(0xf2b52a, 0.34, 0.05, 0.7), o: vfin(0xee7f2b, 0.34, 0.05, 0.7), r: vfin(0xdb4338, 0.34, 0.05, 0.7), b: vfin(0x3a8fd0, 0.3, 0.05, 0.8), t: vfin(0x2aa79a, 0.34, 0.05, 0.7), v: vfin(0x8a6fd0, 0.34, 0.05, 0.7), c: vfin(0x7fe0ff, 0.2, 0, 0.4, 2) }; }
+    return GEAR;
+  }
+  /* a barrel from f0 to f1 with a coloured ring at the mouth */
+  function tube(k, r, x, y, f0, f1, mat, ring) { k.lathe([[0, f0], [r, f0], [r, f1 - r * 1.7], [r * 1.35, f1 - r * 1.4, ring], [r * 1.35, f1 - r * 0.2, ring], [r * 1.1, f1, ring], [r * 0.72, f1, VF.under], [r * 0.66, f1 - r * 1.6, VF.under], [0, f1 - r * 1.7, VF.under]], 14, mat, x, y, 0, 'z'); }
+  function swivel(k, acc) { k.rod(0.3, 0.26, 0.09, 18, GF.g, 0, 0.045, 0, 'y'); k.lathe([[0.2, 0.08], [0.215, 0.1], [0.2, 0.15]], 18, acc, 0, 0, 0, 'y'); }
   function weaponMesh(type, kind, width) {
-    var g = new T.Group(), i;
+    var m = gearMat(), g = new T.Group(), k = new Kit(), i, W = GF.w, D = GF.g;
     if (type === 'mg') {
-      g.add(cyl(0.24, 0.3, 0.24, 10, M.gun, 0, 0.12, 0));
-      g.add(cyl(0.05, 0.05, 1.2, 6, M.dark, -0.11, 0.22, 0.6, 'z')); g.add(cyl(0.05, 0.05, 1.2, 6, M.dark, 0.11, 0.22, 0.6, 'z'));
+      swivel(k, GF.y); k.ball(0.25, 0.17, 0.34, function (i, j) { return j === 4 ? GF.y : W; }, 0, 0.26, 0, { pow: 0.75, nu: 18, nv: 10 }); [-0.11, 0.11].forEach(function (x) { tube(k, 0.055, x, 0.26, 0.2, 1.18, D, GF.y); k.rod(0.09, 0.09, 0.26, 14, GF.y, x * 2.5, 0.26, -0.06, 'z'); });
     } else if (type === 'bolt') {
-      g.add(cyl(0.1, 0.17, 0.44, 8, M.gun, 0, 0.22, 0));
-      var ring = new T.Mesh(new T.TorusGeometry(0.3, 0.065, 6, 16), M.coil); ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; g.add(ring);
+      swivel(k, GF.b); k.lathe([[0.17, 0.1], [0.12, 0.2], [0.09, 0.42], [0, 0.44]], 16, W, 0, 0, 0, 'y'); for (i = 0; i < 3; i++) k.lathe([[0.1, -0.02], [0.15 - i * 0.015, 0], [0.1, 0.02]], 16, GF.b, 0, 0.2 + i * 0.075, 0, 'y');
+      k.lathe([[0.25, -0.05], [0.3, -0.06], [0.35, 0], [0.3, 0.06], [0.25, 0.05], [0.23, 0], [0.25, -0.05]], 22, GF.c, 0, 0.5, 0, 'y'); k.ball(0.15, 0.15, 0.15, W, 0, 0.53, 0, { nu: 16 });
       var cg = glowSprite(0x4fdcff, 2.2, 0.7); cg.position.y = 0.5; g.add(cg);
     } else if (type === 'laser') {
-      g.add(bx(0.46, 0.2, 1.0, M.gun, 0, 0.12, 0)); g.add(bx(0.34, 0.14, 0.08, M.coil, 0, 0.13, 0.52));
-      for (i = -1; i <= 1; i++) g.add(bx(0.07, 0.07, 0.04, M.head, i * 0.11, 0.26, 0.5));
+      swivel(k, GF.t); k.box(0.46, 0.24, 0.98, W, 0, 0.26, 0.02, { b: 0.1, tl: 0.86 }); k.box(0.48, 0.07, 0.72, GF.t, 0, 0.26, -0.02, { b: 0.03 }); k.lathe([[0.1, 0], [0.13, 0.02], [0.13, 0.12, GF.t], [0.105, 0.14, GF.t], [0.095, 0.1, GF.c], [0, 0.12, GF.c]], 18, D, 0, 0.26, 0.46, 'z'); [-0.12, 0, 0.12].forEach(function (f) { k.box(0.3, 0.04, 0.06, D, 0, 0.385, f * 1.4 - 0.1, { b: 0.015 }); });
     } else if (type === 'shotgun') {
-      g.add(bx(0.72, 0.16, 0.6, M.gun, 0, 0.08, 0));
-      [-0.22, 0, 0.22].forEach(function (x) { g.add(cyl(0.065, 0.065, 0.6, 6, M.dark, x, 0.1, 0.45, 'z')); });
+      k.box(0.78, 0.2, 0.5, W, 0, 0.1, 0.02, { b: 0.08 }); k.box(0.8, 0.06, 0.34, GF.o, 0, 0.1, 0.02, { b: 0.025 }); [-0.24, 0, 0.24].forEach(function (x) { tube(k, 0.075, x, 0.1, 0.2, 0.74, D, GF.o); });
     } else if (type === 'flame') {
-      g.add(cyl(0.17, 0.17, 0.7, 8, M.redTip, 0, 0.17, -0.15, 'x')); g.add(cyl(0.07, 0.11, 0.8, 8, M.dark, 0, 0.17, 0.5, 'z'));
-      g.add(bx(0.12, 0.12, 0.1, M.sign, 0, 0.17, 0.92));
-    } else if (type === 'saw') {
-      var sw = (width || 1.9) * 0.98;
-      g.add(bx(sw, 0.22, 0.18, M.metal, 0, 0.02, 0));
-      for (i = 0; i < 7; i++) { var tooth = shadowed(new T.Mesh(new T.ConeGeometry(0.13, 0.4, 4), M.metal)); tooth.geometry.rotateX(-Math.PI / 2); tooth.position.set(-sw / 2 + 0.14 + i * (sw - 0.28) / 6, 0.02, -0.26); g.add(tooth); }
+      k.lathe([[0, -0.38], [0.12, -0.36], [0.17, -0.28], [0.17, -0.1, W], [0.17, 0.1, W], [0.17, 0.28], [0.12, 0.36], [0, 0.38]], 18, GF.r, 0, 0.17, -0.12, 'x'); k.lathe([[0.06, 0], [0.075, 0.1], [0.06, 0.5], [0.09, 0.56, GF.r], [0.13, 0.78, GF.r], [0.1, 0.79, VF.under], [0.07, 0.6, GF.o], [0, 0.6, GF.o]], 16, W, 0, 0.17, 0.02, 'z'); k.box(0.14, 0.12, 0.2, D, 0, 0.17, 0.08, { b: 0.04 });
+    } else if (type === 'saw') {   /* a bumper with rounded teeth */
+      var sw = (width || 1.9) * 0.98; for (i = 0; i < 8; i++) k.box(0.19, 0.1, 0.19, VF.silver, -sw / 2 + 0.16 + i * (sw - 0.32) / 7, 0.02, 0.13, { ry: 0.785, b: 0.035 });
+      k.box(sw, 0.24, 0.2, GF.y, 0, 0.02, 0.02, { b: 0.08 }); k.box(sw * 0.96, 0.07, 0.05, D, 0, 0.02, 0.11, { b: 0.02 }); both(function (s) { k.ball(0.05, 0.05, 0.03, W, s * sw * 0.42, 0.09, 0.115, { nu: 10, nv: 5 }); });
     } else if (type === 'water') {
-      g.add(cyl(0.22, 0.28, 0.26, 10, M.gun, 0, 0.13, 0)); g.add(cyl(0.11, 0.16, 1.0, 8, M.waterBlue, 0, 0.3, 0.5, 'z'));
+      swivel(k, GF.b); k.ball(0.21, 0.2, 0.26, function (i, j) { return j < 5 ? W : GF.b; }, 0, 0.32, -0.04, { nu: 18, nv: 10 }); k.lathe([[0.13, 0], [0.12, 0.3], [0.09, 0.62], [0.15, 0.68, GF.b], [0.15, 0.84, GF.b], [0.12, 0.86, VF.under], [0.075, 0.7, VF.under], [0, 0.7, VF.under]], 16, W, 0, 0.32, 0.12, 'z');
     } else if (type === 'cannon') {
-      g.add(bx(0.24, 0.28, 1.3, M.gun, 0, 0, 0)); g.add(cyl(0.085, 0.085, 1.2, 8, M.dark, 0, 0.03, 1.2, 'z'));
+      k.box(0.26, 0.32, 1.1, W, 0, 0, 0, { b: 0.1, tl: 0.88 }); k.box(0.28, 0.08, 0.86, GF.v, 0, 0, 0, { b: 0.03 }); tube(k, 0.1, 0, 0.02, 0.4, 1.78, D, GF.v); k.lathe([[0.1, 0], [0.135, 0.03], [0.135, 0.12], [0.1, 0.15]], 14, W, 0, 0.02, 0.9, 'z');
     } else if (type === 'missile') {
-      var big = kind === 'rear', pod = new T.Group(); pod.rotation.x = 0.2; pod.position.y = big ? 0.32 : 0.1;
-      pod.add(bx(big ? 0.62 : 0.38, big ? 0.44 : 0.36, big ? 1.2 : 1.2, M.gun, 0, 0, 0));
-      (big ? [[-0.15, 0.1], [0.15, 0.1], [-0.15, -0.1], [0.15, -0.1]] : [[0, 0.08], [0, -0.09]]).forEach(function (p) {
-        var tip = new T.Mesh(new T.ConeGeometry(0.095, 0.28, 8), M.redTip); tip.geometry.rotateX(-Math.PI / 2); tip.position.set(p[0], p[1], -0.7); pod.add(tip);
-      });
-      g.add(pod);
+      var big = kind === 'rear', a = k.mark(), w = big ? 0.66 : 0.4, h = big ? 0.48 : 0.42; k.box(w, h, 1.16, W, 0, 0, 0, { b: 0.1 }); k.box(w + 0.02, h * 0.28, 0.8, GF.r, 0, 0, -0.02, { b: 0.03 });
+      (big ? [[-0.15, 0.11], [0.15, 0.11], [-0.15, -0.11], [0.15, -0.11]] : [[0, 0.095], [0, -0.095]]).forEach(function (p) { k.rod(0.105, 0.105, 0.04, 16, D, p[0], p[1], 0.58, 'z'); k.ball(0.082, 0.082, 0.2, GF.r, p[0], p[1], 0.58, { nu: 14 }); });
+      k.turn(a, 0.2, 0, 0, 0, big ? 0.34 : 0.1, 0);
     } else if (type === 'mine') {
-      g.add(bx(0.9, 0.16, 0.6, M.gun, 0, 0.08, 0));
-      [-0.28, 0, 0.28].forEach(function (x) { g.add(cyl(0.13, 0.13, 0.1, 8, M.redTip, x, 0.2, 0)); });
+      k.box(0.94, 0.12, 0.62, W, 0, 0.08, 0, { b: 0.05 }); k.box(0.96, 0.04, 0.5, GF.o, 0, 0.08, 0, { b: 0.015 }); [-0.29, 0, 0.29].forEach(function (x) { mineShape(k, 0.14, x, 0.14, 0); });
     }
-    return bake(g);
+    g.add(k.mesh(m)); return g;
   }
+  function mineShape(k, r, x, y, f) { k.lathe([[0, 0], [r, 0], [r * 1.06, r * 0.12], [r, r * 0.34], [r * 0.72, r * 0.5, GF.o], [r * 0.4, r * 0.56], [r * 0.34, r * 0.72, M.tail], [0, r * 0.8, M.tail]], 18, GF.w, x, y, f, 'y'); }
 
