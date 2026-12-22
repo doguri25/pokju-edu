@@ -1,6 +1,6 @@
   /* ---------- picture finish (graphics upgrade, after the mockup): the scene, then bloom on what glows, then a GLSL grade pass.
      The scene is drawn off screen exactly as it used to appear on screen: the buffers are flagged so the renderer applies its
-     ACES tone mapping and sRGB encoding there too (as it does for a headset's buffer), so the sky dome and background, which
+     tone mapping and sRGB encoding there too (as it does for a headset's buffer), so the sky dome and background, which
      write their colours as they should look, are not tone-mapped twice. Bloom and grading then work on that picture.
      Light sources turn brighter than white at dusk and at night so the bloom finds them: lamps, head and tail lights, eyes, neon ---------- */
   var post = null, postFlashT = 0, postLast = 0;

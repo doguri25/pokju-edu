@@ -31,7 +31,7 @@
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = T.SRGBColorSpace;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMapping = T.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;   /* r187 removed the soft variant */
   /* r155+ dropped the old light units: lights read about π times dimmer and point lights fall off by an inverse power of distance.

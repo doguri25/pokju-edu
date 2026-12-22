@@ -514,9 +514,9 @@
   BUILD.log = function () { var g = new T.Group(); g.add(cyl(0.32, 0.36, 3.3, 8, RM.wood, 0, 0.34, 0, 'x')); g.add(cyl(0.08, 0.08, 0.7, 5, RM.woodD, 0.6, 0.7, 0)); g.userData.baseY = 0; g.userData.body = RM.wood; return g; };
   BUILD.bale = function () { var g = new T.Group(); g.add(cyl(0.68, 0.68, 1.25, 12, RM.bale, 0, 0.68, 0, 'x')); g.userData.baseY = 0; g.userData.body = RM.bale; return g; };
   BUILD.snowpile = function () { var g = new T.Group(); var m = shadowed(new T.Mesh(rockGeo, RM.snow)); m.scale.set(1.25, 0.7, 1.3); m.position.y = 0.3; g.add(m); g.userData.baseY = 0; g.userData.body = RM.snow; return g; };
-  BUILD.mud = function () { var g = new T.Group(); g.add(flatPatch(3.6, 14.5, RM.mud, 10, true)); g.userData.baseY = 0; return g; };
-  BUILD.puddle = function () { var g = new T.Group(); g.add(flatPatch(3.2, 9.5, RM.water, 8, true)); g.userData.baseY = 0; return g; };
-  BUILD.ice = function () { var g = new T.Group(); g.add(flatPatch(3.7, 16.5, RM.ice, 10, true)); g.userData.baseY = 0; return g; };
+  BUILD.mud = function () { var g = new T.Group(); g.add(flatPatch(3.6, 14.5, RM.mud, 22, true)); g.userData.baseY = 0; return g; };
+  BUILD.puddle = function () { var g = new T.Group(); g.add(flatPatch(3.2, 9.5, RM.water, 18, true)); g.userData.baseY = 0; return g; };
+  BUILD.ice = function () { var g = new T.Group(); g.add(flatPatch(3.7, 16.5, RM.ice, 24, true)); g.userData.baseY = 0; return g; };
   BUILD.ford = function () {
     var g = new T.Group(), rb = ribbon(23.6, 4.3, 0, 1.6); rb.rotation.y = Math.PI / 2; g.add(rb);   /* the same winding water, laid across the road */
     for (var i = 0; i < 10; i++) { var st = boulder(rnd(0.25, 0.5), RM.rockB); st.position.set(-10.5 + i * 2.3 + rnd(-0.5, 0.5), 0.1, (i % 2 ? 1 : -1) * rnd(4.4, 5)); g.add(st); }
@@ -541,8 +541,8 @@
   BUILD.pothole = function () {
     var g = new T.Group(), dark = new T.MeshStandardMaterial({ color: C(0x15161a), roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     var rim = new T.MeshStandardMaterial({ color: C(0xa3a7ad), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    var a = flatPatch(2.0, 2.5, rim, 4, true); a.rotation.z = rnd(-0.5, 0.5); g.add(a);
-    var b = flatPatch(1.35, 1.75, dark, 4, true); b.rotation.z = rnd(-0.5, 0.5); b.position.y = 0.03; g.add(b);
+    var a = flatPatch(2.0, 2.5, rim, 12, true); a.rotation.z = rnd(-0.5, 0.5); g.add(a);
+    var b = flatPatch(1.35, 1.75, dark, 12, true); b.rotation.z = rnd(-0.5, 0.5); b.position.y = 0.03; g.add(b);
     for (var i = 0; i < 7; i++) { var bit = new T.Mesh(rockGeo, M.gravel); bit.scale.set(0.1, 0.06, 0.1); bit.position.set(rnd(-0.85, 0.85), 0.05, rnd(-1.1, 1.1)); g.add(bit); }
     g.userData.baseY = 0; return g;
   };

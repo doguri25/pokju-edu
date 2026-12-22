@@ -75,7 +75,8 @@ svg.i.full { fill: currentColor; stroke-width: 1.4; }
 #title-kinds button { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 12px 0 18px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); font-family: var(--display); font-size: 19px; }
 #title-kinds svg.i { width: 20px; height: 20px; color: var(--sub); }
 @media (hover: hover) { #title-kinds button:hover { background: rgba(60, 48, 120, 0.72); } #title-kinds button:hover svg.i { color: #fff; } }
-#title-credit { position: absolute; left: max(24px, 6vw); right: 24px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); font-size: 13px; line-height: 1.5; color: var(--sub); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+#title-credit-text { display: block; }
+#title-credit { position: absolute; left: max(24px, 6vw); right: 24px; max-width: 470px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); font-size: 13px; line-height: 1.5; color: var(--sub); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
 .maker a, .keys a { color: inherit; text-decoration: underline; text-underline-offset: 2px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }   /* the address can be selected and copied */
 
 /* ---------- the menu ---------- */
@@ -413,7 +414,7 @@ body.paused #qtoast, body.paused #coach, body.paused #qbox, body.paused #caption
   #title .btns { margin-top: 18px; gap: 10px; }
   #title .go { flex: 1 1 100%; min-height: 62px; font-size: 25px; } #title .side { flex: 1 1 0; min-height: 48px; font-size: 14.5px; padding: 0 10px; }
   #title-kinds { width: 100%; margin-top: 12px; } #title-kinds button { min-height: 50px; font-size: 17px; }
-  #title-credit { position: static; margin-top: 14px; font-size: 12.5px; }
+  #title-credit { position: static; max-width: none; margin-top: 14px; font-size: 12.5px; }
 }
 @media (max-width: 360px) { .qbox b { white-space: normal; } .qbox:not(.long) b { font-size: 30px; } #kinds .kind { padding: 9px 11px; } }
 

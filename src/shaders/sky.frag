@@ -42,7 +42,7 @@ void main() {
     float thin = soft(cp * vec2(0.09, 0.34) + uTime * 0.0004).r;
     col = mix(col, mix(col, lit, 0.5), smoothstep(0.5, 0.95, thin) * smoothstep(0.12, 0.45, d.y) * clear);
     vec2 cl = textureLod(tCloud, vec2(az * 2.0 + uTime * 0.00035, e / 0.72), 0.0).rg;
-    float cov = smoothstep(0.08, 0.9, cl.g) * step(e, 0.72) * smoothstep(0.0, 0.03, e);
+    float cov = smoothstep(0.26, 0.66, cl.g) * step(e, 0.72) * smoothstep(0.0, 0.03, e);
     vec3 cc = mix(shade, lit, smoothstep(0.36, 0.95, cl.r));
     col = mix(col, mix(cc, uHor, 0.5 * exp(-e * 9.0)), cov * (1.0 - 0.7 * uCloud) * 0.96);
     // bad weather: one even blanket with soft folds

@@ -1,6 +1,6 @@
 // Far skyline (graphics upgrade 2): a ring of silhouettes far beyond the road, drawn right after the sky dome.
 // Everything is worked out from the direction alone: city towers with lit windows and blinking roof lights at night,
-// rolling hills with a few village lights, or ridged mountains with snow caps. Farther layers fade into the sky's own colour
+// rolling hills with a few village lights, or ridged mountains (white in the snow region). Farther layers fade into the sky's own colour
 // (the same gradient and dusk band as sky.frag), so they read as distance; rain and fog hide them.
 uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uDark; uniform vec3 uNear;
 uniform float uNight; uniform float uTime; uniform float uDim; uniform float uVis; uniform float uKind; uniform float uSea; uniform float uScale;
@@ -64,7 +64,7 @@ void main() {
       }
     }
   } else {
-    // land: a far and a near ridge; mountains are taller and sharper, with snow above the tree line
+    // land: a far and a near ridge; mountains are taller and sharper
     bool peaks = uKind > 2.5;
     float hf = peaks ? (22.0 + 85.0 * sharp(u, 7.0)) : (12.0 + 46.0 * ridge(u, 6.0));
     float hn = peaks ? (12.0 + 52.0 * sharp(u + 0.37, 11.0)) : (6.0 + 26.0 * ridge(u + 0.21, 13.0));
@@ -75,8 +75,9 @@ void main() {
     float inF = smoothstep(-fw, fw, hf / 430.0 - e) * step(0.0, e + 0.05) * step(0.5, hf);
     float inN = smoothstep(-fw, fw, hn / 430.0 - e) * step(0.0, e + 0.05) * step(0.5, hn);
     vec3 cf = farC, cn = nearC;
+    if (peaks) cf = mix(cf, uTop * 0.55 + uNear * 0.4, 0.2);
     if (peaks) {
-      float snowF = smoothstep(0.62, 0.7, e * 430.0 / (22.0 + 85.0) / uScale) + (uKind > 3.5 ? 0.55 : 0.0);
+      float snowF = uKind > 3.5 ? 0.55 : 0.0;   // white ranges in the snow region only: elsewhere the ridges stay plain blue shapes
       float snowN = uKind > 3.5 ? 0.45 : 0.0;
       vec3 snow = mix(sky, vec3(0.92, 0.95, 1.0) * (1.0 - 0.7 * uNight), 0.55);
       cf = mix(cf, snow, clamp(snowF, 0.0, 1.0)); cn = mix(cn, snow, snowN);
