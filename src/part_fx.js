@@ -56,9 +56,10 @@
   for (var fi = 0; fi < 2; fi++) { var pl = legacy(new T.PointLight(0xffa040, 0, 22, 1.6)); scene.add(pl); flashes.push(pl); }
   var flashIdx = 0, shake = 0;
   var scraps = [], spool = [], scrapGeo = new T.TorusGeometry(0.24, 0.1, 5, 6);
+  function newScrap() { var s = { m: new T.Mesh(scrapGeo, M.gold) }; s.m.castShadow = true; scene.add(s.m); return s; }
   function spawnScrap(x, y, z, vzRel) {
     var s = spool.pop();
-    if (!s) { s = { m: new T.Mesh(scrapGeo, M.gold) }; s.m.castShadow = true; scene.add(s.m); }
+    if (!s) s = newScrap();
     s.m.visible = true; s.m.position.set(x, y, z); s.vx = rnd(-5, 5); s.vy = rnd(6, 10); s.vz = vzRel + rnd(-4, 4); s.age = 0;
     scraps.push(s);
   }

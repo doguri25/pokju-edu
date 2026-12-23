@@ -21,7 +21,10 @@
      every question (uploads and mipmaps five times as heavy) and four times the memory */
   function signCanvas() { var c = document.createElement('canvas'); c.width = 512; c.height = 256; return c; }
   function signTex(c) { var tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy() || 1); return tx; }
+  /* a sign that already shows this answer (the first question's, drawn behind the start card) is not drawn and sent again */
+  function signShow(b, text, col, body) { if (b.c.shown === text + '/' + col + '/0/' + (body ? 1 : 0)) return; gateTex(b.c, text, col, false, body); b.tx.needsUpdate = true; }
   function gateTex(c, text, col, dim, body) {
+    c.shown = text + '/' + col + '/' + (dim ? 1 : 0) + '/' + (body ? 1 : 0);
     var x = c.getContext('2d'), w = c.width, h = c.height, r = h * 0.16, m = h * 0.045;
     x.clearRect(0, 0, w, h);
     x.globalAlpha = dim ? 0.3 : 1;
@@ -99,10 +102,13 @@
   var spellFontsAsked = false;
   function spellFonts() {
     if (spellFontsAsked || !(document.fonts && document.fonts.load)) return; spellFontsAsked = true;
+    function stale() { [gateSets, balloonSets].forEach(function (l) { for (var n in l) (l[n].banners || l[n].items).forEach(function (b) { b.c.shown = ''; }); }); }   /* letters came in: signs drawn before that are drawn again when they are shown (1.7.1) */
+    if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', stale);
     var disp = {}, body = {}, k;
     SPELL_DATA.sets.forEach(function (st) { st.items.forEach(function (it) { var all = [it.a].concat(it.w), to = all.every(displayOK) ? disp : body; all.forEach(function (t) { for (var i = 0; i < t.length; i++) to[t.charAt(i)] = 1; }); }); });
     var dt = '', bt = ''; for (k in disp) dt += k; for (k in body) bt += k;
     Promise.all([document.fonts.load('400 64px "Black Han Sans"', dt), bt ? document.fonts.load('900 64px "Noto Sans KR"', bt) : null]).then(function () {
+      stale();
       var q = quiz.q; if (!q || quiz.phase !== 'ask') return;
       if (quiz.g) quiz.g.banners.forEach(function (b, i) { gateTex(b.c, q.opts[i], QG_COL[i], false, qBody(q)); b.tx.needsUpdate = true; });
       if (quiz.b) quiz.b.items.forEach(function (it, i) { if (!it.popped) { gateTex(it.c, q.opts[i], QG_COL[i], false, qBody(q)); it.tx.needsUpdate = true; } });
@@ -111,7 +117,7 @@
   spellFonts();
   function gatesShow(q) {
     var s = gateSet(q.n);
-    s.banners.forEach(function (b, i) { b.dim = false; gateTex(b.c, q.opts[i], QG_COL[i], false, qBody(q)); b.tx.needsUpdate = true; b.m.material.opacity = 1; b.arrows.opacity = QG_ARROW; });
+    s.banners.forEach(function (b, i) { b.dim = false; signShow(b, q.opts[i], QG_COL[i], qBody(q)); b.m.material.opacity = 1; b.arrows.opacity = QG_ARROW; });
     s.g.visible = true; quiz.g = s;
   }
   function gatesDim(q, picked) {
@@ -165,6 +171,11 @@
     quiz.deck = o.subject === 'spell' ? quizDeck({ subject: 'spell', sets: o.sets, bank: SPELL_SETS, n: 10, stats: save.quiz.facts }) : quizDeck({ dans: o.dans, type: o.type, n: 10, stats: save.quiz.facts, zero: !!o.zero });
     quiz.style = o.style === 'shoot' && EDU.arms ? 'shoot' : 'gate'; quiz.pace = own(QUIZ_PACE, o.pace) ? QUIZ_PACE[o.pace] : QUIZ_PACE.mid; quiz.combo = 0; quiz.best = 0; quiz.ok = 0; quiz.hinted = false;
     quiz.phase = 'wait'; quiz.t = 0.8;
+    /* the signs (or balloons) of this run are built now, behind the start card, and the first question's letters drawn once: at the first
+       question they cost a hitch (1.7.1) */
+    var set = quiz.style === 'shoot' ? balloonSet : gateSet, q0 = quiz.deck.items[0], s0;
+    quiz.deck.items.forEach(function (q) { set(q.n); });
+    if (q0) { s0 = set(q0.n); (s0.banners || s0.items).forEach(function (b, i) { signShow(b, q0.opts[i], QG_COL[i], qBody(q0)); }); }
   }
   /* a phone on its side: the long card (640 px) lay over both HUD chips at the top corners, their names, clock and buttons showing through
      it (1.5). It now fits between them, or, where the gap is too narrow, goes just below them */
@@ -248,7 +259,7 @@
   }
   function balloonsShow(q) {
     var s = balloonSet(q.n);
-    s.items.forEach(function (it, i) { gateTex(it.c, q.opts[i], QG_COL[i], false, qBody(q)); it.tx.needsUpdate = true; it.m.material.opacity = 1; it.hp = 0; it.popped = false; it.g.visible = true; });
+    s.items.forEach(function (it, i) { signShow(it, q.opts[i], QG_COL[i], qBody(q)); it.m.material.opacity = 1; it.hp = 0; it.popped = false; it.g.visible = true; });
     s.g.visible = true; s.g.position.set(0, 0, -95); quiz.b = s;
   }
   /* called for every player bullet: true when it hit a balloon */

@@ -30,10 +30,11 @@
     dz = z - best.g.position.z; dx = best.g.position.x - x;
     return clamp(dx / dz * speed, -speed * 0.2, speed * 0.2);
   }
+  function newBullet(mat) { var b = { m: new T.Mesh(bulletGeo, mat), hits: [] }; b.g = glowSprite(0xffb53d, 1.5, 0.9); b.g.scale.set(1.1, 2.6, 1); b.m.add(b.g); scene.add(b.m); return b; }
   function fireBullet(x, y, z, kind, vx, mul) {
     var b = bpool.pop(), K = BK[kind];
     if (!vx && kind !== 'shell' && !droneInLine(x)) vx = aimVx(x, z, K.speed);   /* a drone overhead in the lane comes first: the shot climbs to it */
-    if (!b) { b = { m: new T.Mesh(bulletGeo, K.mat), hits: [] }; b.g = glowSprite(0xffb53d, 1.5, 0.9); b.g.scale.set(1.1, 2.6, 1); b.m.add(b.g); scene.add(b.m); }
+    if (!b) b = newBullet(K.mat);
     b.m.material = K.mat; b.g.material.color.copy(K.glowCol);
     b.m.visible = !cockpit.visible || z < camera.position.z - 5; b.m.position.set(x, y, z); b.hits.length = 0;
     b.K = K; b.dmg = K.dmg * (mul || 1); b.vx = vx || 0;
@@ -82,9 +83,10 @@
     }
   }
   var ebullets = [], ebpool = [], ebGeo = new T.SphereGeometry(0.26, 8, 6), ebMat = new T.MeshBasicMaterial({ color: 0xff8a2a, fog: false });
+  function newEBullet() { var b = { m: new T.Mesh(ebGeo, ebMat) }; b.m.add(glowSprite(0xff6a1a, 2.4, 0.9)); scene.add(b.m); return b; }
   function fireEnemyBullet(x, y, z, tx, tz, speed) {
     var b = ebpool.pop();
-    if (!b) { b = { m: new T.Mesh(ebGeo, ebMat) }; b.m.add(glowSprite(0xff6a1a, 2.4, 0.9)); scene.add(b.m); }
+    if (!b) b = newEBullet();
     var dx = tx - x, dz2 = tz - z, d = Math.sqrt(dx * dx + dz2 * dz2) || 1;
     b.vx = dx / d * speed; b.vz = dz2 / d * speed; b.m.visible = true; b.m.position.set(x, y, z); ebullets.push(b);
     b.rocket = false; b.trail = 0; b.m.scale.setScalar(1);

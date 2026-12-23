@@ -86,6 +86,7 @@
     $('hud').querySelector('.obj').hidden = runKind === 'tut';   /* the lesson's card counts its own steps */
     $('clock').hidden = quizRun() || runKind === 'free' || runKind === 'tut'; $('tally').hidden = isDemo || !(runKind === 'surv' || runKind === 'mis');
     if (quizRun() && !isDemo) quizBegin(); else quizOff();
+    warmPaint(car.paint); warmAsk = true;   /* whatever is new in this run is drawn once behind the start card (js_phys.js) */
     hudCache = {}; hud();
   }
   function rerun() { beginRun(selCar, runMission, false, runTA >= 0 ? runTA : undefined, runKind, true); }
@@ -2010,7 +2011,7 @@
     if (!document.hidden && rdt > 0) {
       try { gfxApplyPending(); if (!paused) step(rdt * timeScale); if (carQ.length && mode === 'menu' && !glLost) carThumbStep(); } catch (err) { frameErr(err); }
       glWatch();
-      if (!glLost) { try { mirrorPass(); renderFrame(); } catch (err) { frameErr(err); } gfxTick(rdt); }
+      if (!glLost) { try { warmTick(); mirrorPass(); renderFrame(); } catch (err) { frameErr(err); } gfxTick(rdt); }
     }
   }
   /* one-off: merge the static parts of everything that loops or stands by the road */
@@ -2075,6 +2076,7 @@
       if (skipBrief) { briefT = 0.001; }
     },
     spawn: function (type, x, z, ws) { return spawnEnemy(type, x, z, ws === undefined ? 0 : ws); },
+    warm: function () { return { left: warmQ.length, done: warmN, snd: auQ.length + (auNowJob ? 1 : 0), made: auMade }; },
     boom: function (x, z, s) { explode(x, 0.8, z, s || 1.5, veff * 0.4, M.dark); }, mstat: function () { return mStat; }, prewarmMs: function () { return prewarmMs; }, thumb: function (k) { return THUMB['c:' + k] || ''; }, programs: function () { return renderer.info.programs ? renderer.info.programs.length : -1; }, missile: function (x, z) { return !!fireMissile(x, 1.2, z, 1, 1); }, stepDt: function (dt, n) { for (var i = 0; i < n; i++) step(dt); },
     startKind: function (kind, carKey, idx, o) {
       var k; selCar = carKey; selKind = kind; if (o) for (k in o) if (cond[k] !== undefined) cond[k] = o[k];

@@ -52,7 +52,6 @@
       var Ctor = window.AudioContext || window.webkitAudioContext; if (!Ctor) return;
       AC = new Ctor(); if (!auMade) auRate = AC.sampleRate;
       AU = auGraph(AC); master = AU.master.n;
-      if (sfxOn) for (var k in FXR) auWant(k);   /* the effects are computed in the menu, before the first of them is needed in play */
       if (soundOff()) iosPlayback();   /* made at a touch with every sound off: it waits, suspended */
     } catch (e) { AC = null; AU = null; }
   }
@@ -278,7 +277,7 @@
     J.it = (function* () {
       var it = r[2](c, m ? mHz(m) : 0); if (it) { yield* it; yield; }
       aDone(c, r[3]); if (n > 20000) yield;
-      var b = (AC || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100)).createBuffer(r[1], n, auRate);
+      var b = (AC || auOff || (auOff = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100))).createBuffer(r[1], n, auRate);
       for (i = 0; i < r[1]; i++) b.getChannelData(i).set(c[i]);
       auMade++; auSmp[key] = b;
     })();
@@ -298,10 +297,21 @@
     auRun(J, 1e9); if (J === auNowJob) auNowJob = null; return auSmp[key];
   }
   function auWant(key, first) { if (!auSmp[key] && auQ.indexOf(key) < 0) { if (first) auQ.unshift(key); else auQ.push(key); } }
-  /* three milliseconds of the list at a time */
-  function auPump() {
+  /* everything the effects are made of is computed ahead, from the title on, not only after the first touch: the first blast used to be
+     computed on the spot when the run began soon after it. The notes of the jingles too: without the music nothing else asks for them,
+     and the first right answer had to wait for a dozen (1.7.1) */
+  var auOff = null, auAsked = false;
+  function auAhead() {
+    if (auAsked) return; auAsked = true;
+    if (!AC && !auMade) auRate = 48000;   /* the usual rate; at another one the browser converts as it plays */
+    for (var k in FXR) auWant(k);
+    [['bl', 70, 95], ['ep', 45, 85], ['mb', 60, 95], ['ld', 70, 85]].forEach(function (r) { for (var z = r[1]; z <= r[2]; z += 5) auWant(r[0] + z); });
+    auWant('swish'); auWant('shak');
+  }
+  /* so many milliseconds of the list at a time */
+  function auPump(ms) {
     if (!auNowJob && !auQ.length) return; var t0 = performance.now(), k;
-    do { if (!auNowJob) { k = auQ.shift(); if (!auSmp[k]) auNowJob = auJob(k); } if (auNowJob && auRun(auNowJob, 3 - (performance.now() - t0))) auNowJob = null; } while (auQ.length && performance.now() - t0 < 3);
+    do { if (!auNowJob) { k = auQ.shift(); if (!auSmp[k]) auNowJob = auJob(k); } if (auNowJob && auRun(auNowJob, ms - (performance.now() - t0))) auNowJob = null; } while (auQ.length && performance.now() - t0 < ms);
   }
 
   /* ---- playing ---- */
@@ -586,8 +596,10 @@
     auHit('shak', h(4) * (M.ask ? 0.7 : M.combo >= 5 ? 1.5 : 1), r, t);
   }
   function musicTick() {
-    if (!AU || !AC || AC.state !== 'running' || auT >= 0) return;
-    auPump(); auStep(AC.currentTime);
+    if (auT >= 0) return;
+    if (sfxOn && !muted) auAhead();
+    auPump(mode === 'play' && briefT <= 0 ? 3 : 8);   /* more at a time where nothing is being driven */
+    if (AU && AC && AC.state === 'running') auStep(AC.currentTime);
   }
   function setMusic(mode) { musMode = mode; }   /* noticed at the next tick (auStep): the old part fades, the new one starts from its top */
   setInterval(function () { try { musicTick(); } catch (e) {} }, 100);

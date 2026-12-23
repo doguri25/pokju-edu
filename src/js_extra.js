@@ -40,9 +40,10 @@
     [-1, 1].forEach(function (e) { k.rod(e * 0.42, 0.4, -0.2, e * 0.32, 1.0, -0.05, 0.022, D, 5); k.rod(e * 0.42, 0.4, 0.34, e * 0.32, 1.0, 0.25, 0.026, D, 5); k.rod(e * 0.43, 0.4, 0.06, e * 0.33, 1.0, 0.1, 0.02, D, 5);
       [-0.29, 0.27].forEach(function (z) { k.lathe([[0, -0.05], [0.09, -0.05], [0.09, 0.05], [0, 0.05]], 10, e * 0.42, -0.5, z, 0x232528, { rz: Math.PI / 2, sy: 1, sx: 3.2 }); }); });
   });
+  function newHulk() { var h = { m: shadowed(new T.Mesh(hulkGeo, kitMat)) }; scene.add(h.m); return h; }
   function spawnHulk(e, rel) {
     var h = hulkPool.pop(), tall = e.type === 'dump';
-    if (!h) { h = { m: shadowed(new T.Mesh(hulkGeo, kitMat)) }; scene.add(h.m); }
+    if (!h) h = newHulk();
     h.m.visible = true; h.m.scale.set(e.cfg.hw * 1.9, tall ? 1.5 : 0.6, e.cfg.hl * 1.8);
     h.m.position.set(e.g.position.x, tall ? 1.1 : 0.55, e.g.position.z); h.m.rotation.set(0, e.g.rotation.y + rnd(-0.3, 0.3), 0);
     h.vz = rel; h.vx = rnd(-1.5, 1.5); h.spin = rnd(-1.6, 1.6); h.t = 0; h.hit = false;

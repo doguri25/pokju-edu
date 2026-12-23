@@ -107,12 +107,92 @@
         sp.s.visible = false; sp.s.layers.set(FX_LAYER); scene.add(sp.s); ppool[kind].push(sp);
       }
     });
+    /* 1.7.1: shots, missiles, mines, bombs, wrecks and scrap too. They were built, and their shaders compiled, when the first one flew */
+    for (k in BK) bpool.push(newBullet(BK[k].mat));
+    while (bpool.length < 10) bpool.push(newBullet(BK.bullet.mat));
+    while (ebpool.length < 6) ebpool.push(newEBullet());
+    while (mpool.length < 4) mpool.push(buildMissile());
+    while (minePool.length < 2) minePool.push(buildMine());
+    while (bombPool.length < 3) bombPool.push(makeBomb());
+    while (hulkPool.length < 3) hulkPool.push(newHulk());
+    while (spool.length < 10) spool.push(newScrap());
+    [bpool, ebpool, hulkPool, spool].forEach(function (l) { l.forEach(function (o) { o.m.visible = false; }); });
+    [mpool, minePool, bombPool].forEach(function (l) { l.forEach(function (o) { o.g.visible = false; }); });
     for (i = dpool.length; i < 40; i++) { var dm = new T.Mesh(DEB_GEOS[i % DEB_GEOS.length], M.dark); dm.castShadow = true; dm.visible = false; scene.add(dm); dpool.push({ m: dm }); }
+    /* torn-off pieces wear the finish of what they came from: one piece in each */
+    [M.metal, M.steel].forEach(warmPaint);
+    for (k in epool) epool[k].forEach(function (e) { warmPaint(e.body); });
+    for (k in propPool) propPool[k].forEach(function (p) { warmPaint(p.m.userData.body); });
     leafRecolor();   /* the leaves' per-leaf colours exist before their shader is compiled */
     envKey = ''; envT = 0; updEnv(1);   /* reflections assigned first: they change the shaders */
+    warmCompile();
+    prewarmMs = Math.round(performance.now() - t0);
+  }
+  function warmCompile() {
     var rt = renderer.getRenderTarget();
     try { renderer.setRenderTarget(post ? post.composer.readBuffer : null); renderer.compile(scene, camera); if (mirrorRT) { renderer.setRenderTarget(mirrorRT); renderer.compile(scene, mirrorCam); } } catch (err) {}
     renderer.setRenderTarget(rt);
-    prewarmMs = Math.round(performance.now() - t0);
   }
   var prewarmMs = 0;
+
+  /* ---------- the first of everything, drawn before it is needed (1.7.1) ----------
+     Compiling a shader is only half of the work: the browser and the graphics chip finish it the first time something is really drawn with
+     it, and that is also when its pictures travel to the chip. So the first shot, the first blast, the first dent each still stopped the
+     game for a moment. Now one of each kind (shader, blending, picture, single or repeated) is drawn ahead, two a frame, behind the title,
+     the menu and the start card: into the very buffers the game draws to, because the chip prepares for each buffer format apart, but
+     held to one corner pixel, and the frame that follows paints over it */
+  var WARM_A = 6, WARM_B = 7, warmSeen = {}, warmQ = [], warmSig = '', warmAsk = false, warmN = 0, warmF = 0, warmLost = false, warmPaints = [];
+  function warmPaint(mat) {
+    if (!mat || warmPaints.indexOf(mat) >= 0 || !dpool.length) return;
+    warmPaints.push(mat); dpool[warmPaints.length % dpool.length].m.material = mat;
+  }
+  function warmKey(o) {
+    var m = o.material, p = renderer.properties.get(m).currentProgram, a = o.geometry.attributes, k, s = p ? 'p' + p.id : m.uuid;
+    for (k in a) s += ',' + k + a[k].itemSize;
+    [m.map, m.emissiveMap, m.normalMap, m.roughnessMap, m.alphaMap].forEach(function (t) { s += '|' + (t ? t.id : ''); });
+    return s + '|' + [m.blending, m.side, m.transparent, m.depthWrite, m.depthTest, m.polygonOffset, o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0, o.castShadow, o.layers.mask].join();
+  }
+  function warmScan() {
+    scene.traverse(function (o) {
+      if (!(o.isMesh || o.isSprite || o.isLine || o.isPoints) || !o.geometry || !o.material || Array.isArray(o.material)) return;
+      var k = warmSig + warmKey(o); if (warmSeen[k]) return;
+      warmSeen[k] = true; warmQ.push(o);
+    });
+  }
+  function warmTick() {
+    /* the picture's samples and the shadows change what has to be prepared: after a change of quality everything is due again */
+    var sig = (post ? post.composer.readBuffer.samples : 0) + (sun.castShadow ? 's' : 'n');
+    if (warmLost) { warmLost = false; warmSeen = {}; warmQ.length = 0; warmSig = ''; warmCompile(); }   /* the chip was reset and every shader is gone: compiled first, or things of one kind could not be told as such. The run is stopped at that moment */
+    if (sig !== warmSig || warmAsk) { warmSig = sig; warmAsk = false; warmScan(); }
+    if (!warmQ.length) return;
+    /* while driving (the automatic quality went down a step), one every third frame: that is a device with nothing to spare */
+    if (mode !== 'play' || briefT > 0 || paused) warmDraw(warmQ.splice(0, 2)); else if (++warmF % 3 === 0) warmDraw(warmQ.splice(0, 1));
+  }
+  function warmDraw(list) {
+    var undo = [], rb = post ? post.composer.readBuffer : null, ca = camera.layers.mask, cb = mirrorCam.layers.mask, rt = renderer.getRenderTarget(), sh = renderer.shadowMap.autoUpdate, i;
+    function set(o, k, v) { undo.push(o, k, o[k]); o[k] = v; }
+    function box(t) { set(t, 'scissorTest', true); undo.push(t.scissor, 'z', t.scissor.z, t.scissor, 'w', t.scissor.w); t.scissor.z = t.scissor.w = 1; }
+    [hemi, sun, beam].concat(flashes).forEach(function (l) { l.layers.enable(WARM_A); l.layers.enable(WARM_B); });   /* the same lights as in the game: their number is part of each shader */
+    list.forEach(function (o) {
+      var q = o, n = 0;
+      while (q.parent) { if (!q.visible) set(q, 'visible', true); q = q.parent; }
+      if (q !== scene) return;
+      warmN++;
+      set(o, 'frustumCulled', false); set(o.layers, 'mask', 1 << WARM_A | (o.layers.mask & 1 && o !== mirrorQuad ? 1 << WARM_B : 0));   /* the mirror's own glass shows this very picture: it cannot be drawn into it */
+      if (o.geometry.drawRange.count === 0) set(o.geometry.drawRange, 'count', 6);
+      if (o.isInstancedMesh) {   /* none on the road now: one is drawn all the same */
+        set(o, 'onBeforeRender', function () { n = o.count; if (!n) o.count = 1; }); set(o, 'onAfterRender', function () { o.count = n; });
+        set(o, 'onBeforeShadow', o.onBeforeRender); set(o, 'onAfterShadow', o.onAfterRender);
+      }
+    });
+    try {
+      camera.layers.set(WARM_A); mirrorCam.layers.set(WARM_B);
+      if (rb) box(rb); else { renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); }
+      renderer.setRenderTarget(rb); renderer.render(scene, camera);
+      renderer.shadowMap.autoUpdate = false; box(mirrorRT); renderer.setRenderTarget(mirrorRT); renderer.render(scene, mirrorCam);
+    } finally {
+      for (i = undo.length - 3; i >= 0; i -= 3) undo[i][undo[i + 1]] = undo[i + 2];
+      camera.layers.mask = ca; mirrorCam.layers.mask = cb; renderer.shadowMap.autoUpdate = sh;
+      renderer.setRenderTarget(rt); if (!rb) renderer.setScissorTest(false);
+    }
+  }

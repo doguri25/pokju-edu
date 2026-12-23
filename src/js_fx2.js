@@ -81,7 +81,7 @@
     glNote('그래픽 장치가 잠시 멈췄어요. 화면을 다시 그리는 중이에요…', false);
   }, false);
   renderer.domElement.addEventListener('webglcontextrestored', function () {
-    glLost = false; envKey = ''; envT = 0;
+    glLost = false; envKey = ''; envT = 0; warmLost = true;   /* everything is drawn ahead again (js_phys.js) */
     if (glLostBg) { glLostBg = false; gfxResizeNext = true; glNote('화면이 돌아왔어요.', false); glNoteEnd = performance.now() + 2500; return; }
     if (gfxNow !== 'low') applyGfx(gfxNow === 'high' ? 'mid' : 'low', false);
     else setRes(RES_STEPS[RES_STEPS.length - 1]);
